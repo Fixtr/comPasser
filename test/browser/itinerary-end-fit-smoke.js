@@ -102,5 +102,23 @@ async page => {
   });
   if (noRoutePrune.count !== 2 || noRoutePrune.rechecks !== 1) throw new Error('A missing optional place must be removed and rerouted even with no transit segments');
   if (!noRoutePrune.undoVisible || noRoutePrune.restored !== 3 || !noRoutePrune.toast.includes('되돌리기')) throw new Error('An automatic removal must be announced and undoable');
-  return {results:['PASS automatic fitting, measured recheck, bounded retries, warning and saved duration'],errors:page.smokeErrors};
+  // Each reservation card says how much time is left before it, or how late the measured route arrives.
+  await page.evaluate(() => window.__smoke.openPlan({request:{date:['2026-10-20'],startTime:'09:00',endTime:'18:00',startLocation:'서울역',endLocation:'서울역'},days:[{date:'2026-10-20',scheduleItems:[
+    {type:'departure',title:'서울역',location:'서울역',time:'09:00'},
+    {type:'AnchorSchedule',title:'박물관',location:'박물관',time:'10:00',endTime:'11:30'},
+    {type:'AnchorSchedule',title:'타워',location:'타워',time:'11:40',endTime:'12:40'},
+    {type:'arrival',title:'서울역',location:'서울역',time:'18:00'}
+  ]}]}));
+  await page.locator('itinerary-view .schedule-title').filter({hasText:'타워'}).waitFor({state:'visible'});
+  // Ionic keeps the earlier result screen mounted, so use the one that shows this plan.
+  await page.evaluate(() => {
+    window.__slackView = () => [...document.querySelectorAll('itinerary-view')].find(v => [...v.shadowRoot.querySelectorAll('.schedule-title')].some(n => n.textContent === '타워'));
+    window.__slackText = () => [...window.__slackView().shadowRoot.querySelectorAll('.fixed-slack')].filter(node => !node.hidden).map(node => node.textContent).join('|');
+  });
+  if (await page.evaluate(() => window.__slackText())) throw new Error('Unmeasured free time must not read as an on-time arrival');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('transit-info-ready',{detail:{context:window.__slackView()._mapRequest,
+    routes:[30,50,30].map((durationMinutes,fromIndex)=>({fromIndex,toIndex:fromIndex+1,durationMinutes,mode:'TRANSIT'}))}})));
+  await page.waitForFunction(() => window.__slackText() === '예약까지 30분 여유|예약에 40분 늦어요')
+    .catch(async () => { throw new Error(`Reservation cards must show measured spare or late minutes: ${await page.evaluate(() => window.__slackText())}`); });
+  return {results:['PASS automatic fitting, measured recheck, bounded retries, warning, saved duration and reservation slack'],errors:page.smokeErrors};
 }

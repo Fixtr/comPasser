@@ -1,5 +1,5 @@
 import { nextVisitStart } from './itinerary-hours.mjs';
-import { applyTransitDelays, getEndTimeOverflowMinutes, minimumStayMinutes, routeDepartureClock, minutesOf as minutes } from './itinerary-schedule-adjust.mjs';
+import { applyTransitDelays, getEndTimeOverflowMinutes, isFixedAnchor, minimumStayMinutes, routeDepartureClock, minutesOf as minutes } from './itinerary-schedule-adjust.mjs';
 import { GAP_FILL } from '../../../../functions/route-rules/absolute.mjs';
 import { MEAL_TIMES } from '../../../../functions/route-rules/regions/default.mjs';
 
@@ -47,6 +47,21 @@ export function hasFixedArrivalConflict(items, routes) {
     return target?.type === 'AnchorSchedule' && departure !== null && deadline !== null &&
       Number.isFinite(route.durationMinutes) && route.durationMinutes >= 0 &&
       departure + route.durationMinutes > deadline;
+  });
+}
+
+// Minutes to spare (or late) before each fixed reservation, from the stop right before it.
+// measured:false means no route was measured, so travel counts as 0: free time is only an upper bound
+// and must not be shown as an on-time arrival; lateness is then a lower bound.
+export function fixedArrivalSlack(items, routes) {
+  if (!Array.isArray(items)) return [];
+  return items.flatMap((item, index) => {
+    const start = minutes(item?.time), prevEnd = index > 0 ? minutes(routeDepartureClock(items[index - 1])) ?? minutes(items[index - 1].time) : null;
+    if (!isFixedAnchor(item) || start === null || prevEnd === null) return [];
+    const route = (routes || []).find(leg => leg?.fromIndex === index - 1 && (leg.toIndex ?? leg.fromIndex + 1) === index &&
+      Number.isFinite(leg.durationMinutes) && leg.durationMinutes >= 0);
+    const spare = start - prevEnd - (route ? Math.ceil(route.durationMinutes) : 0);
+    return [{ index, freeMinutes: Math.max(0, spare), lateMinutes: Math.max(0, -spare), measured: Boolean(route) }];
   });
 }
 

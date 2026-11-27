@@ -342,6 +342,9 @@ export const itineraryStyles = `
           color: var(--cp-anchor); border: 1px solid var(--cp-anchor); border-radius: var(--cp-radius);
         }
 
+        .fixed-slack { margin: 0.4rem 0 0; font-size: 0.85rem; font-weight: 600; color: var(--cp-anchor); }
+        .fixed-slack.late { color: var(--cp-danger); }
+
         /* 그날의 첫 장소도 지도 핀과 같은 색을 쓴다. 밝은 초록 위 흰 글자는 2.5:1 이라 글자와 테두리는 잉크다. */
         .timeline-item:first-child .schedule-card::before {
           background: var(--cp-start);
