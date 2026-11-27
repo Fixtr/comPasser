@@ -187,7 +187,8 @@ export function createItineraryState({ getStorage = () => null, onStorageError =
       return true;
     },
 
-    editDayItems(index, items, { undo = false } = {}) {
+    // Every user edit can be undone by default; only a trim that just shortens stays passes undo:false.
+    editDayItems(index, items, { undo = true } = {}) {
       const entry=current();
       const day=normalizeData(entry?.plan)?.days?.[index];
       if (!day || entry.source.kind==='shared' || !Array.isArray(items)) return false;

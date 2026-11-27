@@ -32,7 +32,7 @@ function fakeElement() {
 
 function itineraryView({ user = null, load = async () => null, confirm = true, pathname = '/share/public123', mapEvents = false, storage = null, save, update, exportImage = async () => 'downloaded', copyLink = async () => {}, shareToKakao = async () => {}, realTranslations = false, watch = async () => () => {}, routeMinutes = async () => null } = {}) {
   const controls = new Map([
-    'save-itinerary-btn', 'shared-notice', 'results', 'timeline-container',
+    'save-itinerary-btn', 'edit-bar-save-btn', 'shared-notice', 'results', 'timeline-container',
     'actions-primary', 'share-itinerary-btn', 'download-image-btn', 'kakao-share-btn',
     'end-time-warning', 'transit-notice', 'cost-summary', 'boundary-route-warning',
     'day-tabs-container', 'day-title-header',
@@ -424,6 +424,27 @@ test('로그인 사용자는 공유본을 자기 계정의 새 일정으로 저�
   assert.equal(app.control('save-itinerary-btn').textContent, 'savedStateBtn');
   assert.equal(app.control('save-itinerary-btn').disabled, true, '저장한 사본을 다시 저장해 중복을 만들지 않는다');
   assert.deepEqual(app.calls.errors, []);
+});
+
+test('편집 줄의 저장 버튼도 같은 저장을 하고, 두 버튼을 잇달아 눌러도 한 번만 저장한다', async () => {
+  const app = itineraryView({ user: { uid: 'owner' }, pathname: '/view/trip123' });
+  app.view.showResults(samplePlan(), { id: 'trip123' });
+  const buttons = ['edit-bar-save-btn', 'save-itinerary-btn'].map(id => app.control(id));
+  app.view.insertPlaceAt(2, { selectedPlace: { placeId: 'p-new', displayName: '새 장소', formattedAddress: '서울 새 장소', lat: 37.55, lng: 126.99 }, stayMinutes: 20 });
+  for (const button of buttons) assert.deepEqual([button.textContent, button.disabled], ['saveChangesBtn', false]);
+  await Promise.all(buttons.map(button => button.listeners.click()));
+  assert.equal(app.calls.updates.length, 1);
+  for (const button of buttons) assert.deepEqual([button.textContent, button.disabled], ['savedStateBtn', true]);
+});
+
+test('저장 안 한 초안을 공유하면 저장 버튼을 누르지 않았어도 한 번 저장한 뒤 링크를 만든다', async () => {
+  const app = itineraryView({ user: { uid: 'owner' }, pathname: '/view' });
+  app.view.showResults(samplePlan());
+  await app.copyShare();
+  assert.equal(app.calls.saves.length, 1);
+  assert.equal(app.calls.shares.length, 1);
+  assert.deepEqual(app.calls.errors, []);
+  assert.deepEqual(app.calls.navigations, ['/view/mycopy123']);
 });
 
 test('저장한 개인 일정을 고쳐 저장하면 같은 문서를 갱신하고 버튼이 저장 상태를 알린다', async () => {
