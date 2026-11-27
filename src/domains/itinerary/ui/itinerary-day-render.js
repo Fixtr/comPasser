@@ -1,6 +1,6 @@
-import { visitedStops, stopKeys, pickNextStop } from '../services/visited-stops.mjs';
+import { visitedStops, stopKeys } from '../services/visited-stops.mjs';
 import { t, getLang } from '../../../utils/i18n.js';
-import { escapeHtml, safeHttpUrl } from '../../../utils/html-safety.mjs';
+import { escapeHtml } from '../../../utils/html-safety.mjs';
 import { renderScheduleCard } from './itinerary-schedule-card.js';
 import { openNavPopup } from './nav-popup.js';
 import { isEditableItem } from '../services/itinerary-edit.mjs';
@@ -8,10 +8,10 @@ import { refreshHours } from './itinerary-hours.js';
 import { refreshRainBanner } from './rain-banner.js';
 import { refreshReplanButton } from './itinerary-replan.js';
 import { refreshDepartureCard } from './departure-card.js';
+import { syncCardCarousel } from './card-carousel.js';
 import { openVisitTimeEditor } from './visit-time-editor.js';
 import { attachStopNoteControl } from './stop-note-editor.js';
 import { stopNoteKeys } from '../services/stop-notes.mjs';
-import { localTravelDate, travelRegion } from '../../../../functions/travel-region.mjs';
 import { localizeBoundaryItem } from '../../planner/services/planner-constraints.mjs';
 import { Capacitor } from '@capacitor/core';
 
@@ -126,7 +126,6 @@ function buildTimelineItem(view, ctx, scheduleItem, idx) {
     const on = visitedStops.toggle(tripId, stopKeys(day)[idx], userId);
     e.currentTarget.setAttribute('aria-pressed', String(on));
     e.currentTarget.closest('.schedule-card').toggleAttribute('data-visited', on);
-    view.updateNextStop(day);
     refreshReplanButton(view);
     refreshDepartureCard(view);
     refreshRainBanner(view);
@@ -151,7 +150,7 @@ function buildTimelineItem(view, ctx, scheduleItem, idx) {
     navBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      // Same name the next-stop button uses: a missing or coordinate-only location falls back to the title.
+      // A missing or coordinate-only location falls back to the title (the cards' next-leg line does the same).
       const loc = typeof scheduleItem.location === 'string' && scheduleItem.location ? scheduleItem.location : scheduleItem.title;
       const gmaps = navBtn.getAttribute('data-gmaps');
       openNavPopup(loc, gmaps, navBtn, view.shadowRoot, view.currentItinerary?.request || view.currentItinerary?.metadata?.request);
@@ -212,6 +211,7 @@ export function renderActiveDay(view, safePlan) {
     
     const dayData = safePlan.days[view.activeDayIndex];
     if (!dayData) {
+      syncCardCarousel(view);
       container.style.opacity = '1';
       return;
     }
@@ -223,11 +223,11 @@ export function renderActiveDay(view, safePlan) {
     const keys = stopKeys(dayData);
     const noteKeys = view.state.current?.source.kind === 'private' && view.canEdit() ? stopNoteKeys(dayData) : [];
     if (!noteKeys.some(Boolean)) view.shadowRoot.querySelector?.('.stop-notes-status')?.remove();
-    view.updateNextStop(dayData);
     refreshDepartureCard(view);
     
     if (items.length === 0) {
       container.appendChild(emptyDayItem());
+      syncCardCarousel(view);
       container.style.opacity = '1';
       return;
     }
@@ -242,6 +242,9 @@ export function renderActiveDay(view, safePlan) {
     view.applyResolvedPlaces(view.lastResolvedPlaces);
     view.renderTransitInfo(view.lastTransitRoutes);
     refreshHours(view);
+    // 휴대폰 카드: 보던 카드로 돌리고, 출발 안내를 그 카드 안에 넣는다(카드가 있어야 들어간다).
+    syncCardCarousel(view);
+    refreshDepartureCard(view);
 
     // Fade In
     requestAnimationFrame(() => {
@@ -249,28 +252,4 @@ export function renderActiveDay(view, safePlan) {
     });
     
   }, 150); // wait for fade out
-}
-
-export function updateNextStop(view, dayData) {
-  const panel = view.shadowRoot.getElementById('next-stop');
-  if (!panel || !view.hasAttribute?.('mobile-summary')) return;
-  const now = new Date();
-  const timeZone = travelRegion(view.currentItinerary?.request || view.currentItinerary?.metadata?.request).timeZone;
-  const today = localTravelDate(now, timeZone);
-  const isToday = String(dayData.date).slice(0, 10) === today;
-  const currentTime = new Intl.DateTimeFormat('en-GB', {timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(now);
-  const tripId = view.visitTripId;
-  const stop = pickNextStop(dayData, { visited: tripId ? visitedStops.visited(tripId, view.state.userId) : null, currentTime: isToday ? currentTime : undefined });
-  panel.hidden = !stop;
-  if (!stop) return;
-  view.shadowRoot.getElementById('next-stop-label').textContent = t(isToday ? 'nextStopToday' : 'firstStop');
-  view.shadowRoot.getElementById('next-stop-title').textContent = stop.title;
-  view.shadowRoot.getElementById('next-stop-time').textContent = stop.time || '';
-  const directions = view.shadowRoot.getElementById('next-stop-directions');
-  directions.textContent = t('directionsBtn');
-  directions.onclick = () => openNavPopup(
-    typeof stop.location === 'string' && stop.location ? stop.location : stop.title,
-    safeHttpUrl(stop.googleMapsUrl), directions, view.shadowRoot,
-    view.currentItinerary?.request || view.currentItinerary?.metadata?.request,
-  );
 }

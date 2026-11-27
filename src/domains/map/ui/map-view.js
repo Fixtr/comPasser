@@ -102,6 +102,9 @@ export class MapView extends HTMLElement {
     this.legRoutes = [];
     this.legItems = [];
     this.activeLeg = null;
+    // 휴대폰 카드가 고른 일정 자리(0부터). 다시 그려도 남아서, 선과 핀이 생기면 다시 맞춘다.
+    this._wantedStop = null;
+    this.stopItems = [];
     this._renderVersion = 0;
 
     this.loader = getMapsLoader();
@@ -134,6 +137,9 @@ export class MapView extends HTMLElement {
     window.removeEventListener('show-map-leg', this._showLegHandler);
     this._showLegHandler = (e) => this.showLeg(e.detail?.fromIndex);
     window.addEventListener('show-map-leg', this._showLegHandler);
+    window.removeEventListener('show-map-stop', this._showStopHandler);
+    this._showStopHandler = (e) => this.showStop(e.detail?.index);
+    window.addEventListener('show-map-stop', this._showStopHandler);
     // 일정 화면은 언어가 바뀌어도 지도를 다시 요청하지 않는다. 넘기기 줄의 글자는 여기서 다시 읽는다.
     window.removeEventListener('i18n-changed', this._languageHandler);
     this._languageHandler = () => this.updateStepper();
@@ -144,6 +150,7 @@ export class MapView extends HTMLElement {
     window.removeEventListener('render-map-route', this._renderRouteHandler);
     window.removeEventListener('cancel-map-route', this._cancelRouteHandler);
     window.removeEventListener('show-map-leg', this._showLegHandler);
+    window.removeEventListener('show-map-stop', this._showStopHandler);
     window.removeEventListener('i18n-changed', this._languageHandler);
     this.clearMap();
   }
@@ -229,6 +236,8 @@ export class MapView extends HTMLElement {
           color: var(--cp-ink);
         }
         #leg-stepper[hidden], #leg-stepper [hidden], #leg-description:empty { display: none; }
+        /* 휴대폰은 일정 카드를 넘겨 구간을 고른다. 조작이 둘이면 헷갈리므로 지도 쪽 줄은 데스크톱에만 둔다. */
+        @media (max-width: 899px) { #leg-stepper { display: none; } }
         .leg-row { display: flex; align-items: center; gap: 4px; }
         #leg-label { flex: 1; text-align: center; font-size: 1rem; white-space: nowrap; }
         #leg-stepper button {
@@ -327,6 +336,27 @@ export class MapView extends HTMLElement {
     this.frameToItems(leg.frame.map(latLng => ({ latLng })));
   }
 
+  /**
+   * 휴대폰 카드 넘기기: 카드 N 이면 N → N+1 구간, 나가는 구간이 없으면 그 핀, 핀도 없으면 그날 전체.
+   * 이미 그린 것만 고른다(Directions 0회, 분석 이벤트 없음).
+   */
+  showStop(index) {
+    this._wantedStop = Number.isInteger(index) ? index : null;
+    this.applyWantedStop();
+  }
+
+  applyWantedStop() {
+    const index = this._wantedStop;
+    if (index === null || !this.map) return;
+    if (this.legs.some(leg => leg.fromIndex === index)) return this.showLeg(index);
+    this.activeLeg = null;
+    this.paintLegs();
+    this.updateStepper();
+    const stop = this.stopItems.find(item => item.displayIndex === index + 1);
+    if (stop) this.frameToItems([stop]);
+    else if (this._dayFrame) this.frameToItems(...this._dayFrame);
+  }
+
   showOverview() {
     if (this.activeLeg === null) return;
     this.activeLeg = null;
@@ -398,6 +428,7 @@ export class MapView extends HTMLElement {
     this.pins = [];
     this.legs = [];
     this.legRoutes = [];
+    this.stopItems = [];
     this.activeLeg = null;
     this.updateStepper();
   }
@@ -487,11 +518,13 @@ export class MapView extends HTMLElement {
       //    있어도 알 수 없었다. 한 곳뿐이면 그때 고정 일정을 가운데 둔다.
       const anchorItem = geocodedItems.find(item => item.type === 'AnchorSchedule');
       this._dayFrame = [geocodedItems, anchorItem];
+      this.stopItems = geocodedItems;
       this.frameToItems(geocodedItems, anchorItem, isCurrent);
 
       // 3. Render Markers on Map
       await this.renderMarkers(geocodedItems, isCurrent);
       if (!isCurrent()) return;
+      this.applyWantedStop();
       notifyPlaces();
 
       // 지도가 실제로 어떤 장소를 찾았는지 타임라인에 알린다. 화면에는 AI 가
@@ -836,8 +869,9 @@ export class MapView extends HTMLElement {
 
     this.legRoutes = transitRoutes;
     this.updateStepper();
-    // 넘기기 줄이 생기면 위쪽이 덮인다. 그날 전체를 그만큼 내려 다시 맞춘다.
-    if (buildLegList(transitRoutes).length) this.reframe();
+    // 넘기기 줄이 생기면 위쪽이 덮인다. 그날 전체를 그만큼 내려 다시 맞춘다. 카드가 고른 자리가 있으면 그 구간으로.
+    if (this._wantedStop !== null) this.applyWantedStop();
+    else if (buildLegList(transitRoutes).length) this.reframe();
 
     // Broadcast transit details back to itinerary view using the old bus channel
     window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context, routes: transitRoutes } }));

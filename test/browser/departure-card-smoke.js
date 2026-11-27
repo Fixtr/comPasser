@@ -91,43 +91,32 @@ async page => {
   // 스펙 9: one event per state change with the state only, however often the card was refreshed in between.
   const states = await page.evaluate(() => JSON.stringify(window.__events.filter(args => args[1] === 'departure_card_shown').map(args => args[2])));
   if (states !== JSON.stringify(['ok', 'go', 'ok', 'go', 'late', 'unknown', 'next'].map(state => ({ state })))) throw Error('departure_card_shown tracking wrong: ' + states);
-  const shown = () => page.evaluate(() => {
-    const root = document.querySelector('itinerary-view').shadowRoot;
-    return ['departure-card', 'next-stop'].map(id => getComputedStyle(root.getElementById(id)).display !== 'none');
-  });
-  await page.setViewportSize({ width: 390, height: 800 });
-  // The phone layout mounts the view again; reload so the attribute lands on the view that stays.
+  // Phone (디자인 C): the advice moves into the card the booking is reached from (card 2), and the separate card hides.
+  const phoneView = page.locator('ion-modal itinerary-view');
+  const inCard = phoneView.locator('#timeline-container > .timeline-item').nth(1).locator('.card-departure');
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.reload();
-  await stops.filter({ hasText: '카페' }).waitFor();
-  await page.evaluate(() => document.querySelector('itinerary-view').setAttribute('mobile-summary', ''));
-  await stops.filter({ hasText: '해변열차 탑승' }).locator('.visited-btn').click();
-  await stops.filter({ hasText: '해변열차 탑승' }).locator('.visited-btn').click();
-  if ((await shown()).join() !== 'false,true') throw Error(`Next visit shown twice or not at all: ${await shown()}`);
-  // The phone's next-stop panel already names the reservation, so the advice moves into it: one box, not two.
-  await stops.filter({ hasText: '해변열차 탑승' }).locator('.visited-btn').click();
-  await legs(18);
-  const nextStop = page.locator('itinerary-view #next-stop');
-  await nextStop.filter({ hasText: '13:32 출발' }).waitFor({ timeout: 5000 });
-  const merged = (await nextStop.innerText()).replace(/\s+/g, ' ');
-  for (const part of ['해변열차 탑승', '14:00', '<b>해변</b>에서 도보 18분', '10분 전 도착']) if (!merged.includes(part)) throw Error(`Merged panel misses ${part}: ${merged}`);
-  // The leave time is the panel's headline (the title's size and weight); the detail is the small line under it.
-  const lines = await nextStop.evaluate(panel => ['next-stop-title', 'next-stop-departure', 'next-stop-departure-detail', 'next-stop-time'].map(id => {
-    const line = panel.querySelector('#' + id), style = getComputedStyle(line);
-    return { text: line.textContent, size: parseFloat(style.fontSize), weight: style.fontWeight, top: line.getBoundingClientRect().top };
+  await phoneView.locator('.schedule-card').filter({ hasText: '카페' }).waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    const view = document.querySelector('ion-modal itinerary-view');
+    window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context: view._mapRequest,
+      routes: [10, 18, 10, 10].map((durationMinutes, fromIndex) => ({ fromIndex, toIndex: fromIndex + 1, durationMinutes, displayMinutes: durationMinutes, mode: 'WALKING' })) } }));
+  });
+  // The booking is still marked visited from above: only the next visit is left, which the cards already show.
+  await page.waitForTimeout(300);
+  if (await phoneView.locator('.card-departure').count() || await phoneView.locator('#departure-card').isVisible()) throw Error('Next visit repeated on the phone');
+  const booking = phoneView.locator('#timeline-container > .timeline-item').nth(2).locator('.visited-btn');
+  await booking.evaluate(button => button.click());
+  await inCard.filter({ hasText: '13:32 출발' }).waitFor({ state: 'attached', timeout: 5000 });
+  const lines = await inCard.evaluate(box => [...box.children].map(line => {
+    const style = getComputedStyle(line);
+    return { tag: line.tagName, text: line.textContent, size: parseFloat(style.fontSize), color: style.color };
   }));
-  const [title, leave, detail, time] = lines;
-  if (leave.text !== '13:32 출발' || detail.text !== '<b>해변</b>에서 도보 18분 · 10분 전 도착') throw Error('Merged lines wrong: ' + JSON.stringify(lines));
-  if (leave.size !== title.size || leave.weight !== title.weight || !(detail.size < leave.size) || detail.size !== time.size || !(detail.top > leave.top)) throw Error('Leave time is not the headline: ' + JSON.stringify(lines));
-  if ((await shown()).join() !== 'false,true') throw Error(`Reservation shown twice on the phone layout: ${await shown()}`);
-  // A different next stop keeps the two apart: the panel names the visit, the card the reservation.
-  await page.clock.setFixedTime(new Date('2026-09-13T00:30:00.000Z'));
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await page.evaluate(() => { const view = document.querySelector('itinerary-view'); view.renderCurrentState(); });
-  await stops.filter({ hasText: '카페' }).waitFor();
-  await legs(18);
-  await card.filter({ hasText: '13:32 출발' }).waitFor({ timeout: 5000 });
-  if ((await shown()).join() !== 'true,true' || (await nextStop.innerText()).includes('13:32')) throw Error('The card must stay when the next stop is not the reservation');
-  await page.clock.setFixedTime(new Date('2026-09-13T03:00:00.000Z'));
+  // The leave time is the headline (the card title's 1.25rem), the travel and spare time the small line under it.
+  if (JSON.stringify(lines.map(line => [line.tag, line.text])) !== JSON.stringify([['STRONG', '13:32 출발'], ['SPAN', '<b>해변</b>에서 도보 18분 · 10분 전 도착']])) throw Error('Phone advice lines wrong: ' + JSON.stringify(lines));
+  if (!(lines[1].size < lines[0].size)) throw Error('Leave time is not the headline: ' + JSON.stringify(lines));
+  if (await phoneView.locator('.card-departure b').count()) throw Error('Stop title became markup in the card');
+  if (await phoneView.locator('.card-departure').count() !== 1 || await phoneView.locator('#departure-card').isVisible()) throw Error('Advice shown twice on the phone');
   await page.setViewportSize({ width: 1280, height: 720 });
 
   // Another day's trip shows no card.

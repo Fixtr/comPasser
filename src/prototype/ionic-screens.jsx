@@ -315,7 +315,8 @@ export function PlanScreen({ user, settings }) {
   </IonContent></IonPage>;
 }
 
-const RESULT_SHEET_DEFAULT = 0.62;
+// 휴대폰 기본 시트는 카드 한 장 높이다. 지도가 화면의 약 55%를 갖는다(디자인 C).
+const RESULT_SHEET_DEFAULT = 0.45;
 
 export function ResultScreen({ path, active, user, authSettled, settings }) {
   const itinerary = useRef(null);
@@ -489,7 +490,7 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
     </div> : <>
       {map}
       <IonModal ref={sheet} className="ionic-result-sheet" canDismiss={!active} isOpen={active} animated={!reducedMotion}
-      breakpoints={[0.3, RESULT_SHEET_DEFAULT, 1]} initialBreakpoint={RESULT_SHEET_DEFAULT} backdropBreakpoint={RESULT_SHEET_DEFAULT}
+      breakpoints={[0.2, RESULT_SHEET_DEFAULT, 1]} initialBreakpoint={RESULT_SHEET_DEFAULT} backdropBreakpoint={RESULT_SHEET_DEFAULT}
       handle handleBehavior="cycle" expandToScroll={false} onDidPresent={() => { nameSheet(); setReady(true); }}
       onIonBreakpointDidChange={event => { fullSheet.current = event.detail.breakpoint > RESULT_SHEET_DEFAULT; nameSheet(); }} onDidDismiss={() => setReady(false)}>
         <IonContent className="ionic-result-sheet-content">{schedule}</IonContent>

@@ -80,35 +80,24 @@ async page => {
   await page.locator('itinerary-view #transit-info-1').filter({ hasText: '같은 장소' }).waitFor();
   if (await cardButton.isVisible()) throw Error('The card opens a leg the map did not draw');
 
-  // Phone: the advice sits inside the next-stop panel, and that panel opens the same leg.
-  await page.setViewportSize({ width: 390, height: 800 });
+  // Phone (디자인 C): no transit rows or departure button; the card before the booking carries the advice, and showing
+  // that card is what opens the leg into the booking (the map follows the card, see phone-cards-smoke.js).
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.reload();
-  await stops.filter({ hasText: '카페' }).waitFor();
+  const phoneStops = page.locator('ion-modal itinerary-view .schedule-card');
+  await phoneStops.filter({ hasText: '카페' }).waitFor({ state: 'attached' });
   await page.evaluate(() => {
-    document.querySelector('itinerary-view').setAttribute('mobile-summary', '');
     window.__legEvents = [];
     window.addEventListener('show-map-leg', event => window.__legEvents.push(event.detail.fromIndex));
+    const view = document.querySelector('ion-modal itinerary-view');
+    window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context: view._mapRequest,
+      routes: [0, 1, 2, 3].map(fromIndex => ({ fromIndex, toIndex: fromIndex + 1, durationMinutes: 18, displayMinutes: 18, mode: 'WALKING' })) } }));
   });
-  // Mark the earlier visit done so the panel's next stop is the reservation.
-  await stops.filter({ hasText: '해변' }).first().locator('.visited-btn').click();
-  await legs(3);
-  const nextStop = page.locator('itinerary-view #next-stop');
-  await nextStop.filter({ hasText: '13:32 출발' }).waitFor({ timeout: 5000 });
-  if (await cardButton.isVisible()) throw Error('The hidden card still takes presses on the phone');
-  // The transparent button lies over the text (not in a grid cell above it) and stops short of the directions button.
-  const legButton = page.locator('itinerary-view #next-stop-leg-btn');
-  await legButton.click({ trial: true }); // wait until the sheet has stopped sliding up before measuring
-  const box = id => page.locator('itinerary-view #' + id).boundingBox();
-  const [legBox, titleBox, directionsBox] = [await box('next-stop-leg-btn'), await box('next-stop-title'), await box('next-stop-directions')];
-  const titleMiddle = titleBox.y + titleBox.height / 2;
-  if (titleMiddle < legBox.y || titleMiddle > legBox.y + legBox.height) throw Error('The panel button does not cover the panel text');
-  if (legBox.x + legBox.width > directionsBox.x) throw Error('The panel button covers the directions button');
-  if (legBox.height < 44) throw Error('The panel button is shorter than 44px');
-  // Press where the title is (its left end: the sheet handle can sit over the middle of the row).
-  await legButton.click({ position: { x: titleBox.x - legBox.x + 12, y: titleMiddle - legBox.y } });
-  await expectEvents('1', 'Merged next-stop panel');
-  await page.locator('itinerary-view #next-stop-directions').click();
-  await expectEvents('', 'Directions button must keep its own job');
+  await phoneStops.nth(1).locator('.card-departure').filter({ hasText: '13:32 출발' }).waitFor({ state: 'attached', timeout: 5000 });
+  for (const hidden of ['#departure-leg-btn', '#transit-info-1 .transit-map-btn']) {
+    if (await page.locator('ion-modal itinerary-view ' + hidden).isVisible()) throw Error(hidden + ' still shows on the phone');
+  }
+  await expectEvents('', 'Phone cards');
   await page.setViewportSize({ width: 1280, height: 720 });
 
   // The real <map-view> with a fake Maps library: the stepper, the leg button and the sheet in an actual browser.
@@ -179,24 +168,35 @@ async page => {
   if (!await inMap('leg-next').evaluate(button => button.getRootNode().activeElement === button)) throw Error('Focus was left on the hidden button');
   if (await page.evaluate(() => window.__mapCalls.directions) !== asked) throw Error('Browsing legs asked Directions again');
 
-  // Phone: the stepper sits below the Back row, and a full-height sheet comes down so the opened leg is visible.
-  await page.setViewportSize({ width: 390, height: 800 });
+  // Phone: one control. The map's stepper hides; the cards pick the leg on the real map with no Directions request.
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.reload();
-  await inMap('leg-stepper').waitFor();
-  const bar = await inMap('leg-stepper').boundingBox();
-  const back = await page.locator('.ionic-result-back').boundingBox();
-  if (bar.y < back.y + back.height) throw Error('The stepper overlaps the Back row');
-  if (bar.x < 0 || bar.x + bar.width > 390) throw Error('The stepper is wider than the phone');
-  const sheet = page.locator('ion-modal.ionic-result-sheet');
-  const sheetAt = async expected => {
-    for (let tries = 0; tries < 100 && await sheet.evaluate(modal => modal.getCurrentBreakpoint()) !== expected; tries++) await page.waitForTimeout(50);
-    return await sheet.evaluate(modal => modal.getCurrentBreakpoint()) === expected;
+  const map = page.locator('map-view');
+  for (let tries = 0; tries < 100 && await map.evaluate(view => view.legs.length) < 4; tries++) await page.waitForTimeout(50);
+  if (await inMap('leg-stepper').isVisible()) throw Error('The map stepper shows next to the cards');
+  const phoneAsked = await page.evaluate(() => window.__mapCalls.directions);
+  await page.evaluate(() => { window.__events = []; window.gtag = (...args) => { window.__events.push(args); }; });
+  const activeLeg = () => map.evaluate(view => view.activeLeg);
+  const press = id => page.locator('ion-modal itinerary-view #card-' + id).click();
+  const expectLeg = async (expected, what) => {
+    for (let tries = 0; tries < 100 && await activeLeg() !== expected; tries++) await page.waitForTimeout(50);
+    if (await activeLeg() !== expected) throw Error(`${what}: expected leg ${expected}, got ${await activeLeg()}`);
   };
-  await sheet.evaluate(modal => modal.setCurrentBreakpoint(1));
-  if (!await sheetAt(1)) throw Error('The sheet did not open to full height');
-  await mapButton(0).click();
-  if (!await sheetAt(0.62)) throw Error('The full-height sheet still hides the map');
-  await expectText('leg-label', '1 → 2');
+  // 12:00 on the trip day: the row opens on the card that leads to the booking (card 2), so the map opens 2 → 3 by itself.
+  await expectLeg(1, 'Opening card');
+  for (const expected of [2, 3]) {
+    await press('next');
+    await expectLeg(expected, 'Card ' + (expected + 1));
+  }
+  // The last card has no leg out: the map frames its pin instead of keeping the old leg.
+  await press('next');
+  await expectLeg(null, 'Last card');
+  for (const expected of [3, 2, 1, 0]) {
+    await press('prev');
+    await expectLeg(expected, 'Back to card ' + (expected + 1));
+  }
+  if (await page.evaluate(() => window.__mapCalls.directions) !== phoneAsked) throw Error('Browsing cards asked Directions');
+  if (await opened() !== '[]') throw Error('Browsing cards counted as opening a leg');
   await page.setViewportSize({ width: 1280, height: 720 });
   return { errors: page.smokeErrors, findings: [] };
 }

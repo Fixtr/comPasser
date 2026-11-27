@@ -25,7 +25,8 @@ import {
 } from './itinerary-render-helpers.js';
 import { showToast as showGlobalToast } from '../../../utils/toast.js';
 import { verifyRouteImprovement, startRouteImprovement, applyTransitDelaysToActiveDay } from './itinerary-transit-adjust.js';
-import { renderPageHeading, renderCurrentState, renderDayTabs, renderActiveDay, updateNextStop } from './itinerary-day-render.js';
+import { renderPageHeading, renderCurrentState, renderDayTabs, renderActiveDay } from './itinerary-day-render.js';
+import { setupCardCarousel, refreshNextLegs } from './card-carousel.js';
 import { setupSaveListener, getShareUrl, setupShareListener, setupKakaoShareListener, setupDownloadListener, downloadCalendar, downloadAsImage } from './itinerary-share-save.js';
 import { loadItineraryById, retryFailedLoad } from './itinerary-loading.js';
 import { buildInsertSlot, openReplacement, openInsertForm, insertPlaceAt, improveRouteOrder, handleItemEdit, trimActiveDayToEndTime } from './itinerary-editing.js';
@@ -93,6 +94,7 @@ export default class ItineraryView extends HTMLElement {
     this.setupKakaoShareListener();
     this.setupDownloadListener();
     this.setupDayControls();
+    setupCardCarousel(this);
     this.updateTexts();
 
     this.listenForLanguageChange();
@@ -104,9 +106,7 @@ export default class ItineraryView extends HTMLElement {
     const replanButton = this.shadowRoot.getElementById('replan-trip-btn');
     replanButton?.addEventListener('click', () => showItineraryReplan(this, replanButton));
     this.shadowRoot.getElementById('improve-route-btn')?.addEventListener('click', () => this.improveRouteOrder());
-    for (const id of ['departure-leg-btn', 'next-stop-leg-btn']) {
-      this.shadowRoot.getElementById(id)?.addEventListener('click', () => showMapLeg(this._departureLeg, 'departure_card'));
-    }
+    this.shadowRoot.getElementById('departure-leg-btn')?.addEventListener('click', () => showMapLeg(this._departureLeg, 'departure_card'));
     // 읽기 모드가 기본이다. 편집 버튼은 그대로 그려 두고 호스트 속성으로 CSS 가 숨긴다.
     this.shadowRoot.getElementById('edit-mode-btn')?.addEventListener('click', () => {
       // 모듈 값이 아니라 이 화면의 상태를 뒤집는다. 뒤에 쌓여 있던 화면에서도 한 번에 바뀐다.
@@ -230,8 +230,6 @@ export default class ItineraryView extends HTMLElement {
   updateTexts() {
     applyTranslations(this.shadowRoot);
     this.refreshAccessControls();
-    const day = this.normalizeData(this.currentItinerary)?.days?.[this.activeDayIndex];
-    if (day) this.updateNextStop(day);
 
     // 값이 섞인 문장(종료 시각·초과 시간·비용·이동 안내)은 사전 키 하나로
     // 되돌릴 수 없다 — 상태가 그대로 있으니 그 자리에서 다시 그린다.
@@ -454,6 +452,7 @@ export default class ItineraryView extends HTMLElement {
   renderTransitInfo(transitRoutes) {
     const day = this.normalizeData(this.currentItinerary)?.days?.[this.activeDayIndex];
     renderTransitInfo(this.shadowRoot, transitRoutes, day?.scheduleItems);
+    refreshNextLegs(this);
   }
 
   refreshEndTimeWarning() { return refreshEndTimeWarning(this); }
@@ -569,15 +568,6 @@ export default class ItineraryView extends HTMLElement {
           <div id="end-time-warning" class="end-time-warning" role="status" aria-live="polite" style="display: none;"></div>
           <p id="anchor-time-warning" class="shared-notice" role="alert" data-i18n="anchorTransitConflict" hidden></p>
           <p id="boundary-route-warning" class="shared-notice" role="alert" hidden></p>
-          <section id="next-stop" class="next-stop" hidden>
-            <span id="next-stop-label"></span>
-            <strong id="next-stop-title"></strong>
-            <span id="next-stop-time"></span>
-            <strong id="next-stop-departure"></strong>
-            <span id="next-stop-departure-detail"></span>
-            <button type="button" id="next-stop-directions"></button>
-            <button type="button" id="next-stop-leg-btn" class="departure-leg-btn" data-i18n-aria="mapLegShow" hidden></button>
-          </section>
           <section id="departure-card" class="departure-card" data-i18n-aria="departCardLabel" hidden><span></span><strong></strong><span></span><button type="button" id="departure-leg-btn" class="departure-leg-btn" data-i18n-aria="mapLegShow" hidden></button></section>
           <span id="day-modified" data-i18n="flowChanged" hidden></span><button type="button" id="undo-deletion-btn" data-i18n="flowUndo" hidden></button>
           <button type="button" id="replan-trip-btn" class="end-time-fix-btn" data-i18n="replanBtn" hidden></button>
@@ -588,6 +578,12 @@ export default class ItineraryView extends HTMLElement {
           <h1 id="day-title-header" style="padding-top: 0.5rem; margin-top: 0; display: none;"></h1>
           <div id="day-tabs-container" class="day-tabs-container" style="display: none;">
             <!-- Tabs injected dynamically -->
+          </div>
+          <!-- 휴대폰 카드 넘기기(card-carousel.js). 데스크톱에서는 숨는다. -->
+          <div id="card-nav" class="card-nav" hidden>
+            <button type="button" id="card-prev"><span aria-hidden="true">‹</span></button>
+            <span id="card-count" aria-live="polite"></span>
+            <button type="button" id="card-next"><span aria-hidden="true">›</span></button>
           </div>
           <div class="timeline" id="timeline-container" style="transition: opacity 0.3s ease-in-out;">
             <!-- Dynamically injected -->
@@ -641,8 +637,8 @@ export default class ItineraryView extends HTMLElement {
 
   setError(msg) {
     this.setLoading(false);
-    const nextStop = this.shadowRoot.getElementById('next-stop');
-    if (nextStop) nextStop.hidden = true;
+    const cardNav = this.shadowRoot.getElementById('card-nav');
+    if (cardNav) cardNav.hidden = true;
     const departureCard = this.shadowRoot.getElementById('departure-card');
     if (departureCard) departureCard.hidden = true;
     const container = this.shadowRoot.getElementById('timeline-container');
@@ -664,8 +660,8 @@ export default class ItineraryView extends HTMLElement {
     this.cancelPendingLoad();
     this.state.deactivate();
     this.refreshAccessControls();
-    const nextStop = this.shadowRoot.getElementById('next-stop');
-    if (nextStop) nextStop.hidden = true;
+    const cardNav = this.shadowRoot.getElementById('card-nav');
+    if (cardNav) cardNav.hidden = true;
     const container = this.shadowRoot.getElementById('timeline-container');
     if (container) container.innerHTML = '';
     this.shadowRoot.querySelector?.('.stop-notes-status')?.remove();
@@ -716,8 +712,6 @@ export default class ItineraryView extends HTMLElement {
   renderDayTabs(safePlan) { return renderDayTabs(this, safePlan); }
 
   renderActiveDay(safePlan) { return renderActiveDay(this, safePlan); }
-
-  updateNextStop(dayData) { return updateNextStop(this, dayData); }
 }
 
 customElements.define('itinerary-view', ItineraryView);

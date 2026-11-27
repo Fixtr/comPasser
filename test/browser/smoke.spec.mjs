@@ -75,6 +75,7 @@ for (const [title, file] of [
   ['remaining itinerary replan previews and undoes changes', 'itinerary-replan-smoke.js'],
   ['trip-day departure card follows the next reservation and measured legs', 'departure-card-smoke.js'],
   ['transit cards and the departure card open their leg on the map', 'map-leg-smoke.js'],
+  ['phone place cards swipe one at a time and the map follows without route requests', 'phone-cards-smoke.js'],
   ['cards open in read mode and one toggle reveals the edit buttons', 'read-mode-smoke.js'],
   ['visited marks are device-local and skip the next stop', 'visited-stops-smoke.js'],
   ['trip-day rain banner opens indoor alternatives for the affected outdoor stop', 'rain-banner-smoke.js'],

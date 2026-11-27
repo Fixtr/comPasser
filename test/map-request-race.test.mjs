@@ -338,6 +338,34 @@ test('날짜를 바꾸거나 경로를 다시 그리면 전체 보기로 돌아�
   assert.equal(app.map.legs.length, 0);
 });
 
+// 휴대폰 카드(디자인 C): 카드 N 을 보이면 지도는 N → N+1 구간을, 나가는 구간이 없으면 그 핀을 보인다.
+test('카드가 고른 자리를 지도가 따라가고, 다시 그려도 그 자리를 지키며 경로를 다시 묻지 않는다', async () => {
+  const app = legHarness();
+  app.map.render = () => {};
+  app.map.connectedCallback();
+  const showStop = index => app.listeners.get('show-map-stop')({ detail: { index } });
+  // 지도가 그려지기 전에 고른 카드도 그린 뒤에 적용된다.
+  showStop(1);
+  await app.map.renderRoute(threeStops(), context(0));
+  assert.equal(app.map.activeLeg, 1);
+  assert.deepEqual(app.framed.at(-1), [{ lat: 38, lng: 127 }, { lat: 39, lng: 127 }]);
+  // 마지막 장소는 나가는 구간이 없다: 그 핀 하나에 맞춘다.
+  showStop(2);
+  assert.equal(app.map.activeLeg, null);
+  assert.deepEqual(app.framed.at(-1), [{ lat: 39, lng: 127 }]);
+  // 날짜를 다시 그려도(취소 포함) 고른 자리를 지킨다.
+  showStop(0);
+  app.map.clearMap();
+  await app.map.renderRoute(threeStops(), context(1));
+  assert.equal(app.map.activeLeg, 0);
+  // 그 자리가 없는 날이면 그날 전체를 보인다.
+  showStop(7);
+  assert.equal(app.map.activeLeg, null);
+  assert.equal(app.framed.at(-1).length, 3);
+  assert.equal(app.calls(), 4, '카드를 넘기는 동안 Directions 요청은 늘지 않는다(그리기 두 번 × 두 구간)');
+  assert.deepEqual(app.tracked, [], '넘기기는 분석 이벤트를 보내지 않는다');
+});
+
 test('추정 구간은 넘기기에 들어가고, 같은 장소 구간과 합쳐진 핀은 규칙대로 다룬다', async () => {
   const same = { lat: 37, lng: 127 };
   const app = legHarness({

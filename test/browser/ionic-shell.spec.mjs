@@ -1451,56 +1451,7 @@ test('후기 지출은 국내 코스만 원으로 표시하고 해외 코스는 
   await expect(tokyo.locator('label', { has: page.locator('input[name=spentWon]') })).toHaveText('실제 지출 (선택)');
 });
 
-test('여러 날짜에 비용 요약이 있는 일정도 휴대폰 기본 시트에서 첫 방문지가 보인다', async ({ page }) => {
-  // 날짜 탭, 비용 요약, 다음 목적지 상자, 버튼 줄이 모두 쌓이는 경우다. 하루짜리 일정만 보면 이 높이를 놓친다.
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.route('**/src/domains/auth/services/firebase-auth.js', route => route.fulfill({
-    contentType: 'text/javascript', body: authModule.replace('let currentUser = null', "let currentUser = { uid: 'test-user', providerData: [], emailVerified: true }"),
-  }));
-  await page.route('**/src/domains/planner/services/gemini-optimizer.js', route => route.fulfill({
-    contentType: 'text/javascript', body: `
-      export async function getGenerationCredits() { return 1; }
-      export async function generateOptimizedItinerary() {
-        const day = (n, date) => ({ day: n, date, scheduleItems: [
-          { type: 'departure', title: '광화문', time: '09:00', location: '광화문' },
-          { type: 'attraction', title: '경복궁', time: '10:00', endTime: '11:00', location: '경복궁', practicalInfo: { estimatedCost: '3,000원' } },
-          { type: 'arrival', title: '서울역', time: '18:00', location: '서울역' },
-        ] });
-        return { days: [day(1, '2026-09-27'), day(2, '2026-09-28')] };
-      }
-    `,
-  }));
-  await page.goto('/plan');
-  await page.locator('travel-form:visible').first().evaluate(element => {
-    element.dispatchEvent(new CustomEvent('generate-itinerary', { detail: {}, bubbles: true, composed: true }));
-  });
-  await expect(page).toHaveURL(/\/view$/);
-  await expect(page.locator('ion-modal.ionic-result-sheet')).toBeVisible();
-  const view = page.locator('itinerary-view');
-  await expect(view.locator('#next-stop')).toBeVisible();
-  await expect(view.locator('#cost-summary')).toBeVisible();
-  await expect(view.locator('.day-tab-btn')).toHaveCount(2);
-  await expect(view.locator('#edit-mode-btn')).toBeVisible();
-  // 지도가 구간을 잰 평소 상태로 맞춘다. 재지 못했다는 안내가 떠 있으면 그 높이만큼 더 밀린다.
-  await view.evaluate(element => window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context: element._mapRequest,
-    routes: [0, 1].map(fromIndex => ({ fromIndex, toIndex: fromIndex + 1, durationMinutes: 10, displayMinutes: 10, mode: 'WALKING', steps: [] })) } })));
-  await expect(view.locator('#transit-notice')).toBeHidden();
-  await expect(view.locator('#timeline-container .transit-seg-card').first()).toBeVisible();
-  const firstStop = await view.locator('#timeline-container .schedule-card').first().boundingBox();
-  const saveBar = await view.locator('#actions-primary').boundingBox();
-  expect(firstStop.y + 40).toBeLessThanOrEqual(saveBar.y);
-  // '편집'은 줄 높이만 낮췄다. 누르는 영역은 44px 그대로여야 한다.
-  const tap = await view.locator('#edit-mode-btn').evaluate(button => {
-    const box = button.getBoundingClientRect();
-    const root = button.getRootNode();
-    const hit = dy => root.elementFromPoint(box.left + box.width / 2, box.top + dy) === button;
-    const half = (44 - box.height) / 2;
-    return { height: box.height, above: hit(-half + 1), below: hit(box.height + half - 1) };
-  });
-  expect(tap.above && tap.below, JSON.stringify(tap)).toBe(true);
-});
-
-// 375x812 휴대폰에서 이틀짜리·비용 요약 있는 일정을 기본 시트 높이로 연다. 첫 날의 일정 항목은 호출부가 준다.
+// 375x812 휴대폰에서 이틀짜리·비용 요약 있는 일정을 기본 시트 높이(카드 한 장)로 연다. 첫 날의 일정 항목은 호출부가 준다.
 async function openPhoneSummaryTrip(page, firstDayItems, dayCount = 2) {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.route('**/src/domains/auth/services/firebase-auth.js', route => route.fulfill({
@@ -1520,35 +1471,72 @@ async function openPhoneSummaryTrip(page, firstDayItems, dayCount = 2) {
     element.dispatchEvent(new CustomEvent('generate-itinerary', { detail: {}, bubbles: true, composed: true }));
   });
   await expect(page).toHaveURL(/\/view$/);
-  await expect(page.locator('ion-modal.ionic-result-sheet')).toBeVisible();
+  const sheet = page.locator('ion-modal.ionic-result-sheet');
+  await expect(sheet).toBeVisible();
+  await expect.poll(() => sheet.evaluate(modal => modal.getCurrentBreakpoint())).toBe(0.45);
   const view = page.locator('itinerary-view');
-  await expect(view.locator('#next-stop')).toBeVisible();
+  await expect(view.locator('#card-nav')).toBeVisible();
   await expect(view.locator('#cost-summary')).toBeVisible();
   // 하루짜리 일정은 날짜 탭 대신 제목 줄이 온다.
   await expect(view.locator('.day-tab-btn')).toHaveCount(dayCount > 1 ? dayCount : 0);
   await expect(view.locator('#edit-mode-btn')).toBeVisible();
   return view;
 }
-const expectFirstStopAboveSaveBar = async view => {
-  const firstStop = await view.locator('#timeline-container .schedule-card').first().boundingBox();
-  const saveBar = await view.locator('#actions-primary').boundingBox();
-  expect(firstStop.y + 40, `first stop at ${firstStop.y}, save bar at ${saveBar.y}`).toBeLessThanOrEqual(saveBar.y);
+// 기본 시트 높이에서 보이는 카드의 시각·제목과 넘기기 버튼이 저장 줄 위에 다 보이고, 지도가 화면의 절반 넘게 남는다.
+const expectShownCardInSheet = async view => {
+  const index = await view.evaluate(element => element._cardIndex);
+  const card = view.locator('#timeline-container > .timeline-item').nth(index);
+  const [time, title, nav, saveBar] = await Promise.all([card.locator('.time-badge'), card.locator('.schedule-title'), view.locator('#card-nav'), view.locator('#actions-primary')].map(part => part.boundingBox()));
+  const { width, height } = view.page().viewportSize();
+  const sheetTop = await view.page().locator('ion-modal.ionic-result-sheet').evaluate(modal => modal.shadowRoot.querySelector('.modal-wrapper').getBoundingClientRect().top);
+  for (const [name, box] of [['time', time], ['title', title], ['nav', nav]]) {
+    expect(box.y, `${name} above the sheet`).toBeGreaterThanOrEqual(sheetTop);
+    expect(box.y + box.height, `${name} at ${box.y}, save bar at ${saveBar.y}`).toBeLessThanOrEqual(saveBar.y);
+    expect(box.x + box.width, `${name} wider than the phone`).toBeLessThanOrEqual(width);
+  }
+  expect(sheetTop).toBeGreaterThanOrEqual(height * 0.5);
 };
 const measuredWalks = (view, legs) => view.evaluate((element, legs) => window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context: element._mapRequest,
   routes: Array.from({ length: legs }, (_, fromIndex) => ({ fromIndex, toIndex: fromIndex + 1, durationMinutes: 10, displayMinutes: 10, mode: 'WALKING', steps: [] })) } })), legs);
 
-test('지도가 이동 시간을 재지 못했다는 안내가 떠 있어도 휴대폰 기본 시트에서 첫 방문지가 보인다', async ({ page }) => {
+test('휴대폰 기본 시트는 일정 카드 한 장과 넘기기 버튼을 보이고 지도가 화면의 절반 넘게 남는다', async ({ page }) => {
+  // 날짜 탭, 비용 요약, 버튼 줄이 모두 쌓이는 경우다. 하루짜리 일정만 보면 이 높이를 놓친다.
+  const view = await openPhoneSummaryTrip(page, [
+    { type: 'departure', title: '광화문', time: '09:00', location: '광화문' },
+    { type: 'attraction', title: '경복궁', time: '10:00', endTime: '11:00', location: '경복궁', practicalInfo: { estimatedCost: '3,000원' } },
+    { type: 'arrival', title: '서울역', time: '18:00', location: '서울역' },
+  ]);
+  // 지도가 구간을 잰 평소 상태로 맞춘다.
+  await measuredWalks(view, 2);
+  await expect(view.locator('#transit-notice')).toBeHidden();
+  await expect(view.locator('.timeline-item').first().locator('.card-next-leg')).toHaveText('다음: 도보 10분 → 경복궁');
+  await expect(view.locator('#card-count')).toHaveText('1 / 3 · 광화문');
+  await expectShownCardInSheet(view);
+  // '편집'은 줄 높이만 낮췄다. 누르는 영역은 44px 그대로여야 한다(카드 아래로 내려갔으니 시트를 굴려 본다).
+  const tap = await view.locator('#edit-mode-btn').evaluate(async button => {
+    button.scrollIntoView({ block: 'center' });
+    await new Promise(requestAnimationFrame);
+    const box = button.getBoundingClientRect();
+    const root = button.getRootNode();
+    const hit = dy => root.elementFromPoint(box.left + box.width / 2, box.top + dy) === button;
+    const half = (44 - box.height) / 2;
+    return { height: box.height, above: hit(-half + 1), below: hit(box.height + half - 1) };
+  });
+  expect(tap.above && tap.below, JSON.stringify(tap)).toBe(true);
+});
+
+test('지도가 이동 시간을 재지 못했다는 안내가 떠 있어도 휴대폰 기본 시트에서 보이는 카드가 가려지지 않는다', async ({ page }) => {
   const view = await openPhoneSummaryTrip(page, [
     { type: 'departure', title: '광화문', time: '09:00', location: '광화문' },
     { type: 'attraction', title: '경복궁', time: '10:00', endTime: '11:00', location: '경복궁', practicalInfo: { estimatedCost: '3,000원' } },
     { type: 'arrival', title: '서울역', time: '18:00', location: '서울역' },
   ]);
   await view.evaluate(element => window.dispatchEvent(new CustomEvent('transit-unavailable', { detail: { context: element._mapRequest } })));
-  // 안내는 줄이지 않고 그대로 읽힌다.
+  // 안내는 줄이지 않고 그대로 읽힌다. 잰 구간이 없으니 카드에 다음 구간 줄도 없다.
   await expect(view.locator('#transit-notice')).toBeVisible();
   await expect(view.locator('#transit-notice')).toHaveText('실제 대중교통 소요시간을 확인하지 못했습니다. 아래 시각은 AI 추정치이며 실제와 다를 수 있습니다.');
   expect(await view.locator('#transit-notice').evaluate(box => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1)).toBe(true);
-  await expect(view.locator('#cost-summary')).toBeVisible();
+  await expect(view.locator('.card-next-leg')).toHaveCount(0);
   // 휴대폰의 비용은 상자 없이 작은 한 줄이다. 문구는 줄이지 않는다.
   const cost = await view.locator('#cost-summary').evaluate(box => ({
     text: box.textContent.trim(), height: box.getBoundingClientRect().height, border: getComputedStyle(box).borderTopWidth,
@@ -1563,73 +1551,37 @@ test('지도가 이동 시간을 재지 못했다는 안내가 떠 있어도 휴
     return { height: button.getBoundingClientRect().height, sameLine: date.top < day.bottom && date.left >= day.right, date: button.querySelector('.tab-date').textContent };
   });
   expect(tab).toEqual({ height: 44, sameLine: true, date: '2026-09-27' });
-  await expectFirstStopAboveSaveBar(view);
+  await expectShownCardInSheet(view);
 });
 
-test('여행 당일 다음 목적지 상자에 출발 안내가 합쳐져도 휴대폰 기본 시트에서 첫 방문지가 보인다', async ({ page }) => {
+for (const dayCount of [2, 1]) test(`여행 당일에는 다음 예약으로 가는 카드에서 시작하고, 그 카드에 출발 안내가 들어간다 (${dayCount}일 일정)`, async ({ page }) => {
   // 2026-09-27 12:00 (서울). 다음 목적지는 14:00 예약이고 그 앞 구간은 지도가 쟀다.
   await page.clock.setFixedTime(new Date('2026-09-27T03:00:00.000Z'));
   const view = await openPhoneSummaryTrip(page, [
     { type: 'departure', title: '광화문', time: '09:00', location: '광화문' },
-    { type: 'attraction', title: '경복궁', time: '10:00', endTime: '11:00', location: '경복궁', practicalInfo: { estimatedCost: '3,000원' } },
-    { type: 'AnchorSchedule', title: '공연', time: '14:00', endTime: '15:00', location: '세종문화회관' },
-    { type: 'arrival', title: '서울역', time: '18:00', location: '서울역' },
-  ]);
-  await measuredWalks(view, 3);
-  await expect(view.locator('#transit-notice')).toBeHidden();
-  await expect(view.locator('#timeline-container .transit-seg-card').first()).toBeVisible();
-  // 출발 안내 두 줄이 상자 안에 그대로 있다.
-  await expect(view.locator('#next-stop-title')).toHaveText('공연');
-  await expect(view.locator('#next-stop-departure')).toHaveText('13:40 출발');
-  await expect(view.locator('#next-stop-departure-detail')).toHaveText('경복궁에서 도보 10분 · 10분 전 도착');
-  for (const id of ['next-stop-label', 'next-stop-title', 'next-stop-time', 'next-stop-departure', 'next-stop-departure-detail', 'next-stop-directions']) {
-    await expect(view.locator(`#${id}`)).toBeVisible();
-  }
-  await expect(view.locator('#cost-summary')).toBeVisible();
-  await expectFirstStopAboveSaveBar(view);
-});
-
-for (const dayCount of [2, 1]) test(`여행 당일에 지도가 이동 시간을 재지 못해 안내 두 가지가 함께 떠도 휴대폰 기본 시트에서 첫 방문지가 보인다 (${dayCount}일 일정)`, async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-09-27T03:00:00.000Z'));
-  const view = await openPhoneSummaryTrip(page, [
-    { type: 'departure', title: '광화문', time: '09:00', location: '광화문' },
-    { type: 'attraction', title: '경복궁', time: '10:00', endTime: '11:00', location: '경복궁', practicalInfo: { estimatedCost: '3,000원' } },
-    { type: 'AnchorSchedule', title: '공연', time: '14:00', endTime: '15:00', location: '세종문화회관' },
-    { type: 'arrival', title: '서울역', time: '18:00', location: '서울역' },
-  ], dayCount);
-  await view.evaluate(element => window.dispatchEvent(new CustomEvent('transit-unavailable', { detail: { context: element._mapRequest } })));
-  // 두 안내 모두 줄이지 않고 그대로 읽힌다.
-  await expect(view.locator('#transit-notice')).toBeVisible();
-  expect(await view.locator('#transit-notice').evaluate(box => box.scrollHeight <= box.clientHeight + 1)).toBe(true);
-  await expect(view.locator('#next-stop-title')).toHaveText('공연');
-  await expect(view.locator('#next-stop-departure')).toBeVisible();
-  await expect(view.locator('#cost-summary')).toBeVisible();
-  await expectFirstStopAboveSaveBar(view);
-});
-
-test('여행 당일 출발 안내가 두 줄로 넘어가는 하루짜리 일정도 휴대폰 기본 시트에서 첫 방문지가 보인다', async ({ page }) => {
-  // 실제 일정에서 본 경우다: 앞 장소 이름과 노선 이름이 길어 상세 줄이 두 줄이 되고, 날짜 탭 대신 제목 줄이 온다.
-  await page.clock.setFixedTime(new Date('2026-09-27T03:00:00.000Z'));
-  const view = await openPhoneSummaryTrip(page, [
-    { type: 'departure', title: '광화문', time: '09:00', location: '광화문' },
     { type: 'dining', title: '서촌식당 본점', time: '11:30', endTime: '11:50', location: '서촌식당 본점', practicalInfo: { estimatedCost: '12,000원' } },
-    { type: 'AnchorSchedule', title: '경복궁 관람', time: '15:00', endTime: '16:00', location: '경복궁' },
+    { type: 'AnchorSchedule', title: '경복궁 관람', time: '14:00', endTime: '15:00', location: '경복궁' },
     { type: 'arrival', title: '서울역', time: '19:00', location: '서울역' },
-  ], 1);
+  ], dayCount);
+  // 다음 예약(경복궁 관람)으로 가는 카드: 지금 있을 곳이다.
+  await expect(view.locator('#card-count')).toHaveText('2 / 4 · 서촌식당 본점');
+  await expectShownCardInSheet(view);
   await view.evaluate(element => window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context: element._mapRequest, routes: [
     { fromIndex: 0, toIndex: 1, durationMinutes: 10, displayMinutes: 10, mode: 'WALKING', steps: [] },
     { fromIndex: 1, toIndex: 2, durationMinutes: 18, displayMinutes: 18, mode: 'TRANSIT', vehicleType: 'BUS', lineName: '1711', steps: [] },
     { fromIndex: 2, toIndex: 3, durationMinutes: 10, displayMinutes: 10, mode: 'WALKING', steps: [] },
   ] } })));
-  await expect(view.locator('#transit-notice')).toBeHidden();
-  await expect(view.locator('#next-stop-title')).toHaveText('경복궁 관람');
-  await expect(view.locator('#next-stop-departure')).toHaveText('14:32 출발');
-  const detail = view.locator('#next-stop-departure-detail');
+  // 출발 안내는 예약 앞 카드(서촌식당)에 있고, 그 카드를 보이고 있으니 지도도 그 구간이다.
+  const card = view.locator('#timeline-container > .timeline-item').nth(1);
+  await expect(card.locator('.card-next-leg')).toHaveText('다음: 1711번 버스 18분 → 경복궁 관람');
+  await expect(card.locator('.card-departure strong')).toHaveText('13:32 출발');
+  // 앞 장소 이름과 노선 이름이 길어 상세 줄이 두 줄이 돼도 카드 폭 안에 머문다.
+  const detail = card.locator('.card-departure span');
   await expect(detail).toHaveText('서촌식당 본점에서 1711번 버스 18분 · 10분 전 도착');
-  // 이 테스트가 보려는 상태인지 확인한다: 상세 줄이 한 줄보다 높아야 한다.
-  expect(await detail.evaluate(line => line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).fontSize))).toBeGreaterThan(2);
-  await expect(view.locator('#day-title-header')).toBeVisible();
-  await expectFirstStopAboveSaveBar(view);
+  expect(await detail.evaluate(line => line.scrollWidth <= line.clientWidth + 1)).toBe(true);
+  await expect(view.locator('.card-departure')).toHaveCount(1);
+  await expect(view.locator('#departure-card')).toBeHidden();
+  await expectShownCardInSheet(view);
 });
 
 test('일정 생성 결과가 Ionic 지도·시트 화면으로 이어진다', async ({ page }, testInfo) => {
@@ -1655,14 +1607,11 @@ test('일정 생성 결과가 Ionic 지도·시트 화면으로 이어진다', a
   await expect(page).toHaveURL(/\/view$/);
   await expect(page.locator('ion-modal.ionic-result-sheet')).toBeVisible();
   await expect(page.locator('itinerary-view')).toBeVisible();
-  await expect(page.locator('itinerary-view #next-stop')).toBeVisible();
-  await expect(page.locator('itinerary-view #next-stop-title')).toHaveText('경복궁');
-  // The default sheet height must already show the start of the day, and the map must frame above the sheet.
-  const firstStop = await page.locator('itinerary-view #timeline-container .schedule-card').first().boundingBox();
-  const saveBar = await page.locator('itinerary-view #actions-primary').boundingBox();
-  expect(firstStop.y + 40).toBeLessThanOrEqual(saveBar.y);
+  // The default sheet height shows the day's first card, and the map frames above the sheet.
+  await expect(page.locator('itinerary-view #card-count')).toHaveText('1 / 2 · 광화문');
+  await expectShownCardInSheet(page.locator('itinerary-view'));
   const insets = await page.locator('map-view').evaluate(map => ({ padding: map.getFrameInsets(), height: map.getBoundingClientRect().height }));
-  expect(insets.padding.bottom).toBeGreaterThan(insets.height * 0.62);
+  expect(insets.padding.bottom).toBeGreaterThan(insets.height * 0.45);
   expect(insets.padding.top).toBeGreaterThan(44);
   // Rotating refits the route; otherwise it stays framed for the old shape.
   await page.locator('map-view').evaluate(map => { map.reframe = () => { window.__reframed = true; }; });
@@ -2485,7 +2434,7 @@ test('휴대폰에서 다시 불러오기에 성공하면 시트가 보통 높�
   await page.evaluate(() => { window.failLoads = false; });
   await sheet.locator('itinerary-view').getByRole('button', { name: '다시 시도' }).click();
   await expect(sheet.locator('.schedule-title').filter({ hasText: '경복궁' })).toBeVisible();
-  await expect.poll(() => sheet.evaluate(modal => modal.getCurrentBreakpoint())).toBe(0.62);
+  await expect.poll(() => sheet.evaluate(modal => modal.getCurrentBreakpoint())).toBe(0.45);
 });
 
 test('다른 곳에 갔다 돌아온 휴대폰 시트도 실패와 복구를 화면에 알린다', async ({ page }) => {
