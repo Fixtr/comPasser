@@ -49,7 +49,11 @@ async page => {
   // The Ionic result view runs with day-editing: recalculation is offered only once an explicit edit marks the day modified.
   // Cards open in read mode; the edit buttons show once the screen's 편집 toggle is on.
   await page.locator('itinerary-view #edit-mode-btn').click();
-  await page.locator('itinerary-view').getByRole('button',{name:'미확인 방문 앞으로 옮기기'}).click();
+  const moveUp = page.locator('itinerary-view').getByRole('button',{name:'박물관 푸드코트 앞으로 옮기기'});
+  await moveUp.waitFor({state:'visible'});
+  // A reservation keeps its booked time, so it offers no move buttons.
+  if(await page.locator('itinerary-view').getByRole('button',{name:'박물관 예약 앞으로 옮기기'}).count()) throw Error('A fixed reservation can still be moved');
+  await moveUp.click();
   if(await page.evaluate(()=>document.querySelector('itinerary-view')._allowTimeAdjustment)) throw Error('An explicit edit unlocked automatic fitting');
   await page.locator('itinerary-view #recalculate-times-btn').click();
   if(!await page.evaluate(()=>document.querySelector('itinerary-view')._allowTimeAdjustment)) throw Error('Explicit recalculation did not unlock adjustment');

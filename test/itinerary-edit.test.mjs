@@ -149,3 +149,48 @@ test('inserting never mutates the input array', () => {
   insertScheduleItem(original, 2, pick('X'));
   assert.deepEqual(original, snapshot);
 });
+
+// A confirmed reservation is a promise to a venue: editing other stops never moves it.
+const reserved = () => ([
+  { time: '09:00', endTime: '', type: 'departure', title: '출발' },
+  { time: '10:00', endTime: '11:00', type: 'attraction', title: 'A' },
+  { time: '12:18', endTime: '13:18', type: 'dining', title: 'L' },
+  { time: '13:30', endTime: '13:50', type: 'cafe', title: 'B' },
+  { time: '14:00', endTime: '15:30', type: 'AnchorSchedule', title: 'R' },
+  { time: '16:00', endTime: '17:00', type: 'attraction', title: 'D' },
+  { time: '18:00', endTime: '', type: 'arrival', title: '도착' }
+]);
+
+test('removing a stop before a reservation keeps the reservation time and leaves the gap', () => {
+  const { items } = removeScheduleItem(reserved(), 2); // L, observed moving a 14:00 reservation to 12:18
+  assert.deepEqual(titles(items), ['출발', 'A', 'B', 'R', 'D', '도착']);
+  assert.deepEqual([items[2].time, items[2].endTime], ['12:18', '12:38'], 'stops before the reservation still close up');
+  assert.deepEqual([items[3].time, items[3].endTime], ['14:00', '15:30']);
+  assert.equal(items[4].time, '16:00', 'the reservation holds everything after it in place');
+  assert.equal(items[5].time, '18:00');
+});
+
+test('inserting before a reservation does not push it', () => {
+  const late = insertScheduleItem(reserved(), 4, pick('X')); // right before R
+  assert.deepEqual([late.items[4].title, late.items[4].time, late.items[4].endTime], ['X', '13:50', '14:50']);
+  assert.deepEqual([late.items[5].title, late.items[5].time], ['R', '14:00'], 'overlap is reported as lateness, not fixed by moving R');
+  assert.equal(late.items[6].time, '16:00');
+
+  const early = insertScheduleItem(reserved(), 2, pick('Y'));
+  assert.deepEqual(early.items.map(i => i.time), ['09:00', '10:00', '11:00', '13:18', '14:30', '14:00', '16:00', '18:00']);
+});
+
+test('a flexible must-visit is not a reservation and still moves', () => {
+  const day = reserved().map(i => i.title === 'R' ? { ...i, flexible: true } : i);
+  assert.equal(removeScheduleItem(day, 2).items[3].time, '12:48');
+});
+
+test('a fixed reservation cannot be moved, and nothing can be moved into its slot', () => {
+  const original = reserved();
+  for (const [index, direction] of [[4, -1], [4, 1], [3, 1], [5, -1]]) {
+    const result = moveScheduleItem(original, index, direction);
+    assert.equal(result.moved, false, `${index} ${direction}`);
+    assert.equal(result.items, original);
+  }
+  assert.equal(moveScheduleItem(original, 2, 1).moved, true, 'other stops still swap');
+});
