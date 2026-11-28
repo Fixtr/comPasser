@@ -91,7 +91,7 @@ export function removeScheduleItem(scheduleItems, index) {
  * @param {Array} scheduleItems
  * @param {number} index
  * @param {-1|1} direction 위(-1) 또는 아래(1)
- * @returns {{items: Array, moved: boolean}}
+ * @returns {{items: Array, moved: boolean, reservation?: true}} reservation: a fixed reservation blocked the move
  */
 export function moveScheduleItem(scheduleItems, index, direction) {
   const items = Array.isArray(scheduleItems) ? scheduleItems : [];
@@ -100,7 +100,7 @@ export function moveScheduleItem(scheduleItems, index, direction) {
   if (!items[index] || !items[target]) return { items, moved: false };
   if (!isEditableItem(items[index]) || !isEditableItem(items[target])) return { items, moved: false };
   // Swapping keeps slot times, so either side being a reservation would change a booked time.
-  if (isFixedAnchor(items[index]) || isFixedAnchor(items[target])) return { items, moved: false };
+  if (isFixedAnchor(items[index]) || isFixedAnchor(items[target])) return { items, moved: false, reservation: true };
 
   const next = items.map(item => ({ ...item }));
   const a = next[index];

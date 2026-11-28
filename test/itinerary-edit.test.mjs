@@ -194,3 +194,11 @@ test('a fixed reservation cannot be moved, and nothing can be moved into its slo
   }
   assert.equal(moveScheduleItem(original, 2, 1).moved, true, 'other stops still swap');
 });
+
+test('a move blocked by a reservation says so, other blocked moves do not', () => {
+  const original = reserved();
+  assert.equal(moveScheduleItem(original, 3, 1).reservation, true, 'into the reservation from above');
+  assert.equal(moveScheduleItem(original, 5, -1).reservation, true, 'into the reservation from below');
+  assert.equal(moveScheduleItem(original, 1, -1).reservation, undefined, 'into the departure stays generic');
+  assert.equal(moveScheduleItem(original, 2, 1).reservation, undefined, 'a real move has no reason');
+});

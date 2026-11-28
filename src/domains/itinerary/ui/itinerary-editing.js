@@ -189,9 +189,9 @@ export async function handleItemEdit(view, action, index) {
     view.state.editDayItems(view.activeDayIndex, items, {undo:true});
     showGlobalToast(t('flowRemoved').replace('{0}',removed.title), { tone: 'success' });
   } else {
-    const { items, moved } = moveScheduleItem(dayData.scheduleItems, index, action === 'up' ? -1 : 1);
+    const { items, moved, reservation } = moveScheduleItem(dayData.scheduleItems, index, action === 'up' ? -1 : 1);
     if (!moved) {
-      showGlobalToast(t('moveItemBlocked'), { tone: 'warning' });
+      showGlobalToast(t(reservation ? 'moveIntoReservationBlocked' : 'moveItemBlocked'), { tone: 'warning' });
       return;
     }
     view.state.editDayItems(view.activeDayIndex, items);
