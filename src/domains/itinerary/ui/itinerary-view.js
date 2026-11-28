@@ -26,7 +26,7 @@ import {
 import { showToast as showGlobalToast } from '../../../utils/toast.js';
 import { verifyRouteImprovement, startRouteImprovement, applyTransitDelaysToActiveDay } from './itinerary-transit-adjust.js';
 import { renderPageHeading, renderCurrentState, renderDayTabs, renderActiveDay } from './itinerary-day-render.js';
-import { setupCardCarousel, refreshNextLegs } from './card-carousel.js';
+import { setupCardCarousel, refreshNextLegs, sheetListChanged } from './card-carousel.js';
 import { setupSaveListener, getShareUrl, setupShareListener, setupKakaoShareListener, setupDownloadListener, downloadCalendar, downloadAsImage } from './itinerary-share-save.js';
 import { loadItineraryById, retryFailedLoad } from './itinerary-loading.js';
 import { buildInsertSlot, openReplacement, openInsertForm, insertPlaceAt, improveRouteOrder, handleItemEdit, trimActiveDayToEndTime } from './itinerary-editing.js';
@@ -84,6 +84,13 @@ export default class ItineraryView extends HTMLElement {
     // AI 추정 시각이 검증된 것처럼 남는다.
     this.lastTransitRoutes = [];
     this.transitUnavailable = false;
+  }
+
+  // 휴대폰 시트를 끝까지 올리면 셸이 붙인다: 카드 대신 그날의 목록(card-carousel.js).
+  static get observedAttributes() { return ['sheet-list']; }
+
+  attributeChangedCallback() {
+    if (this.shadowRoot.getElementById('timeline-container')) sheetListChanged(this);
   }
 
   connectedCallback() {

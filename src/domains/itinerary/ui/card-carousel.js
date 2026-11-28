@@ -1,4 +1,5 @@
 import { t, getLang } from '../../../utils/i18n.js';
+import { trackEvent } from '../../../utils/analytics.js';
 import { safeHttpUrl } from '../../../utils/html-safety.mjs';
 import { localTravelDate, travelRegion } from '../../../../functions/travel-region.mjs';
 import { localizeBoundaryItem } from '../../planner/services/planner-constraints.mjs';
@@ -31,7 +32,7 @@ export function setupCardCarousel(view) {
   }
   row?.addEventListener('keydown', event => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!step || !isPhoneCards(view) || event.target.closest?.('input, textarea, select')) return;
+    if (!step || !isPhoneCards(view) || view.hasAttribute('sheet-list') || event.target.closest?.('input, textarea, select')) return;
     event.preventDefault();
     showCard(view, view._cardIndex + step);
     // 카드 안 버튼에 있던 초점이 화면 밖으로 밀려나지 않게 줄로 옮긴다.
@@ -48,7 +49,8 @@ export function setupCardCarousel(view) {
 function settle(view) {
   const row = container(view);
   const cards = cardsOf(view);
-  if (!isPhoneCards(view) || !cards.length) return;
+  // 목록으로 바뀌면 가로 스크롤이 0 으로 돌아간다. 그건 넘긴 것이 아니다.
+  if (!isPhoneCards(view) || view.hasAttribute('sheet-list') || !cards.length) return;
   const distance = card => Math.abs(card.offsetLeft - row.scrollLeft);
   const nearest = cards.reduce((best, card, index) => distance(card) < distance(cards[best]) ? index : best, 0);
   if (nearest !== view._cardIndex) select(view, nearest);
@@ -75,6 +77,7 @@ function updateNav(view) {
   const index = view._cardIndex;
   const nav = root.getElementById('card-nav');
   if (!nav) return;
+  markCurrentRow(view);
   nav.hidden = !isPhoneCards(view) || cards.length < 2;
   if (nav.hidden) return;
   root.getElementById('card-prev').disabled = index <= 0;
@@ -86,6 +89,64 @@ function updateNav(view) {
   name.className = 'visually-hidden';
   name.textContent = item ? ` · ${localizeBoundaryItem(item, getLang()).title}` : '';
   root.getElementById('card-count').replaceChildren(`${index + 1} / ${cards.length}`, name);
+}
+
+function markCurrentRow(view) {
+  cardsOf(view).forEach((card, i) => {
+    const row = card.querySelector('.card-row');
+    if (i === view._cardIndex) row?.setAttribute('aria-current', 'true');
+    else row?.removeAttribute('aria-current');
+  });
+}
+
+/** 시트를 끝까지 올리면(셸이 sheet-list 를 붙인다) 같은 카드가 목록 줄이 된다. 내리면 보던 카드로 바로 돌린다. */
+export function sheetListChanged(view) {
+  const list = view.hasAttribute('sheet-list');
+  const row = container(view);
+  const active = view.shadowRoot.activeElement;
+  const card = cardsOf(view)[view._cardIndex];
+  // 목록에서는 줄 자체가 버튼들이라 가로 넘기기 초점 자리가 필요 없다.
+  if (isPhoneCards(view)) row.tabIndex = list ? -1 : 0;
+  if (list) {
+    // 지도 결과로 바뀐 시각·이름이 목록에도 보이게 열 때 다시 만든다. 숨은 버튼에 있던 초점은 지금 카드의 줄로.
+    buildRows(view);
+    const current = card?.querySelector('.card-row');
+    if (current && active && active !== current && (row.contains(active) || active.closest?.('#card-nav'))) current.focus();
+    return;
+  }
+  if (card) row.scrollTo({ left: card.offsetLeft });
+  // 누른 줄은 목록과 함께 숨는다. 초점을 그 카드가 있는 줄로 옮겨 잃지 않게 한다.
+  if (active?.classList?.contains('card-row')) row.focus({ preventScroll: true });
+}
+
+// 목록에서 고른 카드: 명시적으로 고른 것이라 그 카드에서 나가는 구간이 있으면 '구간 열기'로 센다(넘기기는 세지 않는다).
+function chooseCard(view, index) {
+  // 같은 줄을 다시 눌러도 지도를 그 카드로 돌린다(그사이 지도에서 다른 곳을 봤을 수 있다).
+  select(view, index);
+  if ((view.lastTransitRoutes || []).some(leg => leg?.fromIndex === index && !leg.samePlace)) trackEvent('leg_focus_open', { opened_from: 'card' });
+  view.dispatchEvent(new CustomEvent('card-chosen'));
+}
+
+// 목록 줄: 시각, 이름, 예약 배지. 카드 맨 앞에 두고 목록일 때만 보인다(카드 순서 = 일정 순서 그대로).
+function buildRows(view) {
+  const items = activeDay(view)?.scheduleItems || [];
+  cardsOf(view).forEach((card, index) => {
+    card.querySelector('.card-row')?.remove();
+    const item = items[index];
+    if (!item) return;
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'card-row';
+    const time = Object.assign(document.createElement('span'), { className: 'card-row-time', textContent: item.time || '' });
+    const name = Object.assign(document.createElement('span'), { className: 'card-row-title', textContent: localizeBoundaryItem(item, getLang()).title });
+    row.append(time, ' ', name);
+    // 카드의 '확정' 배지와 같은 기준(시각을 맡긴 꼭 갈 곳은 예약이 아니다).
+    if (item.type === 'AnchorSchedule' && item.flexible !== true) row.append(' ', Object.assign(document.createElement('span'), { className: 'anchor-badge', textContent: t('anchorBadge') }));
+    row.addEventListener('click', () => chooseCard(view, index));
+    card.prepend(row);
+    card.classList.add('card-listed');
+  });
+  markCurrentRow(view);
 }
 
 // 카드 N 의 한 줄은 N → N+1 구간이다. 지도가 잰 구간만 적고(같은 장소·못 잰 구간·마지막 카드는 줄이 없다), 누르면 N+1 로 길찾기.
@@ -115,6 +176,8 @@ export function refreshNextLegs(view) {
     if (advice) advice.before(line);
     else body.append(line);
   });
+  // 실측으로 바뀐 시각은 카드 배지만 고쳐 쓰고 다시 그리지 않는다. 목록 줄도 같이 맞춘다.
+  buildRows(view);
 }
 
 // 여행 당일에는 다음 방문지로 가는 카드(지금 있는 곳: 그 카드의 줄·출발 안내·지도 구간이 다음 방문지로 간다),
@@ -141,8 +204,8 @@ export function syncCardCarousel(view) {
   if (!isPhoneCards(view)) return updateNav(view);
   const label = (element, attributes) => Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
   label(row, { role: 'region', 'aria-roledescription': t('cardCarousel'), 'aria-label': t('cardCarouselLabel') });
-  // 화살표 키로 넘기려면 줄에 초점이 와야 한다.
-  row.tabIndex = 0;
+  // 화살표 키로 넘기려면 줄에 초점이 와야 한다(목록일 때는 줄 버튼들이 대신한다).
+  row.tabIndex = view.hasAttribute('sheet-list') ? -1 : 0;
   cards.forEach((card, index) => label(card, { role: 'group', 'aria-roledescription': t('cardSlide'), 'aria-label': `${index + 1} / ${cards.length}` }));
   // 편집은 같은 계획 객체를 고친다(itinerary-state). 다른 일정을 열 때만 계획이 바뀐다.
   const shown = { plan: view.currentItinerary, day: view.activeDayIndex };

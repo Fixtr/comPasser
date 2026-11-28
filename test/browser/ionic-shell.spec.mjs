@@ -1584,6 +1584,52 @@ for (const dayCount of [2, 1]) test(`여행 당일에는 다음 예약으로 가
   await expectShownCardInSheet(view);
 });
 
+test('휴대폰 시트를 끝까지 끌어 올리면 그날의 목록이 되고, 줄을 누르면 그 카드로 돌아온다', async ({ page }) => {
+  const view = await openPhoneSummaryTrip(page, [
+    { type: 'departure', title: '광화문', time: '09:00', location: '광화문' },
+    { type: 'attraction', title: '경복궁', time: '10:00', endTime: '11:00', location: '경복궁', practicalInfo: { estimatedCost: '3,000원' } },
+    { type: 'AnchorSchedule', title: '공연', time: '14:00', endTime: '15:00', location: '세종문화회관' },
+    { type: 'arrival', title: '서울역', time: '18:00', location: '서울역' },
+  ]);
+  const sheet = page.locator('ion-modal.ionic-result-sheet');
+  // 손잡이를 잡고 화면 위까지 끈다(실제 Ionic 제스처).
+  const handle = await sheet.evaluate(modal => { const box = modal.shadowRoot.querySelector('.modal-handle').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; });
+  await page.mouse.move(handle.x, handle.y);
+  await page.mouse.down();
+  await page.mouse.move(handle.x, 60, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(() => sheet.evaluate(modal => modal.getCurrentBreakpoint())).toBe(1);
+  await expect(view).toHaveAttribute('sheet-list', '');
+  const rows = view.getByRole('button', { name: /^\d{2}:\d{2} / });
+  await expect(rows).toHaveText(['09:00 광화문', '10:00 경복궁', '14:00 공연 확정', '18:00 서울역']);
+  await expect(view.locator('#card-nav')).toBeHidden();
+  await expect(page.getByRole('dialog', { name: '일정 보기' })).toHaveAttribute('aria-modal', 'true');
+  await rows.nth(2).click();
+  await expect.poll(() => sheet.evaluate(modal => modal.getCurrentBreakpoint())).toBe(0.45);
+  await expect(view).not.toHaveAttribute('sheet-list', '');
+  await expect(view.locator('#card-count')).toHaveText('3 / 4 · 공연');
+  await expectShownCardInSheet(view);
+});
+
+test('긴 목록 아래쪽 줄을 눌러도 시트가 카드 높이로 내려오며 그 카드가 보인다', async ({ page }) => {
+  const stops = Array.from({ length: 12 }, (_, index) => ({ type: 'attraction', title: `장소 ${index + 1}`, time: `${String(9 + Math.floor(index / 2)).padStart(2, '0')}:${index % 2 ? '30' : '00'}`, location: `장소 ${index + 1}` }));
+  const view = await openPhoneSummaryTrip(page, [
+    { type: 'departure', title: '광화문', time: '08:00', location: '광화문', practicalInfo: { estimatedCost: '3,000원' } },
+    ...stops,
+    { type: 'arrival', title: '서울역', time: '19:00', location: '서울역' },
+  ]);
+  const sheet = page.locator('ion-modal.ionic-result-sheet');
+  await sheet.evaluate(modal => modal.setCurrentBreakpoint(1));
+  await expect(view).toHaveAttribute('sheet-list', '');
+  const last = view.getByRole('button', { name: '19:00 서울역' });
+  await last.scrollIntoViewIfNeeded();
+  await last.click();
+  await expect.poll(() => sheet.evaluate(modal => modal.getCurrentBreakpoint())).toBe(0.45);
+  await expect(view.locator('#card-count')).toHaveText('14 / 14 · 서울역');
+  await expect.poll(() => sheet.locator('ion-content').evaluate(async content => (await content.getScrollElement()).scrollTop)).toBe(0);
+  await expectShownCardInSheet(view);
+});
+
 test('일정 생성 결과가 Ionic 지도·시트 화면으로 이어진다', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/src/domains/auth/services/firebase-auth.js', route => route.fulfill({

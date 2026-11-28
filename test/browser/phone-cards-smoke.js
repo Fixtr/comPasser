@@ -110,6 +110,61 @@ async page => {
   if (await popup.getAttribute('aria-label') !== '공연장 카페 길찾기') throw Error('Directions opened for the wrong stop: ' + await popup.getAttribute('aria-label'));
   await popup.locator('.popup-close').click();
 
+  // Drag the sheet up: the day becomes a compact list of real buttons (time, name, booking badge), one per card.
+  const sheet = page.locator('ion-modal.ionic-result-sheet');
+  const breakpoint = () => sheet.evaluate(modal => modal.getCurrentBreakpoint());
+  await sheet.evaluate(modal => modal.setCurrentBreakpoint(1));
+  await waitFor(async () => await root.evaluate(view => view.hasAttribute('sheet-list')), 'The full sheet did not switch the view to the list');
+  const rows = root.locator('#timeline-container .card-row');
+  await waitFor(async () => await rows.first().isVisible(), 'The list rows are not shown');
+  const listed = await rows.evaluateAll(buttons => buttons.map(button => [button.tagName, button.textContent.replace(/\s+/g, ' ').trim(), button.getAttribute('aria-current') || '']));
+  if (JSON.stringify(listed) !== JSON.stringify([['BUTTON', '09:00 호텔', ''], ['BUTTON', '10:00 해변', ''], ['BUTTON', '14:00 공연 확정', 'true'], ['BUTTON', '15:30 카페', ''], ['BUTTON', '18:00 역', '']]))
+    throw Error('List rows wrong: ' + JSON.stringify(listed));
+  for (const hidden of ['#card-nav', '.schedule-card', '.card-next-leg']) {
+    if (await root.locator(hidden).first().isVisible()) throw Error(hidden + ' still shows in the list');
+  }
+  if ((await rows.nth(1).boundingBox()).height < 44) throw Error('List rows are shorter than 44px');
+  if (await root.locator('.insert-slot').first().isVisible()) throw Error('Read mode shows insert slots in the list');
+  // Edit mode: places can be added between stops from the list (the cards have no room for it).
+  await root.locator('#edit-mode-btn').evaluate(button => button.click());
+  await waitFor(async () => await root.locator('.insert-slot-btn').first().isVisible(), 'Edit mode shows no insert slots in the list');
+  await root.locator('#edit-mode-btn').evaluate(button => button.click());
+  // A row tap returns to its card: the sheet comes down to the card height and the map opens that card's leg.
+  await page.evaluate(() => { window.__events.length = 0; window.__stops.length = 0; });
+  await rows.nth(1).click();
+  await waitFor(async () => await breakpoint() === 0.45, 'A row tap did not bring the sheet down to the card');
+  await waitFor(async () => !await root.evaluate(view => view.hasAttribute('sheet-list')), 'The card height kept the list');
+  await waitFor(async () => await shownCard() === 1, 'A row tap did not show its card: ' + await shownCard());
+  await waitFor(async () => await count.textContent() === '2 / 5 · 해변', 'The count did not follow the row');
+  if (await stops() !== '1') throw Error('The map did not follow the row');
+  // The tapped row hides with the list: focus moves to the card row instead of falling to the page.
+  await waitFor(async () => await root.evaluate(view => view.shadowRoot.activeElement?.id) === 'timeline-container', 'Focus was lost after the row tap');
+  // An explicit pick counts once as opening a leg from the card screen; swipes never do.
+  const picked = await page.evaluate(() => JSON.stringify(window.__events.filter(args => args[1] === 'leg_focus_open').map(args => args[2])));
+  if (picked !== JSON.stringify([{ opened_from: 'card' }])) throw Error('Row tap tracking wrong: ' + picked);
+  // Times the map moved in place (no re-render) show in the list too; re-tapping the shown card's row re-aims the map.
+  await sheet.evaluate(modal => modal.setCurrentBreakpoint(1));
+  await page.evaluate(() => {
+    const view = document.querySelector('ion-modal itinerary-view');
+    view.currentItinerary.days[0].scheduleItems[1].time = '10:25';
+    window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context: view._mapRequest, routes: view.lastTransitRoutes } }));
+  });
+  await waitFor(async () => (await rows.nth(1).textContent()).includes('10:25'), 'The list kept the old time: ' + await rows.nth(1).textContent());
+  await page.evaluate(() => { window.__stops.length = 0; });
+  await rows.nth(1).click();
+  await waitFor(async () => await stops() === '1', 'Re-tapping the shown card did not re-aim the map');
+  await waitFor(async () => await breakpoint() === 0.45 && !await root.evaluate(view => view.hasAttribute('sheet-list')), 'The re-tap did not bring the sheet down');
+  // A row of a card with no leg out (the last stop) opens nothing.
+  await sheet.evaluate(modal => modal.setCurrentBreakpoint(1));
+  await waitFor(async () => await rows.nth(4).isVisible(), 'List did not come back');
+  await page.evaluate(() => { window.__events.length = 0; });
+  await rows.nth(4).click();
+  await waitFor(async () => await shownCard() === 4, 'The last row did not show its card');
+  if (await page.evaluate(() => window.__events.filter(args => args[1] === 'leg_focus_open').length)) throw Error('A stop with no leg counted as opening one');
+  await prev.click();
+  await prev.click();
+  await waitFor(async () => await shownCard() === 2, 'Could not go back to card 3 after the list');
+
   // English: the buttons and the line follow the language without a new map request.
   await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('en'));
   await waitFor(async () => await prev.getAttribute('aria-label') === 'Previous stop', 'Carousel buttons kept Korean');

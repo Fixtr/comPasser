@@ -942,7 +942,7 @@ export const itineraryStyles = `
 
         /* ====== 휴대폰 일정 카드 (디자인 C, card-carousel.js) ======
            데스크톱과 같은 카드 DOM 을 휴대폰에서만 한 장씩 가로로 넘긴다. 다른 트랙(편집 줄 등)과 섞지 말고 이 묶음에만 더한다. */
-        .card-nav, .card-next-leg, .card-departure { display: none; }
+        .card-nav, .card-next-leg, .card-departure, .card-row { display: none; }
         @media (max-width: 899px) {
           :host([mobile-summary]) .timeline {
             flex-direction: row; align-items: flex-start; gap: 0.75rem;
@@ -976,6 +976,22 @@ export const itineraryStyles = `
           :host([mobile-summary]) .card-departure { display: grid; gap: 0.15rem; margin: 0.5rem 0 0; color: var(--cp-anchor); }
           :host([mobile-summary]) .card-departure strong { font-size: 1.25rem; line-height: 1.3; }
           :host([mobile-summary]) .card-departure span { font-size: 0.9rem; font-weight: 600; }
+          /* 시트를 끝까지 올린 목록(sheet-list): 같은 카드가 시각·이름·예약 배지 한 줄 버튼이 된다. 누르면 그 카드로 돌아간다. */
+          :host([mobile-summary][sheet-list]) .timeline { flex-direction: column; align-items: stretch; gap: 0; overflow: visible; scroll-snap-type: none; }
+          :host([mobile-summary][sheet-list]) .timeline > .timeline-item { flex: none; }
+          :host([mobile-summary][sheet-list]) .timeline > .timeline-item.card-listed > :not(.card-row),
+          :host([mobile-summary][sheet-list]) .card-nav:not([hidden]) { display: none; }
+          :host([mobile-summary][sheet-list]) .card-row {
+            display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem;
+            width: 100%; min-height: 48px; padding: 0.5rem 0.25rem; text-align: left; font: inherit; color: var(--cp-ink);
+            background: transparent; border: 0; border-bottom: 1px solid var(--cp-rule); cursor: pointer;
+          }
+          :host([mobile-summary][sheet-list]) .card-row[aria-current] { background: var(--cp-sunken); }
+          :host([mobile-summary][sheet-list]) .card-row-time { font-family: var(--cp-mono); font-size: 0.9rem; color: var(--cp-ink-2); }
+          :host([mobile-summary][sheet-list]) .card-row-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          :host([mobile-summary][sheet-list]) .card-row .anchor-badge { margin-right: 0; }
+          /* 편집 중에는 목록 사이에서 장소를 넣는다(카드 넘기기에는 자리가 없다). 읽기 모드는 위의 규칙대로 숨는다. */
+          :host([mobile-summary][sheet-list][edit-mode]) .timeline > .insert-slot { display: block; padding-left: 3.75rem; margin-block: 0.25rem; }
         }
         @media (max-width: 899px) {
           /* 여러 날짜 일정은 상자·버튼 줄·비용·날짜 탭이 쌓여 첫 방문지가 시트 기본 높이 밖으로 밀린다.
