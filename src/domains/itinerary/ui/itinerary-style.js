@@ -942,7 +942,7 @@ export const itineraryStyles = `
 
         /* ====== 휴대폰 일정 카드 (디자인 C, card-carousel.js) ======
            데스크톱과 같은 카드 DOM 을 휴대폰에서만 한 장씩 가로로 넘긴다. 다른 트랙(편집 줄 등)과 섞지 말고 이 묶음에만 더한다. */
-        .card-nav, .card-next-leg, .card-departure, .card-row { display: none; }
+        .card-nav, .card-next-leg, .card-departure, .card-row, .card-detail-btn, .notice-line { display: none; }
         @media (max-width: 899px) {
           :host([mobile-summary]) .timeline {
             flex-direction: row; align-items: flex-start; gap: 0.75rem;
@@ -953,17 +953,46 @@ export const itineraryStyles = `
           :host([mobile-summary]) .timeline::before,
           :host([mobile-summary]) .timeline > :is(.transit-info, .insert-slot) { display: none; }
           :host([mobile-summary]) .timeline > :is(.timeline-item, .state-block) { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
-          /* 기본 시트(화면의 45%)에서 카드가 먼저 보이게: 날짜 → 넘기기 → 카드, 나머지 안내·버튼·비용은 카드 아래로. */
+          /* 기본 시트(화면의 45%)에서 카드가 먼저 보이게: 날짜 → 안내 한 줄(펼치면 안내들) → 넘기기 → 카드, 나머지 버튼·비용은 카드 아래로. */
           :host([mobile-summary]) #results-content { display: flex; flex-direction: column; }
-          :host([mobile-summary]) #results-content > * { order: 3; }
+          :host([mobile-summary]) #results-content > * { order: 5; }
           :host([mobile-summary]) #results-content > :is(#day-title-header, #day-tabs-container) { order: 0; }
-          :host([mobile-summary]) #results-content > #card-nav { order: 1; }
-          :host([mobile-summary]) #results-content > #timeline-container { order: 2; margin-bottom: 0.75rem; }
+          :host([mobile-summary]) #results-content > #notice-line { order: 1; }
+          :host([mobile-summary]) #results-content > :is(#shared-notice, #transit-notice, #end-time-warning, #anchor-time-warning, #boundary-route-warning, .rain-banner, .stop-notes-status) { order: 2; }
+          :host([mobile-summary]) #results-content > #card-nav { order: 3; }
+          :host([mobile-summary]) #results-content > #timeline-container { order: 4; margin-bottom: 0.75rem; }
+          /* 안내는 카드 위 한 줄로 접힌다. 모듈들이 style.display 로 켜므로 !important 로 접고, 한 줄을 누르면(notices-open) 펼친다. 목록에서는 다 보인다. */
+          :host([mobile-summary]:not([sheet-list]):not([notices-open])) #results-content > :is(#shared-notice, #transit-notice, #end-time-warning, #anchor-time-warning, #boundary-route-warning, .rain-banner, .stop-notes-status) { display: none !important; }
+          :host([mobile-summary]:not([sheet-list])) .notice-line:not([hidden]) {
+            display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 44px; margin-bottom: 0.25rem; padding: 0 0.75rem;
+            font: inherit; font-size: 0.85rem; font-weight: 600; text-align: left; color: var(--cp-ink); cursor: pointer;
+            background: var(--cp-sunken); border: 0; border-left: 4px solid var(--cp-ink-2);
+          }
+          :host([mobile-summary]) .notice-line-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          :host([mobile-summary]) .notice-line-more { flex-shrink: 0; color: var(--cp-ink-2); }
+          :host([mobile-summary]) .notice-line::after { content: '▾'; flex-shrink: 0; }
+          :host([mobile-summary]) .notice-line[aria-expanded="true"]::after { content: '▴'; }
+          /* 카드 한 장: 시각·이름·예약 배지·다음 구간·출발 안내·자세히. 영업시간은 문제가 있을 때만, 개인 메모는 표시만. 나머지는 상세 보기로. */
+          :host([mobile-summary]:not([sheet-list])) #timeline-container .schedule-card > :not(.schedule-title-row, .card-detail-btn, .card-next-leg, .card-departure, .visit-hours[data-status="closed"], .visit-hours[data-status="conflict"], .stop-note-label:not([hidden])) { display: none; }
+          :host([mobile-summary]:not([sheet-list])) #timeline-container .item-edit-actions { display: none; }
+          :host([mobile-summary]) #timeline-container .schedule-card { cursor: pointer; padding: 0.6rem 0.9rem; }
+          /* 시트 45% 안에 카드가 들어오게: 시각은 한 줄, 날짜 제목·버튼 줄 여백은 작게. */
+          :host([mobile-summary]) #timeline-container .time-badge br { display: none; }
+          :host([mobile-summary]) #timeline-container .time-badge { padding-top: 0; font-size: 0.85rem; }
+          :host([mobile-summary]) #timeline-container > .timeline-item { gap: 0.25rem; }
+          :host([mobile-summary]) #day-title-header { font-size: 1.15rem; }
+          :host([mobile-summary]) #timeline-container .schedule-title { font-size: 1.2rem; }
+          :host([mobile-summary]) #timeline-container .visit-hours { margin: 0.5rem 0 0; }
+          :host([mobile-summary]) #timeline-container .stop-note-label:not([hidden]) { display: inline-block; margin: 0.5rem 0 0; padding: 2px 8px; font-size: 0.8rem; font-weight: 700; color: var(--cp-ink-2); border: 1px solid var(--cp-rule); }
+          :host([mobile-summary]) #timeline-container .card-detail-btn {
+            display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.25rem; padding: 0 0.75rem; font: inherit; font-size: 0.9rem; font-weight: 700;
+            color: var(--cp-ink); background: var(--cp-surface); border: 1px solid var(--cp-ink); border-radius: var(--cp-radius); cursor: pointer;
+          }
           :host([mobile-summary]) .timeline:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
-          :host([mobile-summary]) .card-nav:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+          :host([mobile-summary]) .card-nav:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; }
           :host([mobile-summary]) #card-count { font-family: var(--cp-mono); font-size: 0.9rem; font-weight: 600; color: var(--cp-ink-2); }
           :host([mobile-summary]) .card-nav button {
-            min-width: 48px; min-height: 48px; padding: 0; font: inherit; font-size: 1.6rem; line-height: 1;
+            min-width: 48px; min-height: 44px; padding: 0; font: inherit; font-size: 1.6rem; line-height: 1;
             background: var(--cp-surface); color: var(--cp-ink); border: 1px solid var(--cp-ink); border-radius: var(--cp-radius); cursor: pointer;
           }
           :host([mobile-summary]) .card-nav button:disabled { color: var(--cp-muted); border-color: var(--cp-rule); cursor: default; }
@@ -1005,14 +1034,25 @@ export const itineraryStyles = `
           :host([mobile-summary]) #results[data-saved] > #actions-primary { display: none; }
           :host([mobile-summary]) #results[data-saved] .itinerary-actions { padding-bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px)); }
           /* 하루짜리 일정은 날짜 탭 대신 제목 줄이 온다. 제목 아래 여백이 24px 라 여행 당일 상자가 길어지면 첫 방문지가 밀린다. */
-          :host([mobile-summary]) #day-title-header { margin-bottom: 0.5rem; padding-bottom: 0; }
-          :host([mobile-summary]) .day-tabs-container { margin-bottom: 0.5rem; padding-bottom: 0; }
+          :host([mobile-summary]) #day-title-header { margin-bottom: 0.35rem; padding-bottom: 0; }
+          :host([mobile-summary]) .day-tabs-container { margin-bottom: 0.35rem; padding-bottom: 0; }
           /* 이동 시간을 재지 못했다는 안내가 뜨거나 상자에 출발 안내 두 줄이 더해져도 첫 방문지가 보여야 한다.
              내용은 그대로 두고 자리만 줄인다: 안내는 글자·여백을 작게, 날짜 탭은 한 줄(높이는 44px 그대로)로 둔다. */
           :host([mobile-summary]) .transit-notice { padding: 0.4rem 0.75rem; margin-bottom: 0.5rem; font-size: 0.8rem; line-height: 1.4; }
           /* flex 라서 날짜는 블록 그대로다: 화면 낭독기가 '1일차 2026-09-27'로 띄어 읽는다. */
           :host([mobile-summary]) .day-tab-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding-block: 0; }
         }
+
+        /* 휴대폰 카드의 상세 보기(card-carousel.js). 데스크톱에서는 열리지 않는다. */
+        .card-detail { width: min(32rem, calc(100% - 1rem)); max-height: calc(100% - 2rem); padding: 0; border: 2px solid var(--cp-ink); background: var(--cp-paper); color: var(--cp-ink); }
+        .card-detail::backdrop { background: var(--cp-ink); opacity: 0.45; }
+        .card-detail-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.25rem 0.25rem 1rem; background: var(--cp-paper); border-bottom: 1px solid var(--cp-rule); }
+        .card-detail-head h2 { flex: 1; margin: 0; font-size: 1.2rem; line-height: 1.3; }
+        .card-detail-close { min-width: 44px; min-height: 44px; padding: 0; font: inherit; font-size: 1.2rem; color: var(--cp-ink); background: transparent; border: 0; cursor: pointer; }
+        .card-detail-body { padding: 0.75rem 1rem 1rem; }
+        .card-detail-body .time-badge { width: auto; padding: 0 0 0.25rem; text-align: left; }
+        .card-detail-body .schedule-card { margin-left: 0; }
+        .card-detail-body .schedule-card::before, .card-detail-body .schedule-title { display: none; }
 
         /* ====== 빈 상태 · 오류 상태 ======
            일정을 못 찾았을 때가 이 화면의 첫인상이 되는 경우가 있다.

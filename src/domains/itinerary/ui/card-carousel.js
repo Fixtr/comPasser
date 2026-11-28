@@ -6,6 +6,7 @@ import { localizeBoundaryItem } from '../../planner/services/planner-constraints
 import { visitedStops, pickNextStop } from '../services/visited-stops.mjs';
 import { legModeText, transitDurationText } from './itinerary-render-helpers.js';
 import { openNavPopup } from './nav-popup.js';
+import { cardContext, wireScheduleCard } from './itinerary-day-render.js';
 
 // 휴대폰 일정 카드(디자인 C). 데스크톱과 같은 #timeline-container 의 카드를 CSS 가 한 장씩 가로로 넘기게 하고,
 // 여기서는 지금 보이는 카드, 이전·다음 버튼, 다음 구간 한 줄, 지도 따라가기만 맡는다. 카드 순서는 일정 순서와 같다.
@@ -37,6 +38,36 @@ export function setupCardCarousel(view) {
     showCard(view, view._cardIndex + step);
     // 카드 안 버튼에 있던 초점이 화면 밖으로 밀려나지 않게 줄로 옮긴다.
     if (root.activeElement !== row) row.focus({ preventScroll: true });
+  });
+  // 카드를 누르면 상세 보기. 카드 안의 버튼·링크·편집 칸은 제 일을 한다.
+  row?.addEventListener('click', event => {
+    if (!isPhoneCards(view) || view.hasAttribute('sheet-list') || event.target.closest?.('button, a, input, select, textarea, summary, label, form')) return;
+    const index = cardsOf(view).indexOf(event.target.closest?.('.timeline-item'));
+    if (index >= 0 && cardsOf(view)[index].querySelector('.card-detail-btn')) openCardDetail(view, index);
+  });
+  const dialog = root.getElementById('card-detail');
+  dialog?.querySelector('.card-detail-close')?.addEventListener('click', () => dialog.close());
+  dialog?.addEventListener('close', () => {
+    // close 는 늦게 온다. 그사이 다른 카드의 상세 보기가 열렸으면 그대로 둔다.
+    if (dialog.open) return;
+    view._detail = null;
+    view._detailMirror?.disconnect();
+    dialog.querySelector('.card-detail-body').replaceChildren();
+    const card = cardsOf(view)[view._cardIndex];
+    // 상세 보기에서 저장한 메모를 카드의 표시에도 반영한다(읽은 값이 그대로면 다시 읽지 않는다).
+    card?.querySelector('.stop-note-text')?.dispatchEvent(new Event('stop-notes-retry'));
+    // 팝업(길찾기·확인 창)이 초점을 가져갔으면 그대로 둔다.
+    if (!document.activeElement || document.activeElement === document.body || document.activeElement === view) card?.querySelector('.card-detail-btn')?.focus();
+  });
+  // 안내 상자들은 여러 모듈이 제각각 켜고 끈다. 휴대폰 카드 위 한 줄은 그 변화를 지켜보고 따라간다.
+  const watched = root.getElementById('results-content');
+  if (watched && typeof MutationObserver === 'function') {
+    // 비 예보·메모 상태처럼 나중에 붙는 안내의 글 변화도 따라가도록 전체를 본다. 하는 일은 안내 몇 개를 읽는 것뿐이다.
+    new MutationObserver(() => refreshNoticeLine(view)).observe(watched, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style'] });
+  }
+  root.getElementById('notice-line')?.addEventListener('click', () => {
+    view.toggleAttribute('notices-open');
+    refreshNoticeLine(view);
   });
   // 손으로 넘기면 스크롤이 카드에 붙어 멈춘다. 멈춘 뒤 한 번만 지도를 옮긴다(scrollend 가 없는 웹뷰도 있다).
   let timer;
@@ -96,6 +127,100 @@ function markCurrentRow(view) {
     const row = card.querySelector('.card-row');
     if (i === view._cardIndex) row?.setAttribute('aria-current', 'true');
     else row?.removeAttribute('aria-current');
+  });
+}
+
+const NOTICES = ['shared-notice', 'transit-notice', 'end-time-warning', 'anchor-time-warning', 'boundary-route-warning'];
+
+/** 휴대폰 카드 위의 안내 한 줄: 보이는 첫 안내의 글과 나머지 개수. 누르면 안내 전체를 펼친다. */
+export function refreshNoticeLine(view) {
+  const root = view.shadowRoot;
+  const line = root.getElementById?.('notice-line');
+  if (!line) return;
+  const shown = [...NOTICES.map(id => root.getElementById(id)), root.getElementById('rain-banner'), root.querySelector?.('.stop-notes-status')]
+    .filter(node => node && !node.hidden && node.style.display !== 'none' && node.textContent.trim());
+  // 안내 안의 버튼 이름('다시 시도', '실내 대안 찾기')은 빼고 문장만 적는다.
+  const words = node => { const copy = node.cloneNode(true); copy.querySelectorAll('button').forEach(button => button.remove()); return copy.textContent.replace(/\s+/g, ' ').trim(); };
+  const first = shown[0] ? words(shown[0]) : '';
+  const more = shown.length > 1 ? t('noticeMore').replace('{0}', shown.length - 1) : '';
+  // 글이 같으면 쓰지 않는다(지켜보는 쪽이 다시 부르지 않게, 낭독도 한 번만).
+  if (line.dataset.text !== first + more) {
+    line.dataset.text = first + more;
+    line.querySelector('.notice-line-text').textContent = first;
+    line.querySelector('.notice-line-more').textContent = more;
+    // 접힌 안내는 화면에서 빠져 낭독되지 않는다. 휴대폰에서는 늘 있는 상태 영역이 대신 읽는다.
+    const live = root.getElementById('notice-live');
+    if (live) live.textContent = isPhoneCards(view) ? [first, more].filter(Boolean).join(' · ') : '';
+  }
+  // 지켜보는 쪽이 hidden 을 보므로 바뀔 때만 쓴다(같은 값을 다시 써도 변화로 잡혀 끝없이 돈다).
+  const hide = !isPhoneCards(view) || !shown.length;
+  if (line.hidden !== hide) line.hidden = hide;
+  if (hide) view.removeAttribute('notices-open');
+  line.setAttribute('aria-expanded', String(view.hasAttribute('notices-open')));
+}
+
+/** 카드를 누르면 여는 상세 보기: 그 카드의 사본에 카드와 같은 버튼 연결(방문 완료·편집·메모·길찾기)을 한다. */
+export function openCardDetail(view, index) {
+  const dialog = view.shadowRoot.getElementById('card-detail');
+  const item = activeDay(view)?.scheduleItems?.[index];
+  if (!dialog || !cardsOf(view)[index] || !item) return;
+  // 보이는 카드의 상세다. 닫으면 초점이 그 카드로 돌아가니, 다른 카드였다면 먼저 그 카드를 보인다(지도도 따라간다).
+  if (index !== view._cardIndex) showCard(view, index, { smooth: false });
+  view._detail = { index, stopId: item.stopId };
+  const card = fillDetail(view, dialog, index);
+  if (!dialog.open) dialog.showModal();
+  return card;
+}
+
+function fillDetail(view, dialog, index) {
+  const day = activeDay(view);
+  const item = day.scheduleItems[index];
+  const source = cardsOf(view)[index];
+  // 사본이라 지도·영업시간이 채운 글은 그대로 남는다. 카드에만 있는 줄과, 사본에서 움직이지 않는 메모 조작은 빼고 다시 붙인다.
+  const card = source.querySelector('.schedule-card').cloneNode(true);
+  card.querySelectorAll('.card-next-leg, .card-departure, .card-detail-btn, .card-row, [class^="stop-note-"], form').forEach(node => node.remove());
+  // 값이 없는 줄은 그리지 않는다(시각이 하나뿐인 출발지의 '체류 시간' 등).
+  card.querySelectorAll('.meta-item').forEach(meta => { if (!meta.textContent.trim()) meta.remove(); });
+  card.querySelectorAll('.schedule-meta').forEach(meta => { if (!meta.children.length) meta.remove(); });
+  card.removeAttribute('data-note-open');
+  wireScheduleCard(view, cardContext(view, day), card, item, index);
+  // 메모 이름표의 id 가 일정 카드의 것과 겹치지 않게 한다(aria 참조도 함께).
+  card.querySelectorAll('[id]').forEach(node => {
+    const id = node.id;
+    node.id = `${id}-detail`;
+    card.querySelectorAll(`[aria-labelledby="${id}"], [aria-describedby="${id}"]`).forEach(ref => ['aria-labelledby', 'aria-describedby']
+      .forEach(name => { if (ref.getAttribute(name) === id) ref.setAttribute(name, node.id); }));
+  });
+  dialog.querySelector('#card-detail-title').textContent = localizeBoundaryItem(item, getLang()).title;
+  const badge = source.querySelector('.time-badge').cloneNode(true);
+  dialog.querySelector('.card-detail-body').replaceChildren(badge, card);
+  // 영업시간·지도에서 찾은 곳·실측 시각은 카드에 늦게 채워진다. 열려 있는 동안 사본이 따라가게 한다.
+  view._detailMirror?.disconnect();
+  const pairs = [[source.querySelector('.time-badge'), badge], ...['.visit-hours', '.resolved-place'].map(part => [source.querySelector(`.schedule-card ${part}`), card.querySelector(part)])].filter(([from, to]) => from && to);
+  view._detailMirror = new MutationObserver(() => pairs.forEach(([from, to]) => {
+    if (to.innerHTML !== from.innerHTML) to.innerHTML = from.innerHTML;
+    for (const name of ['hidden', 'data-status', 'class']) {
+      if (from.hasAttribute(name)) to.setAttribute(name, from.getAttribute(name));
+      else to.removeAttribute(name);
+    }
+  }));
+  pairs.forEach(([from]) => view._detailMirror.observe(from, { childList: true, characterData: true, subtree: true, attributes: true }));
+  return card;
+}
+
+// 카드마다 '자세히' 버튼. 카드를 눌러도 열리지만 키보드·낭독기 사용자에게는 버튼이 있어야 한다.
+function addDetailButtons(view) {
+  const items = activeDay(view)?.scheduleItems || [];
+  cardsOf(view).forEach((card, index) => {
+    const titleRow = card.querySelector('.schedule-title-row');
+    if (!titleRow || !items[index]) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'card-detail-btn';
+    button.textContent = t('cardDetail');
+    button.ariaLabel = `${localizeBoundaryItem(items[index], getLang()).title} ${t('cardDetail')}`;
+    button.addEventListener('click', () => openCardDetail(view, index));
+    titleRow.after(button);
   });
 }
 
@@ -207,6 +332,8 @@ export function syncCardCarousel(view) {
   // 화살표 키로 넘기려면 줄에 초점이 와야 한다(목록일 때는 줄 버튼들이 대신한다).
   row.tabIndex = view.hasAttribute('sheet-list') ? -1 : 0;
   cards.forEach((card, index) => label(card, { role: 'group', 'aria-roledescription': t('cardSlide'), 'aria-label': `${index + 1} / ${cards.length}` }));
+  addDetailButtons(view);
+  refreshNoticeLine(view);
   // 편집은 같은 계획 객체를 고친다(itinerary-state). 다른 일정을 열 때만 계획이 바뀐다.
   const shown = { plan: view.currentItinerary, day: view.activeDayIndex };
   const before = view._cardIndex;
@@ -219,4 +346,12 @@ export function syncCardCarousel(view) {
   // 지도는 고른 자리를 다시 그려도 지킨다. 바뀐 때만 알린다.
   if (reset || index !== before) select(view, index);
   else updateNav(view);
+  // 다시 그려도 상세 보기는 같은 장소를 따라간다(순서를 바꿨으면 그 카드를 보인다). 빠졌으면 닫는다.
+  const dialog = view.shadowRoot.getElementById('card-detail');
+  if (!dialog?.open) return;
+  const moved = (activeDay(view)?.scheduleItems || []).findIndex(item => item.stopId && item.stopId === view._detail?.stopId);
+  if (moved < 0 || !cards[moved]) return dialog.close();
+  if (moved !== view._cardIndex) showCard(view, moved, { smooth: false });
+  view._detail.index = moved;
+  fillDetail(view, dialog, moved);
 }

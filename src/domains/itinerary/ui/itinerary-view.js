@@ -26,7 +26,7 @@ import {
 import { showToast as showGlobalToast } from '../../../utils/toast.js';
 import { verifyRouteImprovement, startRouteImprovement, applyTransitDelaysToActiveDay } from './itinerary-transit-adjust.js';
 import { renderPageHeading, renderCurrentState, renderDayTabs, renderActiveDay } from './itinerary-day-render.js';
-import { setupCardCarousel, refreshNextLegs, sheetListChanged } from './card-carousel.js';
+import { setupCardCarousel, refreshNextLegs, sheetListChanged, isPhoneCards, openCardDetail } from './card-carousel.js';
 import { setupSaveListener, getShareUrl, setupShareListener, setupKakaoShareListener, setupDownloadListener, downloadCalendar, downloadAsImage } from './itinerary-share-save.js';
 import { loadItineraryById, retryFailedLoad } from './itinerary-loading.js';
 import { buildInsertSlot, openReplacement, openInsertForm, insertPlaceAt, improveRouteOrder, handleItemEdit, trimActiveDayToEndTime } from './itinerary-editing.js';
@@ -535,7 +535,11 @@ export default class ItineraryView extends HTMLElement {
 
   buildInsertSlot(insertAt) { return buildInsertSlot(this, insertAt); }
 
-  openReplacement(card, index, indoor) { return openReplacement(this, card, index, indoor); }
+  openReplacement(card, index, indoor) {
+    // 휴대폰 카드는 꼭 필요한 줄만 보인다. 바꾸기·실내 대안 패널(비 예보 안내에서도 연다)은 그 장소의 상세 보기에서 연다.
+    const host = isPhoneCards(this) && card?.closest?.('#timeline-container') ? openCardDetail(this, index) : card;
+    return openReplacement(this, host || card, index, indoor);
+  }
 
   openInsertForm(slot, insertAt) { return openInsertForm(this, slot, insertAt); }
 
@@ -586,7 +590,9 @@ export default class ItineraryView extends HTMLElement {
           <div id="day-tabs-container" class="day-tabs-container" style="display: none;">
             <!-- Tabs injected dynamically -->
           </div>
-          <!-- 휴대폰 카드 넘기기(card-carousel.js). 데스크톱에서는 숨는다. -->
+          <!-- 휴대폰 카드 넘기기(card-carousel.js). 데스크톱에서는 숨는다. 위 안내들은 휴대폰에서 이 한 줄로 접힌다. -->
+          <button type="button" id="notice-line" class="notice-line" aria-expanded="false" hidden><span class="notice-line-text"></span><span class="notice-line-more"></span></button>
+          <span id="notice-live" class="visually-hidden" role="status" aria-live="polite"></span>
           <div id="card-nav" class="card-nav" hidden>
             <button type="button" id="card-prev"><span aria-hidden="true">‹</span></button>
             <span id="card-count" aria-live="polite"></span>
@@ -613,7 +619,11 @@ export default class ItineraryView extends HTMLElement {
           <button id="save-itinerary-btn" class="save-btn" data-i18n="saveItineraryBtn">이 일정 저장하기</button>
         </div>
       </div>
-
+      <!-- 휴대폰 카드의 상세 보기. 카드들 뒤에 둬야 순서로 카드를 찾는 코드(영업시간 등)가 사본을 세지 않는다. -->
+      <dialog id="card-detail" class="card-detail" aria-labelledby="card-detail-title">
+        <div class="card-detail-head"><h2 id="card-detail-title"></h2><button type="button" class="card-detail-close" data-i18n-aria="cardDetailClose" aria-label="${t('cardDetailClose')}"><span aria-hidden="true">✕</span></button></div>
+        <div class="card-detail-body"></div>
+      </dialog>
     `;
   }
 
@@ -644,6 +654,7 @@ export default class ItineraryView extends HTMLElement {
 
   setError(msg) {
     this.setLoading(false);
+    this.shadowRoot.getElementById('card-detail')?.close?.();
     const cardNav = this.shadowRoot.getElementById('card-nav');
     if (cardNav) cardNav.hidden = true;
     const departureCard = this.shadowRoot.getElementById('departure-card');
@@ -655,6 +666,7 @@ export default class ItineraryView extends HTMLElement {
 
   cancelPendingLoad() {
     this._failedLoad = null;
+    this.shadowRoot.getElementById?.('card-detail')?.close?.();
     this.shadowRoot.querySelectorAll?.('.stop-note-editor').forEach(form => { form.parentElement?.removeAttribute('data-note-open'); form.remove(); });
     this._stopSharedWatch?.();
     this._stopSharedWatch = null;

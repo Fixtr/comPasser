@@ -112,40 +112,58 @@ function emptyDayItem() {
   return fallbackItem;
 }
 
+/** 그날 카드의 버튼을 잇는 데 필요한 값. 휴대폰 상세 보기(card-carousel.js)도 같은 값을 쓴다. */
+export function cardContext(view, dayData) {
+  const tripId = view.visitTripId;
+  const userId = view.state.userId;
+  return { dayData, tripId, userId, visited: tripId ? visitedStops.visited(tripId, userId) : null, keys: stopKeys(dayData),
+    noteKeys: view.state.current?.source.kind === 'private' && view.canEdit() ? stopNoteKeys(dayData) : [] };
+}
+
 /** 카드 하나를 만들고 그 안의 버튼을 연결한다. */
 function buildTimelineItem(view, ctx, scheduleItem, idx) {
-  const { dayData, tripId, userId, visited, keys, noteKeys } = ctx;
   const item = document.createElement('div');
   item.className = 'timeline-item';
+  item.innerHTML = renderScheduleCard(localizeBoundaryItem(scheduleItem, getLang()), idx, view.canEdit(), ctx.visited?.has(ctx.keys[idx]));
+  const card = item.querySelector('.schedule-card');
+  if (card) wireScheduleCard(view, ctx, card, scheduleItem, idx);
+  return item;
+}
 
-  item.innerHTML = renderScheduleCard(localizeBoundaryItem(scheduleItem, getLang()), idx, view.canEdit(), visited?.has(keys[idx]));
-  if (noteKeys[idx]) attachStopNoteControl(view, item.querySelector('.schedule-card'), idx, noteKeys[idx]);
-  item.querySelector('.visited-btn')?.addEventListener('click', (e) => {
+/** 카드 안의 버튼을 잇는다. 휴대폰 상세 보기는 같은 카드의 사본에 같은 연결을 한다. */
+export function wireScheduleCard(view, ctx, card, scheduleItem, idx) {
+  const { dayData, tripId, userId, noteKeys } = ctx;
+  if (noteKeys[idx]) attachStopNoteControl(view, card, idx, noteKeys[idx]);
+  card.querySelector('.visited-btn')?.addEventListener('click', () => {
     // Place lookups and measured times change the day after render without rebuilding the cards.
     const day = view.normalizeData(view.currentItinerary)?.days?.[view.activeDayIndex] || dayData;
     const on = visitedStops.toggle(tripId, stopKeys(day)[idx], userId);
-    e.currentTarget.setAttribute('aria-pressed', String(on));
-    e.currentTarget.closest('.schedule-card').toggleAttribute('data-visited', on);
+    // 상세 보기에서 눌러도 일정의 카드가 함께 바뀐다(같은 번호의 카드가 둘일 수 있다).
+    (view.shadowRoot.querySelectorAll?.(`.schedule-card[data-index="${idx + 1}"]`) || [card]).forEach(each => {
+      if (on) each.setAttribute('data-visited', 'true');
+      else each.removeAttribute('data-visited');
+      each.querySelector('.visited-btn')?.setAttribute('aria-pressed', String(on));
+    });
     refreshReplanButton(view);
     refreshDepartureCard(view);
     refreshRainBanner(view);
   });
 
-  // 길찾기 버튼 이벤트 바인딩 — anchorEl(버튼 자체)을 넘겨 뷰포트 좌표 계산
-  item.querySelectorAll('.item-edit-btn').forEach(btn => {
+  card.querySelectorAll('.item-edit-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      // 휴대폰 상세 보기(모달) 안에서는 body 에 붙는 확인 창이 눌리지 않는다. 빼기는 확인을 묻으니 먼저 닫는다.
+      if (btn.dataset.edit === 'remove') btn.closest('dialog')?.close();
       view.handleItemEdit(btn.dataset.edit, Number(btn.dataset.idx));
     });
   });
 
-  const navBtn = item.querySelector('.nav-btn');
-  item.querySelector('.visit-time-btn')?.addEventListener('click',()=>openVisitTimeEditor(view,item.querySelector('.schedule-card'),idx));
-  item.querySelector('.replace-place-btn')?.addEventListener('click', () =>
-    view.openReplacement(item.querySelector('.schedule-card'), idx));
-  item.querySelector('.indoor-alternatives-btn')?.addEventListener('click', () =>
-    view.openReplacement(item.querySelector('.schedule-card'), idx, true));
+  // 길찾기 버튼 — anchorEl(버튼 자체)을 넘겨 뷰포트 좌표 계산
+  const navBtn = card.querySelector('.nav-btn');
+  card.querySelector('.visit-time-btn')?.addEventListener('click', () => openVisitTimeEditor(view, card, idx));
+  card.querySelector('.replace-place-btn')?.addEventListener('click', () => view.openReplacement(card, idx));
+  card.querySelector('.indoor-alternatives-btn')?.addEventListener('click', () => view.openReplacement(card, idx, true));
   if (navBtn) {
     navBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -153,10 +171,13 @@ function buildTimelineItem(view, ctx, scheduleItem, idx) {
       // A missing or coordinate-only location falls back to the title (the cards' next-leg line does the same).
       const loc = typeof scheduleItem.location === 'string' && scheduleItem.location ? scheduleItem.location : scheduleItem.title;
       const gmaps = navBtn.getAttribute('data-gmaps');
-      openNavPopup(loc, gmaps, navBtn, view.shadowRoot, view.currentItinerary?.request || view.currentItinerary?.metadata?.request);
+      // 상세 보기(모달)에서는 팝업이 막히므로 닫고, 보이는 카드의 '자세히'에 붙여 연다(닫으면 초점도 그리로 간다).
+      const dialog = navBtn.closest('dialog');
+      dialog?.close();
+      const anchor = dialog ? view.shadowRoot.querySelectorAll('#timeline-container > .timeline-item')[idx]?.querySelector('.card-detail-btn') : navBtn;
+      openNavPopup(loc, gmaps, anchor || null, view.shadowRoot, view.currentItinerary?.request || view.currentItinerary?.metadata?.request);
     });
   }
-  return item;
 }
 
 // 카드 사이 이동 정보 슬롯: 지도(map-view)가 계산한 실제 경로가 채워진다
@@ -217,11 +238,8 @@ export function renderActiveDay(view, safePlan) {
     }
 
     const items = dayData.scheduleItems || [];
-    const tripId = view.visitTripId;
-    const userId = view.state.userId;
-    const visited = tripId ? visitedStops.visited(tripId, userId) : null;
-    const keys = stopKeys(dayData);
-    const noteKeys = view.state.current?.source.kind === 'private' && view.canEdit() ? stopNoteKeys(dayData) : [];
+    const ctx = cardContext(view, dayData);
+    const noteKeys = ctx.noteKeys;
     if (!noteKeys.some(Boolean)) view.shadowRoot.querySelector?.('.stop-notes-status')?.remove();
     refreshDepartureCard(view);
     
@@ -232,7 +250,6 @@ export function renderActiveDay(view, safePlan) {
       return;
     }
 
-    const ctx = { dayData, tripId, userId, visited, keys, noteKeys };
     items.forEach((scheduleItem, idx) => {
       container.appendChild(buildTimelineItem(view, ctx, scheduleItem, idx));
       if (idx < items.length - 1) appendGapSlots(view, container, items, idx);

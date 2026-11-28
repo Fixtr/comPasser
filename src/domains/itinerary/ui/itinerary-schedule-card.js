@@ -25,7 +25,7 @@ function fallbackDuration(item) {
 
 // visited is undefined when the trip has no stable id, so no visited toggle is drawn.
 export function renderScheduleCard(scheduleItem, idx, editable, visited) {
-  const timeDisplay = scheduleItem.endTime ? `${escapeHtml(scheduleItem.time)} -<br>${escapeHtml(scheduleItem.endTime)}` : escapeHtml(scheduleItem.time);
+  const timeDisplay = scheduleItem.endTime ? `${escapeHtml(scheduleItem.time)} - <br>${escapeHtml(scheduleItem.endTime)}` : escapeHtml(scheduleItem.time);
 
   // location이 객체(좌표)일 수 있으므로 안전하게 문자열 변환
   const locationStr = typeof scheduleItem.location === 'string'

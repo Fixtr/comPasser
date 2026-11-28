@@ -1532,11 +1532,21 @@ test('지도가 이동 시간을 재지 못했다는 안내가 떠 있어도 휴
     { type: 'arrival', title: '서울역', time: '18:00', location: '서울역' },
   ]);
   await view.evaluate(element => window.dispatchEvent(new CustomEvent('transit-unavailable', { detail: { context: element._mapRequest } })));
-  // 안내는 줄이지 않고 그대로 읽힌다. 잰 구간이 없으니 카드에 다음 구간 줄도 없다.
-  await expect(view.locator('#transit-notice')).toBeVisible();
-  await expect(view.locator('#transit-notice')).toHaveText('실제 대중교통 소요시간을 확인하지 못했습니다. 아래 시각은 AI 추정치이며 실제와 다를 수 있습니다.');
-  expect(await view.locator('#transit-notice').evaluate(box => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1)).toBe(true);
+  // 안내는 카드 위 한 줄로 접힌다. 누르면 문장 전체가 줄지 않고 그대로 읽힌다. 잰 구간이 없으니 카드에 다음 구간 줄도 없다.
+  const sentence = '실제 대중교통 소요시간을 확인하지 못했습니다. 아래 시각은 AI 추정치이며 실제와 다를 수 있습니다.';
+  const line = view.locator('#notice-line');
+  await expect(line).toHaveText(sentence);
+  await expect(line).toHaveAttribute('aria-expanded', 'false');
+  await expect(view.locator('#transit-notice')).toBeHidden();
   await expect(view.locator('.card-next-leg')).toHaveCount(0);
+  await expectShownCardInSheet(view);
+  await line.click();
+  await expect(line).toHaveAttribute('aria-expanded', 'true');
+  await expect(view.locator('#transit-notice')).toBeVisible();
+  await expect(view.locator('#transit-notice')).toHaveText(sentence);
+  expect(await view.locator('#transit-notice').evaluate(box => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1)).toBe(true);
+  await line.click();
+  await expect(view.locator('#transit-notice')).toBeHidden();
   // 휴대폰의 비용은 상자 없이 작은 한 줄이다. 문구는 줄이지 않는다.
   const cost = await view.locator('#cost-summary').evaluate(box => ({
     text: box.textContent.trim(), height: box.getBoundingClientRect().height, border: getComputedStyle(box).borderTopWidth,

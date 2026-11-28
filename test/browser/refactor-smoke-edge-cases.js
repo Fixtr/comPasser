@@ -19,12 +19,21 @@ async (page) => {
   });
   // Each trip address is its own Ionic page with its own itinerary-view; earlier ones stay in the DOM, hidden.
   const shown = selector => page.locator('itinerary-view '+selector+':visible');
-  await shown('#shared-notice').waitFor({state:'visible'});
+  // On a phone the shared-trip notice is folded into the one line above the card.
+  await page.locator('itinerary-view :is(#shared-notice, #notice-line):visible').filter({hasText:'공유받은 일정'}).first().waitFor({state:'visible'});
   await shown('#save-itinerary-btn').click();
   await page.waitForURL('**/view/smoke1');
   // Cards open in read mode; the edit buttons show once the screen's 편집 toggle is on.
   await shown('#edit-mode-btn').click();
+  // On a phone the card is slim: the edit buttons are in the card's details (자세히).
+  const phone = page.viewportSize().width < 900;
+  if (phone) {
+    const editable = page.locator('itinerary-view .timeline-item:visible').filter({has:page.locator('.item-edit-btn')}).locator('.card-detail-btn').first();
+    await editable.waitFor({state:'attached'});
+    await editable.evaluate(button => button.click());
+  }
   await shown('.item-edit-btn').first().waitFor({state:'visible'});
+  if (phone) await page.keyboard.press('Escape');
   check(await page.evaluate(() => {
     const db=JSON.parse(sessionStorage.getItem('__smoke_db'));
     return db.itineraries.smoke1.userId==='smokeCopyOwner' && !!db.shared_itineraries.smoke1;

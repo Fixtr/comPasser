@@ -9,18 +9,21 @@ async page => {
     const db = JSON.parse(sessionStorage.getItem('__smoke_db'));
     db.itineraries = { ...db.itineraries, cards: { userId: 'smokeOwner', itineraryPlan: { days: [{ day: 1, date: '2026-09-13', scheduleItems: [
       { type: 'departure', title: '호텔', time: '09:00', location: '호텔' },
-      { type: 'attraction', title: '해변', time: '10:00', endTime: '11:00', location: '해변' },
+      { type: 'attraction', title: '해변', time: '10:00', endTime: '11:00', location: '해변', stopId: 'beach', practicalInfo: { estimatedCost: '입장료 3,000원', localTip: '오전이 한산해요' } },
       { type: 'AnchorSchedule', title: '공연', time: '14:00', endTime: '14:40', location: '공연장' },
-      { type: 'cafe', title: '카페', time: '15:30', endTime: '16:30', location: '공연장 카페' },
+      { type: 'cafe', title: '카페', time: '15:30', endTime: '16:30', location: '공연장 카페',
+        selectedPlace: { placeId: 'cafe-hours', displayName: '카페', formattedAddress: '공연장 카페', lat: 37.5, lng: 127 } },
       { type: 'arrival', title: '역', time: '18:00', location: '역' },
     ] }, { day: 2, date: '2026-09-14', scheduleItems: [
       { type: 'departure', title: '호텔', time: '09:00', location: '호텔' },
       { type: 'attraction', title: '시장', time: '10:00', endTime: '11:00', location: '시장' },
       { type: 'arrival', title: '역', time: '18:00', location: '역' },
-    ] }] } } };
+    ] }] }, stopNotes: { beach: { text: '수영복 챙기기', url: '' } } } };
     sessionStorage.setItem('__smoke_db', JSON.stringify(db));
   });
   await page.addInitScript(() => {
+    // The cafe closes at noon on this Sunday: its 15:30 visit is an hours problem.
+    window.__hoursFixtures = { 'cafe-hours': { utcOffsetMinutes: 540, regularOpeningHours: { periods: [{ open: { day: 0, hour: 9, minute: 0 }, close: { day: 0, hour: 12, minute: 0 } }] } } };
     window.__stops = [];
     window.__legs = [];
     window.__events = []; window.gtag = (...args) => { window.__events.push(args); };
@@ -76,6 +79,104 @@ async page => {
   const advice = (await cards.nth(1).locator('.card-departure').innerText()).replace(/\s+/g, ' ');
   if (!advice.includes('13:32 출발') || !advice.includes('10분 전 도착')) throw Error('Departure advice wrong: ' + advice);
   if (await root.locator('.card-departure').count() !== 1 || await root.locator('#departure-card').isVisible()) throw Error('Departure advice shown twice');
+
+  // Slim card: time, name, booking badge, next leg, advice and a details button; an hours problem only when there is
+  // one; a private note as a marker. Everything else waits in the details.
+  const parts = index => cards.nth(index).locator('.schedule-card > *').evaluateAll(nodes => nodes
+    .filter(node => getComputedStyle(node).display !== 'none' && node.getClientRects().length).map(node => node.className.split(' ')[0]).sort().join());
+  await waitFor(async () => await parts(1) === 'card-departure,card-detail-btn,card-next-leg,schedule-title-row,stop-note-label', 'Card 2 is not slim: ' + await parts(1));
+  if (await cards.nth(1).locator('.stop-note-label').textContent() !== '개인 메모') throw Error('The note marker has no words');
+  await waitFor(async () => await parts(3) === 'card-detail-btn,schedule-title-row,visit-hours', 'The hours problem is not on card 4: ' + await parts(3));
+  if (await cards.nth(3).locator('.visit-hours').getAttribute('data-status') !== 'closed' && await cards.nth(3).locator('.visit-hours').getAttribute('data-status') !== 'conflict') throw Error('Card 4 shows hours that are fine');
+  if (await parts(2) !== 'card-detail-btn,card-next-leg,schedule-title-row') throw Error('Card 3 shows more than its essentials: ' + await parts(2));
+  const detailButton = cards.nth(1).locator('.card-detail-btn');
+  if (await detailButton.getAttribute('aria-label') !== '해변 자세히' || (await detailButton.boundingBox()).height < 44) throw Error('The details button is unnamed or small');
+
+  // Tapping the card opens its details as a modal dialog over the sheet, with the rest of the stop.
+  const dialog = page.getByRole('dialog', { name: '해변', exact: true });
+  await cards.nth(1).locator('.schedule-title').click();
+  await dialog.waitFor();
+  for (const part of ['.visited-btn', '.schedule-meta', '.schedule-details', '.nav-btn', '.stop-note-text']) {
+    if (!await dialog.locator(part).first().isVisible()) throw Error(part + ' is missing from the details');
+  }
+  if (await dialog.locator('.stop-note-text').textContent() !== '수영복 챙기기') throw Error('The note text is not in the details');
+  if (await dialog.locator('.card-next-leg, .card-departure, .card-detail-btn').count()) throw Error('Card-only lines were copied into the details');
+  if (await stops()) throw Error('Opening the details moved the map');
+  const close = dialog.getByRole('button', { name: '닫기' });
+  if ((await close.boundingBox()).height < 44) throw Error('The close button is smaller than 44px');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await waitFor(async () => await detailButton.evaluate(button => button.getRootNode().activeElement === button), 'Focus did not return to the card');
+  // Rows with no data are dropped: the hotel has no stay length.
+  await cards.nth(0).locator('.card-detail-btn').evaluate(button => button.click());
+  const hotel = page.getByRole('dialog', { name: '호텔', exact: true });
+  await hotel.waitFor();
+  if (await hotel.locator('.meta-item').count() !== 1) throw Error('An empty stay row is shown in the details');
+  await hotel.getByRole('button', { name: '닫기' }).click();
+  await hotel.waitFor({ state: 'hidden' });
+  // The visited toggle in the details does what the card's did: the card dims and the booking's advice goes.
+  await cards.nth(2).locator('.card-detail-btn').evaluate(button => button.click());
+  const booking = page.getByRole('dialog', { name: '공연', exact: true });
+  await booking.locator('.visited-btn').click();
+  await waitFor(async () => await cards.nth(2).locator('.schedule-card').getAttribute('data-visited') === 'true', 'The card did not take the visited mark');
+  await waitFor(async () => !await root.locator('.card-departure').count(), 'Advice for a visited booking stayed');
+  await booking.locator('.visited-btn').click();
+  await waitFor(async () => await root.locator('.card-departure').count() === 1, 'Advice did not come back');
+  // Edit mode: the stop's edit buttons are in the details, and an editor opens inside them.
+  await booking.getByRole('button', { name: '닫기' }).click();
+  await root.locator('#edit-mode-btn').evaluate(button => button.click());
+  await cards.nth(1).locator('.card-detail-btn').evaluate(button => button.click());
+  if (await cards.nth(1).locator('.item-edit-btn').first().isVisible()) throw Error('Edit buttons show on the slim card');
+  await dialog.locator('.visit-time-btn').click();
+  await dialog.locator('.visit-time-editor').waitFor();
+  await dialog.locator('.visit-time-editor button[type="button"]').click();
+  // A private note saved in the details shows on the card once they close.
+  await dialog.locator('.stop-note-btn').click();
+  await dialog.locator('.stop-note-editor textarea:not([disabled])').fill('수영복과 수건');
+  await dialog.locator('.stop-note-editor button[type="submit"]').click();
+  await dialog.locator('.stop-note-text').filter({ hasText: '수영복과 수건' }).waitFor();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await waitFor(async () => (await cards.nth(1).locator('.stop-note-label').isVisible()) && (await cards.nth(1).locator('.stop-note-text').textContent()) === '수영복과 수건', 'The note saved in the details did not reach the card');
+  await root.locator('#edit-mode-btn').evaluate(button => button.click());
+  // 길찾기 in the details: the popup is usable (not stuck behind the modal) and points at the shown card.
+  await cards.nth(1).locator('.card-detail-btn').click();
+  await dialog.locator('.nav-btn').click();
+  await dialog.waitFor({ state: 'hidden' });
+  const navPopup = page.locator('#nav-popup-global');
+  await navPopup.waitFor({ state: 'visible' });
+  await navPopup.locator('.popup-close').click();
+  await navPopup.waitFor({ state: 'detached' });
+  // Indoor alternatives (the rain banner's action) open in the stop's details, not inside the slim card.
+  await root.evaluate(view => view.openReplacement(view.shadowRoot.querySelectorAll('#timeline-container .schedule-card')[3], 3, true));
+  const cafe = page.getByRole('dialog', { name: '카페', exact: true });
+  await cafe.locator('.place-replacement').waitFor();
+  // A re-render while the details are open (a language switch re-renders the day and looks the hours up again):
+  // the details stay on the stop and their hours follow the new lookup instead of freezing at '확인 중'.
+  await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('en'));
+  await waitFor(async () => /closed|conflict/.test(await cafe.locator('.visit-hours').getAttribute('data-status')) && !(await cafe.locator('.visit-hours').textContent()).includes('확인'), 'The details kept stale hours: ' + await cafe.locator('.visit-hours').textContent());
+  await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('ko'));
+  await waitFor(async () => await cards.count() === 5 && await count.textContent() === '4 / 5 · 카페', 'The day did not come back after the language switch');
+  await page.keyboard.press('Escape');
+  await cafe.waitFor({ state: 'hidden' });
+  await prev.click();
+  await prev.click();
+  await waitFor(async () => await shownCard() === 1, 'Could not return to card 2');
+
+  // Notices fold into one line above the card; the line opens them.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('transit-unavailable', { detail: { context: document.querySelector('ion-modal itinerary-view')._mapRequest } })));
+  const noticeLine = root.locator('#notice-line');
+  await waitFor(async () => await noticeLine.isVisible(), 'No notice line');
+  if (!(await noticeLine.textContent()).startsWith('실제 대중교통 소요시간을 확인하지 못했습니다') || await root.locator('#transit-notice').isVisible()) throw Error('The notice is not folded into one line');
+  const lineBox = await noticeLine.boundingBox();
+  if (lineBox.height < 44 || lineBox.height > 60 || lineBox.y > (await root.locator('#card-nav').boundingBox()).y) throw Error('The notice line is not one line above the card: ' + JSON.stringify(lineBox));
+  await noticeLine.click();
+  if (await noticeLine.getAttribute('aria-expanded') !== 'true' || !await root.locator('#transit-notice').isVisible()) throw Error('The notice line does not open the notices');
+  await noticeLine.click();
+  if (await root.locator('#transit-notice').isVisible()) throw Error('The notice line does not fold the notices again');
+  // Opening another card's details showed that card first (cards 1, 3, then 2 again); the map followed each time.
+  await stops();
+  await waitFor(async () => await shownCard() === 1, 'The row did not come back to card 2');
 
   // Buttons: 44px, named, disabled at the ends; pressing one moves the row and the map, never Directions.
   for (const [button, label] of [[prev, '이전 장소'], [next, '다음 장소']]) {
@@ -185,6 +286,42 @@ async page => {
   await page.reload();
   await waitFor(async () => await count.textContent() === '5 / 5 · 역', 'A finished trip day did not open on the last card: ' + await count.textContent());
   await page.clock.setFixedTime(new Date('2026-09-13T03:00:00.000Z'));
+
+  // Edits from the details (last: an edit asks the map again and re-plans the day). Moving the stop keeps its details
+  // open and shows its card in the new place; removing asks first, and the question must be usable, so the modal closes.
+  await root.locator('#edit-mode-btn').evaluate(button => button.click());
+  const details = page.getByRole('dialog', { name: '해변', exact: true });
+  await cards.nth(1).locator('.card-detail-btn').evaluate(button => button.click());
+  await details.locator('.item-edit-btn[data-edit="down"]').click();
+  await waitFor(async () => await count.textContent() === '3 / 5 · 해변', 'The details did not follow the moved stop: ' + await count.textContent());
+  if (!await details.isVisible()) throw Error('Moving the stop closed its details');
+  await details.locator('.item-edit-btn[data-edit="remove"]').click();
+  await details.waitFor({ state: 'hidden' });
+  const confirmBox = page.locator('[role="alertdialog"]');
+  await confirmBox.waitFor();
+  await confirmBox.locator('.confirm-cancel').click();
+  await confirmBox.waitFor({ state: 'detached' });
+  await root.locator('#edit-mode-btn').evaluate(button => button.click());
+
+  // A shared (read-only) copy: cards and details without edit controls, notes or trip-day advice.
+  await page.evaluate(() => {
+    const db = JSON.parse(sessionStorage.getItem('__smoke_db'));
+    db.shared_itineraries = { cardsShare: { itineraryPlan: db.itineraries.cards.itineraryPlan } };
+    sessionStorage.setItem('__smoke_db', JSON.stringify(db));
+  });
+  await page.goto(page.smokeOrigin + '/share/cardsShare');
+  await cards.nth(4).waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    const view = document.querySelector('ion-modal itinerary-view');
+    window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context: view._mapRequest, routes: [0, 1, 2, 3].map(fromIndex => ({ fromIndex, toIndex: fromIndex + 1, durationMinutes: 18, displayMinutes: 18, mode: 'WALKING', steps: [] })) } }));
+  });
+  await waitFor(async () => await line(1).count() === 1, 'The shared copy has no next-leg lines');
+  if (await root.locator('.card-departure, .stop-note-label').count()) throw Error('A shared copy shows advice or notes');
+  await cards.nth(1).locator('.card-detail-btn').evaluate(button => button.click());
+  await dialog.waitFor();
+  if (await dialog.locator('.item-edit-btn, .visit-time-btn, .replace-place-btn, .indoor-alternatives-btn, .stop-note-btn').count()) throw Error('A shared copy offers edits in the details');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
 
   // Desktop is unchanged: a vertical timeline with no carousel controls or lines.
   await page.setViewportSize({ width: 1280, height: 900 });
