@@ -69,7 +69,15 @@ export function setupCardCarousel(view) {
     view.toggleAttribute('notices-open');
     refreshNoticeLine(view);
   });
-  // 손으로 넘기면 스크롤이 카드에 붙어 멈춘다. 멈춘 뒤 한 번만 지도를 옮긴다(scrollend 가 없는 웹뷰도 있다).
+  // 손으로 넘기면 스크롤이 카드에 붙어 멈춘다. 멈춘 뒤 한 번만 지도를 옮긴다.
+  // scrollend 는 부드러운 스크롤이 끝난 뒤에 온다. 120ms 쉼으로 짐작하면 느린 기기에서 넘어가는 도중에 가까운 카드를 골라 버린다.
+  // scrollend 가 없는 웹뷰만 쉼으로 짐작한다.
+  // 손으로 넘기기 시작하면 버튼으로 가던 목표는 버린다.
+  for (const type of ['pointerdown', 'touchstart', 'wheel']) row?.addEventListener(type, () => { view._seekCard = null; }, { passive: true });
+  if ('onscrollend' in window) {
+    row?.addEventListener('scrollend', () => settle(view), { passive: true });
+    return;
+  }
   let timer;
   row?.addEventListener('scroll', () => {
     clearTimeout(timer);
@@ -84,6 +92,11 @@ function settle(view) {
   if (!isPhoneCards(view) || view.hasAttribute('sheet-list') || !cards.length) return;
   const distance = card => Math.abs(card.offsetLeft - row.scrollLeft);
   const nearest = cards.reduce((best, card, index) => distance(card) < distance(cards[best]) ? index : best, 0);
+  // 버튼·키로 고른 카드로 가는 중이면, 이전 스크롤이 늦게 보낸 scrollend 가 고른 카드를 되돌리지 않게 한다.
+  // shortcut: 1초만 지킨다. 그보다 오래 걸리는 부드러운 스크롤이 생기면 목표에 닿을 때까지로 바꾼다.
+  const seek = view._seekCard;
+  if (seek && nearest !== seek.index && performance.now() < seek.until) return;
+  view._seekCard = null;
   if (nearest !== view._cardIndex) select(view, nearest);
 }
 
@@ -99,6 +112,7 @@ export function showCard(view, index, { smooth = true } = {}) {
   const card = cardsOf(view)[index];
   if (!card) return;
   if (index !== view._cardIndex) select(view, index);
+  view._seekCard = { index, until: performance.now() + 1000 };
   container(view).scrollTo({ left: card.offsetLeft, behavior: smooth ? smoothly() : 'auto' });
 }
 

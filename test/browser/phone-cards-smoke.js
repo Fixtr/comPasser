@@ -165,7 +165,12 @@ async page => {
   await waitFor(async () => await cards.count() === 5 && await count.textContent() === '4 / 5 · 카페', 'The day did not come back after the language switch');
   await page.keyboard.press('Escape');
   await cafe.waitFor({ state: 'hidden' });
-  await prev.click();
+  // A scrollend left over from an earlier scroll (slow CI delivers it late) must not pull the shown card back
+  // while a button press is still scrolling: fired in the same task as the click, the row has not moved yet.
+  await prev.evaluate(button => {
+    button.click();
+    button.getRootNode().getElementById('timeline-container').dispatchEvent(new Event('scrollend'));
+  });
   await prev.click();
   await waitFor(async () => await shownCard() === 1, 'Could not return to card 2');
 
@@ -199,8 +204,12 @@ async page => {
   await cards.nth(0).locator('.schedule-card').evaluate(card => card.closest('#timeline-container').focus());
   await page.keyboard.press('ArrowRight');
   await waitFor(async () => await shownCard() === 1, 'ArrowRight did not show the next card');
-  // A swipe is a scroll that snaps: the map follows once the row settles.
-  await root.locator('#timeline-container').evaluate(container => { container.scrollTo({ left: container.querySelectorAll(':scope > .timeline-item')[4].offsetLeft }); });
+  // A swipe is a touch, then a scroll that snaps: the map follows once the row settles. The touch drops the card the
+  // arrow key was still heading for.
+  await root.locator('#timeline-container').evaluate(container => {
+    container.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    container.scrollTo({ left: container.querySelectorAll(':scope > .timeline-item')[4].offsetLeft });
+  });
   await waitFor(async () => await count.textContent() === '5 / 5 · 역', 'A swipe did not update the count');
   if (!await next.isDisabled()) throw Error('Next is enabled on the last card');
   if (await stops() !== '1,4') throw Error('The map did not follow the keys and the swipe: ');
