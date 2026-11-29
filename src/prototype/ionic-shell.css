@@ -87,6 +87,7 @@ button { font: inherit; cursor: pointer; }
 .ionic-home-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .ionic-home-chips button { flex: 1 1 auto; }
 .ionic-home-chips .ionic-home-chip { border-radius: var(--cp-pill); }
+.ionic-home-chips .ionic-home-chip[aria-busy="true"] { cursor: progress; border-color: var(--cp-ink); }
 /* Google sets light dark on the widget itself; the app is light-only. */
 .flow-page gmp-place-autocomplete { display: block; margin-top: 8px; color-scheme: only light; }
 .flow-page label { font-size: 14px; }

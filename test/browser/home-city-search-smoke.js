@@ -181,6 +181,9 @@ async (page) => {
   await page.goto(page.smokeOrigin + '/');
   await page.locator('.ionic-home h1:visible').waitFor();
   await chip('도쿄').click();
+  // The wait shows: the tapped chip is busy and the status says the list is loading.
+  await box.getByRole('status').filter({ hasText: '도시 목록을 불러오는 중이에요…' }).waitFor();
+  check(await chip('도쿄').getAttribute('aria-busy') === 'true' && await chip('타이베이').getAttribute('aria-busy') === null, 'Only the tapped chip must show it is loading');
   await page.evaluate(() => { sessionStorage.removeItem('__smoke_auth_hold'); window.__smoke.setUser(window.__smoke.user); });
   await page.waitForTimeout(300);
   openCatalogue();
@@ -197,6 +200,8 @@ async (page) => {
   const kept = await draft();
   await chip('도쿄').click();
   await box.getByRole('button', { name: '전체 지원 도시 보기', exact: true }).waitFor();
+  check(await box.getByRole('status').textContent() === '도시 목록을 불러오지 못했어요. 전체 지원 도시에서 골라 주세요.', 'A failed catalogue must say so, not only offer the full list');
+  check(await chip('도쿄').getAttribute('aria-busy') === null, 'A failed chip must stop showing it is loading');
   await page.unroute(catalogueFile);
   await search.focus();
   await page.waitForTimeout(500);
@@ -216,6 +221,7 @@ async (page) => {
   await page.waitForTimeout(500);
   await page.unroute(catalogueFile);
   check(new URL(page.url()).pathname === '/' && await draft() === kept, 'A chip tapped before leaving home must not navigate after the return');
+  check(await box.getByRole('status').textContent() === '' && await chip('도쿄').getAttribute('aria-busy') === null, 'A forgotten chip tap must not keep showing it is loading');
   results.push('PASS a chip tapped before leaving home never picks after the return');
   return { results, errors: page.smokeErrors };
 }

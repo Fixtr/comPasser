@@ -23,6 +23,8 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
   const [globeOpen, setGlobeOpen] = useState(false);
   // null until the search is first used, false when the download failed.
   const [catalogue, setCatalogue] = useState(null);
+  // The chip whose tap waits for the catalogue, so the wait shows instead of a tap that seems to do nothing.
+  const [chipLoading, setChipLoading] = useState(null);
   const searchId = useId();
   const results = useRef(null);
   const searchInput = useRef(null);
@@ -51,7 +53,12 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
   };
   const pickChip = id => {
     const tap = ++chipTap.current;
-    void loadCatalogue().then(loaded => { if (loaded && tap === chipTap.current) setPickedCity(loaded.destinations.find(city => city.id === id)); });
+    if (!catalogue) setChipLoading(id);
+    void loadCatalogue().then(loaded => {
+      if (tap !== chipTap.current) return;
+      setChipLoading(null);
+      if (loaded) setPickedCity(loaded.destinations.find(city => city.id === id));
+    });
   };
   const searchKey = event => {
     // Enter that only finishes a Korean syllable is not a choice (229: Safari reports it after composition ends).
@@ -107,7 +114,7 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
   // Leaving home or changing account closes the question unanswered: nothing is saved later from another screen or for another draft.
   // Its own effect: the pick effect re-runs as soon as it clears the pick, which would close the dialog at once.
   useEffect(() => () => switchDialog.current?.abort(), [active, user?.uid]);
-  useEffect(() => () => { chipTap.current += 1; }, [active]);
+  useEffect(() => () => { chipTap.current += 1; setChipLoading(null); }, [active]);
 
   useEffect(() => {
     if (!active) return;
@@ -171,11 +178,11 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
         <input id={searchId} ref={searchInput} type="search" autoComplete="off" enterKeyHint="search" value={query} onFocus={loadCatalogue} onChange={event => { void loadCatalogue(); setQuery(event.target.value); }} onKeyDown={searchKey} />
         {matches.length > 0 && <ul role="list" className="ionic-home-results" ref={results} aria-label={t('homeCitySearch')}>{matches.map(city => <li key={city.id}><button type="button" onClick={() => setPickedCity(city)}>{t(city.key)} · {t(`country${city.country}`)}</button></li>)}</ul>}
         {/* Always mounted so screen readers announce the text when it appears. */}
-        <p role="status">{noMatch && t('homeCityNoMatch')}</p>
+        <p role="status">{chipLoading ? t('homeCityLoading') : catalogue === false ? t('homeCityLoadFailed') : noMatch ? t('homeCityNoMatch') : ''}</p>
         {(noMatch || catalogue === false) && <button type="button" onClick={() => navigate('/recommend')}>{t('homeCityBrowseAll')}</button>}
       </div>
       <div className="ionic-home-chips">
-        {CITY_CHIPS.map(([id, key]) => <button type="button" key={id} className="ionic-home-chip" onClick={() => pickChip(id)}>{t(key)}</button>)}
+        {CITY_CHIPS.map(([id, key]) => <button type="button" key={id} className="ionic-home-chip" aria-busy={chipLoading === id || undefined} onClick={() => pickChip(id)}>{t(key)}</button>)}
         <button type="button" className="ionic-home-globe" aria-expanded={globeOpen} onClick={() => setGlobeOpen(open => !open)}>{t('homeGlobeToggle')}</button>
       </div>
       {globeOpen && <Suspense fallback={<section className="travel-globe"><div className="globe-stage" /><h2>{t('flowDiscoverTitle')}</h2><p>{t('flowDiscoverDescription')}</p></section>}><TravelGlobe active={active} onChooseCity={setPickedCountry} /></Suspense>}
