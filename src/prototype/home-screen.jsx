@@ -28,6 +28,7 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
   const searchInput = useRef(null);
   const switchDialog = useRef(null);
   // Bumped by each chip tap and on leaving home, so a late catalogue never picks for a stale tap.
+  // Not on sign-in: auth settling after a quick tap is not a new account, and the pick waits for it anyway.
   const chipTap = useRef(0);
   const tripOwner = authSettled && user?.uid;
   // Found by the city's name on screen, then its name in the other language, then its country in either language.
@@ -97,11 +98,16 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
       title: t('homeCitySwitchTitle'),
       message: t('homeCitySwitchNotice').replace('{0}', from ? t(from.key) : draft.destination.name).replace('{1}', [...new Set(dropped.map(field => t(`homeCityDrop_${field}`)))].join(', ')),
       confirmText: t('homeCitySwitchConfirm'), cancelText: t('cancelBtn'), signal,
-    }).then(approved => { if (approved) choose(); else if (!signal.aborted) searchInput.current?.focus(); });
+    }).then(approved => {
+      if (approved) choose();
+      // A searched city goes back to the search; a chip keeps the focus the dialog returned (no phone keyboard).
+      else if (!signal.aborted && !document.activeElement?.closest?.('.ionic-home-chips')) searchInput.current?.focus();
+    });
   }, [pickedCountry, pickedCity, catalogue, active, authSettled, navigate]);
   // Leaving home or changing account closes the question unanswered: nothing is saved later from another screen or for another draft.
   // Its own effect: the pick effect re-runs as soon as it clears the pick, which would close the dialog at once.
-  useEffect(() => () => { chipTap.current += 1; switchDialog.current?.abort(); }, [active, user?.uid]);
+  useEffect(() => () => switchDialog.current?.abort(), [active, user?.uid]);
+  useEffect(() => () => { chipTap.current += 1; }, [active]);
 
   useEffect(() => {
     if (!active) return;

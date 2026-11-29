@@ -139,6 +139,7 @@ async (page) => {
   await dialog.getByRole('button', { name: '취소', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
   check(new URL(page.url()).pathname === '/' && await draft() === before, 'Cancelling a chip must stay on home with the draft untouched');
+  check(await page.evaluate(() => Boolean(document.activeElement?.closest?.('.ionic-home-chips'))), 'Cancelling a chip must keep focus on the chips, not open the keyboard in the search');
   await home();
   await busan.click();
   await dialog.getByRole('button', { name: '바꾸기', exact: true }).click();
@@ -171,6 +172,22 @@ async (page) => {
   saved = JSON.parse(await draft());
   check(saved.destination?.id === 'seoul' && saved.startLocation === '서울역' && saved.date[0] === '2030-10-01', 'The waiting pick must be saved on top of the restored draft');
   results.push('PASS a pick before auth settles is saved onto the restored draft');
+  // A chip tapped before auth settles survives sign-in: auth settling is not leaving home, so the late catalogue still picks.
+  await page.evaluate(() => { sessionStorage.removeItem('currentFormData'); sessionStorage.setItem('__smoke_auth_hold', '1'); });
+  let openCatalogue;
+  const catalogueHeld = new Promise(resolve => { openCatalogue = resolve; });
+  const destinationsFile = url => url.pathname.endsWith('/travel-destinations.mjs');
+  await page.route(destinationsFile, async route => { await catalogueHeld; await route.continue(); });
+  await page.goto(page.smokeOrigin + '/');
+  await page.locator('.ionic-home h1:visible').waitFor();
+  await chip('도쿄').click();
+  await page.evaluate(() => { sessionStorage.removeItem('__smoke_auth_hold'); window.__smoke.setUser(window.__smoke.user); });
+  await page.waitForTimeout(300);
+  openCatalogue();
+  await page.waitForURL('**/destination');
+  await page.unroute(destinationsFile);
+  check(JSON.parse(await draft()).destination?.id === 'tokyo', 'A chip tapped before auth settles must still pick its city');
+  results.push('PASS a chip tapped before auth settles still picks after sign-in');
 
   // A chip whose catalogue fails offers the full list and never navigates later, even when the search loads the catalogue.
   const catalogueFile = url => url.pathname.endsWith('/travel-destinations.mjs');
