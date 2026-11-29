@@ -48,6 +48,44 @@ export const itineraryStyles = `
         #edit-mode-btn[hidden], #edit-mode-btn[aria-pressed="false"] > span:first-child { display: none; }
         #edit-mode-btn[aria-pressed="true"] { background: var(--cp-sunken); border-color: var(--cp-ink); }
         #edit-mode-btn:focus-visible, .schedule-details > summary:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
+        /* ====== 편집 줄 (디자인 C 트랙 B) ======
+           #edit-bar 는 수정 표시·되돌리기·편집 토글·위 저장 버튼을 묶는다. 넓은 화면과 읽기 모드에서는
+           상자가 없는 것처럼 자식들이 예전 자리에 흐르고, 위 저장 버튼은 쓰지 않는다(아래 저장 줄이 있다). */
+        #edit-bar { display: contents; }
+        #edit-bar-save-btn { display: none; }
+        /* 휴대폰 편집 모드에서는 이 줄이 시트 맨 위에 붙는다. 마지막 방문지까지 내려가도 되돌리기와 저장을
+           찾으러 다시 올라가지 않는다. 저장이 위에 있으니 아래 저장 줄은 물러나 마지막 방문지를 가리지 않는다. */
+        @media (max-width: 899px) {
+          :host([mobile-summary][edit-mode]) #edit-bar {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.3rem;
+            margin-bottom: 0.5rem;
+            /* 위쪽 여백은 붙어 있을 때 시트 손잡이를 비킨다. 375px 에서 네 칸이 한 줄에 들어가게 버튼은 좁게 둔다. */
+            padding: 0.75rem 0.375rem 0.25rem;
+            /* 반투명이면 밑으로 지나가는 일정이 버튼 글자와 겹친다. */
+            background: var(--cp-paper);
+            border-bottom: var(--cp-hair) solid var(--cp-rule);
+          }
+          /* 위에 붙은 줄에서는 모든 버튼이 제 높이로 44px 이다. 줄이 낮아야 했던 읽기 모드의 넓힌 누름 영역은 접는다. */
+          :host([mobile-summary][edit-mode]) #edit-bar > button { min-height: 44px; margin: 0; padding: 0 0.6rem; }
+          :host([mobile-summary][edit-mode]) #edit-bar > #edit-mode-btn::after { content: none; }
+          :host([mobile-summary][edit-mode]) #undo-deletion-btn { border: 1px solid var(--cp-ink); background: var(--cp-surface); color: var(--cp-ink); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+          :host([mobile-summary][edit-mode]) #actions-primary { display: none; }
+          /* 저장할 것이 있을 때만 나온다. 편집 모드는 일정이 있고 고칠 수 있을 때만 켜진다(refreshAccessControls).
+             :has() 로 아래 줄을 살피지 않는다: iOS 15.0-15.3·오래된 Android WebView 는 규칙째 버려 저장 버튼이 아예 사라진다. */
+          :host([mobile-summary][edit-mode]) #results:not([data-saved]) #edit-bar-save-btn {
+            display: block;
+            width: auto;
+            margin-left: auto;
+            padding: 0 0.75rem;
+            font-size: 0.85rem;
+          }
+        }
         .schedule-details > summary { min-height: 44px; display: flex; align-items: center; gap: 0.35rem; cursor: pointer; font-size: 0.85rem; color: var(--cp-ink-2); }
         .schedule-details > summary::before { content: '▸'; }
         .schedule-details[open] > summary::before { content: '▾'; }

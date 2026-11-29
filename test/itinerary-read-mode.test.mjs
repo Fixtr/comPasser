@@ -46,6 +46,11 @@ test('읽기 모드에서 누른 남은 일정 맞추기·줄여서 맞추기가
   assert.match(source, /view\.state\.editDayItems\(view\.activeDayIndex, items, \{ undo: removedTitles\.length > 0 \}\);\s*const undo = removedTitles\.length > 0 && view\.shadowRoot\.getElementById\('undo-deletion-btn'\);\s*if \(undo\) undo\.dataset\.pointed = view\.activeDayIndex;/);
 });
 
+test('방문 시각 수정도 되돌릴 수 있다', () => {
+  const editor = readFileSync(new URL('../src/domains/itinerary/ui/visit-time-editor.js', import.meta.url), 'utf8');
+  assert.match(editor, /view\.state\.replaceDayItems\(day,result\.items,\{undo:true\}\);/);
+});
+
 test('저장된 메모 글은 버튼과 따로 카드에 보여서 읽기 모드에서도 읽힌다', () => {
   const editor = readFileSync(new URL('../src/domains/itinerary/ui/stop-note-editor.js', import.meta.url), 'utf8');
   assert.match(editor, /saved\.className = 'stop-note-text';/);

@@ -82,3 +82,31 @@ test('들어올리기로 상태를 말하지 않는다', () => {
   assert.deepEqual(lifts, [],
     '상태는 잉크 반전이나 테두리로 말한다\n' + [...new Set(lifts)].join('\n'));
 });
+
+test('편집 줄은 편집 토글·수정 표시·되돌리기·저장을 한 상자에 담고, 하루치 일정과 같은 부모 안에 있다', () => {
+  // sticky 는 부모 상자 안에서만 미끄러진다. 일정 목록을 품은 #results-content 의 자식이어야 끝까지 따라온다.
+  const bar = /<div id="results-content">[\s\S]*?<div id="edit-bar">([\s\S]*?)<\/div>/.exec(view);
+  assert.ok(bar, '#results-content 안에 #edit-bar 가 없다');
+  const ids = [...bar[1].matchAll(/id="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(ids, ['day-modified', 'undo-deletion-btn', 'edit-mode-btn', 'edit-bar-save-btn']);
+  assert.match(bar[1], /<button type="button" id="edit-bar-save-btn" class="save-btn"/, '저장 모양과 저장 상태 규칙(.save-btn)을 그대로 쓴다');
+});
+
+test('편집 줄은 휴대폰 편집 모드에서만 위에 붙고, 그때는 아래 저장 줄이 물러난다', () => {
+  // 넓은 화면과 읽기 모드는 예전 배치 그대로다: 상자가 없는 것처럼 자식들이 제자리에 흐른다.
+  assert.match(block('#edit-bar'), /display\s*:\s*contents/);
+  assert.match(css, /#edit-bar-save-btn\s*\{\s*display\s*:\s*none/);
+  const phone = /@media \(max-width: 899px\) \{([\s\S]*)/.exec(css)?.[1] || '';
+  const pinned = /:host\(\[mobile-summary\]\[edit-mode\]\) #edit-bar\s*\{([^}]*)\}/.exec(phone);
+  assert.ok(pinned, '휴대폰 편집 모드의 #edit-bar 규칙이 없다');
+  assert.match(pinned[1], /position\s*:\s*sticky/);
+  assert.match(pinned[1], /top\s*:\s*0/);
+  assert.match(pinned[1], /background\s*:\s*var\(--cp-[a-z-]+\)/, '밑으로 지나가는 일정이 비치지 않는다');
+  assert.match(phone, /:host\(\[mobile-summary\]\[edit-mode\]\) #actions-primary\s*\{\s*display\s*:\s*none/);
+  // 저장할 것이 없거나 일정이 없으면 위 저장 버튼도 아래 줄처럼 보이지 않는다.
+  // :has() 없이 보여야 한다. 지원하지 않는 WebView 에서는 아래 줄만 숨고 위 저장이 나오지 않는다.
+  assert.match(phone, /:host\(\[mobile-summary\]\[edit-mode\]\) #results:not\(\[data-saved\]\) #edit-bar-save-btn\s*\{[^}]*display\s*:\s*(block|inline-block|inline-flex)/);
+  assert.doesNotMatch(phone, /:has\([^)]*\)[^{]*#edit-bar-save-btn/);
+  // 편집 모드는 일정이 있고 고칠 수 있을 때만 켜진다. 그래야 빈 편집 줄이나 읽기 전용 화면의 저장이 생기지 않는다.
+  assert.match(view, /this\.toggleAttribute\?\.\('edit-mode', editModeOn && hasPlan && this\.canEdit\(\)\);/);
+});

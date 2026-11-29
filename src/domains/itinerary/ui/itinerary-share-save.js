@@ -9,13 +9,19 @@ import { buildItineraryCalendar } from '../services/itinerary-calendar.mjs';
 import { itineraryShareDelivery } from './itinerary-share-delivery.js';
 import { showToast as showGlobalToast } from '../../../utils/toast.js';
 
+// The bottom bar and the phone edit bar (shown only in edit mode) hold the same save.
+export function saveButtons(view) {
+  return ['save-itinerary-btn', 'edit-bar-save-btn'].map(id => view.shadowRoot.getElementById(id)).filter(Boolean);
+}
+
 export function setupSaveListener(view) {
-  const saveBtn = view.shadowRoot.getElementById('save-itinerary-btn');
-  if (saveBtn) {
+  for (const saveBtn of saveButtons(view)) {
     saveBtn.addEventListener('click', () => {
+      // A second tap, or the other save button, during a save would write a second trip.
+      if (view._saving) return;
       trackEvent('save_itinerary_click');
       const path = window.location.pathname;
-      return saveCurrent(view, { onSavedId: id => openSavedTrip(view, id, path) });
+      return saveCurrent(view, saveBtn, { onSavedId: id => openSavedTrip(view, id, path) });
     });
   }
 }
@@ -26,13 +32,12 @@ function openSavedTrip(view, id, path) {
   if (window.navigate && window.location.pathname === path) window.navigate('/view/' + id, { replace: true });
 }
 
-async function saveCurrent(view, { onSavedId }) {
-  const saveBtn = view.shadowRoot.getElementById('save-itinerary-btn');
+async function saveCurrent(view, saveBtn, { onSavedId }) {
   try {
     view._saving = true;
-    if (saveBtn) {
-      saveBtn.disabled = true;
-      saveBtn.textContent = t('savingStateBtn') || '저장 중...';
+    for (const button of saveButtons(view)) {
+      button.disabled = true;
+      button.textContent = t('savingStateBtn') || '저장 중...';
     }
     const result = await view.actions.save({
       language: getLang(),
@@ -56,10 +61,13 @@ async function saveCurrent(view, { onSavedId }) {
     return { status: 'failed' };
   } finally {
     view._saving = false;
-    const hadFocus = view.shadowRoot.activeElement === saveBtn;
+    // saveBtn is the clicked save button, or null when sharing saves first.
+    const hadFocus = saveBtn && view.shadowRoot.activeElement === saveBtn;
     view.refreshAccessControls();
-    // 휴대폰에서는 저장한 뒤 저장 줄이 숨는다. 초점이 사라진 버튼에 남지 않게 다음 조작으로 옮긴다.
-    if (hadFocus && saveBtn.offsetParent === null) view.shadowRoot.getElementById('share-itinerary-btn')?.focus?.();
+    // 휴대폰에서는 저장한 뒤 저장 버튼이 숨는다. 초점이 사라진 버튼에 남지 않게 곁의 조작으로 옮긴다.
+    // 위 편집 줄에서 저장했으면 같은 줄의 편집 토글로 간다. 맨 아래 공유 버튼으로 가면 시트가 끝까지 내려간다.
+    const next = saveBtn?.id === 'edit-bar-save-btn' ? 'edit-mode-btn' : 'share-itinerary-btn';
+    if (hadFocus && saveBtn.offsetParent === null) view.shadowRoot.getElementById(next)?.focus?.();
   }
 }
 
@@ -110,7 +118,7 @@ export async function getShareUrl(view) {
       }),
       saveBeforeShare: async () => {
         // The address moves only after the link exists: a route change remounts this view and its busy buttons.
-        const saved = await saveCurrent(view, { onSavedId: id => { savedId = id; } });
+        const saved = await saveCurrent(view, null, { onSavedId: id => { savedId = id; } });
         return window.location.pathname === path ? saved : { status: 'left' };
       },
     });

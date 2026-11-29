@@ -26,7 +26,7 @@ import {
 import { showToast as showGlobalToast } from '../../../utils/toast.js';
 import { verifyRouteImprovement, startRouteImprovement, applyTransitDelaysToActiveDay } from './itinerary-transit-adjust.js';
 import { renderPageHeading, renderCurrentState, renderDayTabs, renderActiveDay, updateNextStop } from './itinerary-day-render.js';
-import { setupSaveListener, getShareUrl, setupShareListener, setupKakaoShareListener, setupDownloadListener, downloadCalendar, downloadAsImage } from './itinerary-share-save.js';
+import { setupSaveListener, saveButtons, getShareUrl, setupShareListener, setupKakaoShareListener, setupDownloadListener, downloadCalendar, downloadAsImage } from './itinerary-share-save.js';
 import { loadItineraryById, retryFailedLoad } from './itinerary-loading.js';
 import { buildInsertSlot, openReplacement, openInsertForm, insertPlaceAt, improveRouteOrder, handleItemEdit, trimActiveDayToEndTime } from './itinerary-editing.js';
 import { refreshEndTimeWarning, updateAnchorWarning, refreshCostSummary, refreshTransitNotice, renderEndTimeWarning } from './itinerary-notices.js';
@@ -352,15 +352,16 @@ export default class ItineraryView extends HTMLElement {
       this._stopSharedWatch = null;
     }
     const hasPlan = Boolean(this.currentItinerary);
-    const saveBtn = this.shadowRoot.getElementById('save-itinerary-btn');
     const entry = this.state.current;
     const saveKey = this.isReadOnly
       ? (getCurrentUser() ? 'saveSharedCopyBtn' : 'loginToSaveSharedBtn')
       : entry?.source.kind !== 'private' ? 'saveItineraryBtn' : entry.unsaved ? 'saveChangesBtn' : 'savedStateBtn';
-    if (saveBtn && !this._saving) {
-      saveBtn.dataset.i18n = saveKey;
-      saveBtn.textContent = t(saveKey);
-      saveBtn.disabled = saveKey === 'savedStateBtn';
+    if (!this._saving) {
+      for (const saveBtn of saveButtons(this)) {
+        saveBtn.dataset.i18n = saveKey;
+        saveBtn.textContent = t(saveKey);
+        saveBtn.disabled = saveKey === 'savedStateBtn';
+      }
       // 휴대폰에서는 저장할 것이 없는 줄을 CSS 가 숨긴다. 저장 중의 disabled 와 구분하려고 따로 표시한다.
       this.shadowRoot.getElementById('results')?.toggleAttribute('data-saved', saveKey === 'savedStateBtn');
     }
@@ -387,7 +388,8 @@ export default class ItineraryView extends HTMLElement {
       editMode.hidden = !hasPlan || !this.canEdit();
       editMode.setAttribute('aria-pressed', String(editModeOn));
     }
-    this.toggleAttribute?.('edit-mode', editModeOn);
+    // No plan or no right to edit means no edit mode, so the phone edit bar (and its save) never shows empty or read-only.
+    this.toggleAttribute?.('edit-mode', editModeOn && hasPlan && this.canEdit());
     if (improveBtn) improveBtn.hidden = !hasPlan || !this.canEdit() ||
       !suggestRouteOrder(this.normalizeData(this.currentItinerary)?.days?.[this.activeDayIndex]?.scheduleItems, this.lastResolvedPlaces).changed;
     if (editBtn) {
@@ -579,11 +581,15 @@ export default class ItineraryView extends HTMLElement {
             <button type="button" id="next-stop-leg-btn" class="departure-leg-btn" data-i18n-aria="mapLegShow" hidden></button>
           </section>
           <section id="departure-card" class="departure-card" data-i18n-aria="departCardLabel" hidden><span></span><strong></strong><span></span><button type="button" id="departure-leg-btn" class="departure-leg-btn" data-i18n-aria="mapLegShow" hidden></button></section>
-          <span id="day-modified" data-i18n="flowChanged" hidden></span><button type="button" id="undo-deletion-btn" data-i18n="flowUndo" hidden></button>
+          <!-- 휴대폰 편집 모드에서는 이 줄이 시트 맨 위에 붙어 되돌리기와 저장을 늘 손 닿는 곳에 둔다.
+               그 밖에는 display: contents 라 자식들이 상자 없이 예전처럼 흐른다.
+               sticky 는 부모 안에서만 미끄러지므로 일정 목록을 품은 #results-content 의 자식이어야 한다. -->
+          <div id="edit-bar"><span id="day-modified" data-i18n="flowChanged" hidden></span><button type="button" id="undo-deletion-btn" data-i18n="flowUndo" hidden></button>
+            <button type="button" id="edit-mode-btn" class="end-time-fix-btn" aria-pressed="false" hidden><span aria-hidden="true">✓ </span><span data-i18n="editModeBtn">${t('editModeBtn')}</span></button>
+            <button type="button" id="edit-bar-save-btn" class="save-btn" data-i18n="saveItineraryBtn">${t('saveItineraryBtn')}</button></div>
           <button type="button" id="replan-trip-btn" class="end-time-fix-btn" data-i18n="replanBtn" hidden></button>
           <button id="recalculate-times-btn" class="end-time-fix-btn" data-i18n="recalculateTimesBtn" hidden>${t('recalculateTimesBtn')}</button>
           <button id="improve-route-btn" class="end-time-fix-btn" data-i18n="routeOrderBtn" hidden>${t('routeOrderBtn')}</button>
-          <button type="button" id="edit-mode-btn" class="end-time-fix-btn" aria-pressed="false" hidden><span aria-hidden="true">✓ </span><span data-i18n="editModeBtn">${t('editModeBtn')}</span></button>
           <div id="cost-summary" class="cost-summary" style="display: none;"></div>
           <h1 id="day-title-header" style="padding-top: 0.5rem; margin-top: 0; display: none;"></h1>
           <div id="day-tabs-container" class="day-tabs-container" style="display: none;">

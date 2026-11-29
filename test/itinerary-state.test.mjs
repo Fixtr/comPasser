@@ -232,3 +232,25 @@ test('지도 결과에 빈 항목이 섞여도 나머지 장소는 확인된다'
   state.resolvePlaces(1, [null, { index: 0, name: '확인된 이름', address: '주소' }]);
   assert.equal(state.current.plan.days[1].scheduleItems[0].resolvedName, '확인된 이름');
 });
+
+test('되돌리기는 종류와 상관없이 마지막 편집 하나만 되돌리고, 체류 시간만 줄인 맞추기는 되돌릴 것을 남기지 않는다', () => {
+  const state = make(memoryStorage());
+  state.open(plan(), { kind: 'private', id: 'trip' });
+  const original = structuredClone(state.current.plan.days[1].scheduleItems);
+  // 장소 추가·이동·교체·동선 개선은 옵션 없이 editDayItems 를 부른다.
+  const insert = () => state.editDayItems(1, [...state.current.plan.days[1].scheduleItems, { title: '추가한 장소', time: '12:00' }]);
+  insert();
+  assert.ok(state.undoDeletion(1));
+  assert.deepEqual(state.current.plan.days[1].scheduleItems, original, '장소를 넣기 전으로 돌아간다');
+  insert();
+  const added = structuredClone(state.current.plan.days[1].scheduleItems);
+  // 방문 시각 수정(visit-time-editor)은 replaceDayItems 로 바꾼다.
+  state.replaceDayItems(1, [{ ...added[0], time: '10:30' }, added[1]], { undo: true });
+  assert.ok(state.undoDeletion(1));
+  assert.deepEqual(state.current.plan.days[1].scheduleItems, added, '시각을 고치기 전, 장소를 넣은 뒤로 돌아간다');
+  assert.equal(state.undoDeletion(1), false, '한 단계만 되돌린다');
+  insert();
+  assert.ok(state.current.undoByDay[1]);
+  state.editDayItems(1, [], { undo: false });
+  assert.equal(state.current.undoByDay[1], undefined);
+});

@@ -2613,6 +2613,72 @@ test('휴대폰에서는 저장한 뒤 저장 줄이 물러나고, 고치면 다
   await expect(save).toBeEnabled();
 });
 
+test('휴대폰 편집 모드에서는 마지막 방문지까지 내려가도 되돌리기와 저장이 위에 붙어 있고 둘 다 동작한다', async ({ page }) => {
+  await page.route('**/src/domains/itinerary/services/firestore-service.js', route => route.fulfill({ contentType: 'text/javascript', body: `
+    export async function readPrivateStopNote() {} export async function readPrivateStopNotes() { return {}; } export async function writePrivateStopNote() {}
+    export async function saveItinerary() { return 'saved1'; }
+    export async function createSharedItinerary() { return 'public1'; }
+    export async function getUserItineraries() { return []; } export async function updateItinerary() {} export async function renameItinerary() {} export async function deleteItinerary() {}
+    export async function loadItineraryDocument() { return { itineraryPlan: { days: [] }, access: 'shared' }; }
+    export async function watchSharedItinerary() { return () => {}; }
+  ` }));
+  const stops = ['경복궁', '창덕궁', '종묘', '북촌', '인사동', '덕수궁', '남산', '명동'];
+  const view = await openPhoneSummaryTrip(page, [
+    { type: 'departure', title: '광화문', time: '09:00', location: '광화문' },
+    ...stops.map((title, n) => ({ type: 'attraction', title, time: `${10 + n}:00`, endTime: `${10 + n}:40`, location: title, practicalInfo: { estimatedCost: '3,000원' } })),
+    { type: 'arrival', title: '서울역', time: '19:00', location: '서울역' },
+  ], 1);
+  const bar = view.locator('#edit-bar');
+  const undo = view.locator('#undo-deletion-btn');
+  const save = view.locator('#edit-bar-save-btn');
+  const titles = () => view.locator('#timeline-container .schedule-title').allTextContents();
+  // 읽기 모드에서는 토글만 있고 아래 저장 줄은 그대로다.
+  await expect(save).toBeHidden();
+  await expect(view.locator('#actions-primary')).toBeVisible();
+  await view.locator('#edit-mode-btn').click();
+  await expect(save).toBeVisible();
+  await expect(save).toHaveText('이 일정 저장하기');
+  // 위에 저장이 있으니 아래 줄은 물러나 마지막 방문지를 가리지 않는다.
+  await expect(view.locator('#actions-primary')).toBeHidden();
+  const before = await titles();
+  const lastCard = view.locator('#timeline-container .schedule-card').last();
+  await lastCard.scrollIntoViewIfNeeded();
+  await view.getByRole('button', { name: /남산 뒤로 옮기기/ }).click();
+  await expect.poll(titles).not.toEqual(before);
+  await lastCard.scrollIntoViewIfNeeded();
+  await expect(lastCard).toBeInViewport();
+  // 스크롤한 뒤에도 편집 줄은 시트 맨 위에 붙어 있고 되돌리기와 저장이 화면 안에 있다.
+  const sheetTop = await page.locator('ion-modal.ionic-result-sheet ion-content').evaluate(content => content.getBoundingClientRect().top);
+  const barBox = await bar.boundingBox();
+  expect(Math.abs(barBox.y - sheetTop), `bar at ${barBox.y}, sheet content at ${sheetTop}`).toBeLessThanOrEqual(1);
+  await expect(undo).toBeInViewport();
+  await expect(save).toBeInViewport();
+  // 장소 순서 바꾸기도 되돌린다. 위에 붙은 버튼을 그 자리에서 누른다.
+  await undo.click();
+  await expect.poll(titles).toEqual(before);
+  await expect(undo).toBeHidden();
+  await view.getByRole('button', { name: /남산 뒤로 옮기기/ }).click();
+  await lastCard.scrollIntoViewIfNeeded();
+  await save.click();
+  await expect(page).toHaveURL(/\/view\/saved1$/);
+  // 저장한 뒤에는 할 일이 없으므로 위 저장 버튼도 아래 줄처럼 물러난다. 편집 모드와 되돌리기는 남는다.
+  const saved = page.locator('itinerary-view:visible').last();
+  await expect(saved.locator('#save-itinerary-btn')).toHaveText('저장됨');
+  await expect(saved.locator('#edit-bar-save-btn')).toBeHidden();
+  await expect(saved.locator('#undo-deletion-btn')).toBeVisible();
+});
+
+test('넓은 화면은 편집 모드에서도 위 편집 줄 없이 아래 저장 줄을 쓴다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openUnsavedDraft(page);
+  const view = page.locator('itinerary-view:visible');
+  await view.locator('#edit-mode-btn').click();
+  await expect(view.locator('#edit-mode-btn')).toHaveAttribute('aria-pressed', 'true');
+  await expect(view.locator('#actions-primary')).toBeVisible();
+  await expect(view.locator('#edit-bar-save-btn')).toBeHidden();
+  expect(await view.locator('#edit-bar').evaluate(bar => getComputedStyle(bar).display)).toBe('contents');
+});
+
 test('초안을 저장해 주소가 바뀌어도 되돌리기가 남고, 빈 /view에는 초안이 없다', async ({ page }) => {
   await openUnsavedDraft(page);
   // 읽기 모드는 되돌리기를 숨긴다. 편집을 켜면 저장한 뒤에도 같은 일정이라 켜진 채로 남는다.
