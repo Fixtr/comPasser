@@ -10,6 +10,7 @@ async (page) => {
   };
   const search = page.getByRole('searchbox', { name: '지원 도시 검색' }).locator('visible=true');
   const box = page.locator('.ionic-home-search:visible');
+  const chip = name => page.locator('.ionic-home-chips:visible').getByRole('button', { name, exact: true });
   const aboveTabBar = () => page.evaluate(() => {
     const visible = element => element.getClientRects().length > 0;
     const bar = [...document.querySelectorAll('ion-tab-bar')].find(visible).getBoundingClientRect().top;
@@ -54,6 +55,17 @@ async (page) => {
   let saved = JSON.parse(await draft());
   check(saved.destination?.id === 'busan' && saved.country === 'KOR' && saved.destinationStage === 'places' && saved.step === '/destination', 'The pick must be saved like the city step saves it');
   results.push('PASS choosing the result opens the /destination places step for Busan');
+
+  // City chips are outlined shortcuts beside the globe button and pick the city like a search result.
+  await home();
+  const looks = locator => locator.evaluate(button => { const style = getComputedStyle(button); return [style.backgroundColor, style.color, style.borderColor].join(); });
+  check(await looks(chip('도쿄')) === await looks(page.locator('.ionic-home-chips:visible .ionic-home-globe')), 'Chips must be outlined like the globe button, never filled');
+  await chip('도쿄').click();
+  await page.waitForURL('**/destination');
+  await page.locator('.flow-page:visible p').filter({ hasText: '도쿄 · 일본' }).waitFor();
+  saved = JSON.parse(await draft());
+  check(saved.destination?.id === 'tokyo' && saved.country === 'JPN' && saved.destinationStage === 'places' && saved.step === '/destination', 'A chip must save its city like a search pick');
+  results.push('PASS a city chip opens the /destination places step for that city');
 
   await home();
   check(await search.inputValue() === '', 'The search must be empty again after a pick');
@@ -119,6 +131,14 @@ async (page) => {
   await page.goBack();
   await dialog.waitFor({ state: 'detached' });
   check(new URL(page.url()).pathname !== '/' && await draft() === before, 'Leaving home must close the question without saving');
+  // A chip for another city asks the same question.
+  await home();
+  await chip('방콕').click();
+  await dialog.waitFor();
+  check(await dialog.locator('.confirm-message').textContent() === '서울 여행에 담아 둔 내용이 지워져요: 꼭 갈 장소', 'A chip must ask before dropping the draft');
+  await dialog.getByRole('button', { name: '취소', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  check(new URL(page.url()).pathname === '/' && await draft() === before, 'Cancelling a chip must stay on home with the draft untouched');
   await home();
   await busan.click();
   await dialog.getByRole('button', { name: '바꾸기', exact: true }).click();
@@ -151,5 +171,34 @@ async (page) => {
   saved = JSON.parse(await draft());
   check(saved.destination?.id === 'seoul' && saved.startLocation === '서울역' && saved.date[0] === '2030-10-01', 'The waiting pick must be saved on top of the restored draft');
   results.push('PASS a pick before auth settles is saved onto the restored draft');
+
+  // A chip whose catalogue fails offers the full list and never navigates later, even when the search loads the catalogue.
+  const catalogueFile = url => url.pathname.endsWith('/travel-destinations.mjs');
+  await page.route(catalogueFile, route => route.abort('failed'));
+  await page.goto(page.smokeOrigin + '/');
+  await page.locator('.ionic-home h1:visible').waitFor();
+  const kept = await draft();
+  await chip('도쿄').click();
+  await box.getByRole('button', { name: '전체 지원 도시 보기', exact: true }).waitFor();
+  await page.unroute(catalogueFile);
+  await search.focus();
+  await page.waitForTimeout(500);
+  check(new URL(page.url()).pathname === '/' && await draft() === kept, 'A failed chip must not navigate or save later');
+  results.push('PASS a chip whose catalogue fails shows the full list and never navigates later');
+  // A chip tapped before leaving home is forgotten: the catalogue arriving after a return does not pick for it.
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route(catalogueFile, async route => { await held; await route.continue(); });
+  await page.goto(page.smokeOrigin + '/');
+  await page.locator('.ionic-home h1:visible').waitFor();
+  await chip('도쿄').click();
+  await page.evaluate(() => window.navigate('/recommend'));
+  await page.waitForURL('**/recommend');
+  await home();
+  release();
+  await page.waitForTimeout(500);
+  await page.unroute(catalogueFile);
+  check(new URL(page.url()).pathname === '/' && await draft() === kept, 'A chip tapped before leaving home must not navigate after the return');
+  results.push('PASS a chip tapped before leaving home never picks after the return');
   return { results, errors: page.smokeErrors };
 }
