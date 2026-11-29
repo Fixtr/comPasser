@@ -39,6 +39,19 @@ export function travelFormTemplate(view) {
         .plan-group[open] .plan-group-value { display: none; }
         /* The stays group's summary already names it. */
         .plan-group #trip-stays > h3 { display: none; }
+        /* The primary button stays at the screen bottom on phones (same rules as the shell's .flow-place-actions).
+           Focus is not tracked: it stays in a field after the phone keyboard closes, which would hide the button. */
+        :host([handoff-flow]) .submit-row { position: sticky; bottom: 0; z-index: 12; margin-inline: calc(-1 * var(--ion-padding, 16px)); padding: 8px var(--ion-padding, 16px) calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--cp-paper); border-top: 1px solid var(--cp-rule); }
+        :host([handoff-flow]) #travel-form * { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+        /* The shell removes its bottom padding so the bar reaches the screen bottom; the review needs its own. */
+        :host([handoff-flow]) #review-panel { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+        /* Keeps the bar off Google's suggestion list while typing; at 450px and below Google covers the page itself. */
+        @media (width > 450px) { :host([handoff-flow]) #travel-form:has(gmp-place-autocomplete:focus-within) .submit-row { position: static; } }
+        /* Short screens (landscape, an open keyboard, high zoom): a fixed bar would cover most of the form. */
+        @media (max-height: 520px) {
+          :host([handoff-flow]) .submit-row { position: static; }
+          :host([handoff-flow]) #travel-form * { scroll-margin-bottom: 0; }
+        }
 
       </style>
 
@@ -102,6 +115,7 @@ export function travelFormTemplate(view) {
             <div class="section-head-actions">
               <button type="button" id="reselect-date-btn" class="link-btn handoff-field" data-i18n="reselectTravelDates"></button>
               <button type="button" id="reselect-preference-btn" class="link-btn" data-i18n="reselectPreference">${t('reselectPreference')}</button>
+              <button type="button" id="reset-btn" class="link-btn" data-i18n="resetBtn">${t('resetBtn')}</button>
             </div>
           </h1>
           <div class="form-group handoff-field">
@@ -257,12 +271,6 @@ export function travelFormTemplate(view) {
 
         
         <div class="submit-row">
-          <button type="button" id="reset-btn" class="reset-btn">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-              <path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-            </svg>
-            <span data-i18n="resetBtn">초기화</span>
-          </button>
           <button type="submit" class="primary-btn" data-i18n="generateBtn">Generate AI Itinerary</button>
         </div>
       </form>

@@ -28,7 +28,7 @@ test('옛 토큰을 더 이상 읽지 않는다', () => assertNoLegacyTokens(css
 test('터치 기기에서 입력과 버튼이 44px 이상이다', () => {
   // 폼은 입력이 많아 오탭 비용이 크다. 날짜·시간 입력이 특히 그렇다.
   // 클래스 이름은 travel-form.js 가 실제로 붙이는 것과 같아야 한다.
-  assertTouchTargets(css, LABEL, ['input', '.primary-btn', '.reset-btn', '.remove-btn', '.link-btn']);
+  assertTouchTargets(css, LABEL, ['input', '.primary-btn', '.remove-btn', '.link-btn']);
 });
 
 test('시간·날짜 입력의 기본 아이콘은 라이트로 고정된다', () => {

@@ -1515,6 +1515,34 @@ test('plan details groups fold behind a one-line summary that follows the draft,
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 
+test('plan primary button stays at the screen bottom on phones; reset sits in the form head, off the thumb spot',async({page},testInfo)=>{
+ const form=await openExitTestForm(page);
+ const primary=form.locator('.submit-row .primary-btn'),bar=form.locator('.submit-row');
+ const toTop=()=>page.locator('ion-content:visible').evaluate(async element=>(await element.getScrollElement()).scrollTo(0,0));
+ for (const [width,height] of [[390,844],[320,568]]) {
+  await page.setViewportSize({width,height});await toTop();
+  const box=await primary.boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(0);expect(box.y+box.height).toBeLessThanOrEqual(height);
+  // A field that is on screen but under the bar still scrolls above it when reached by keyboard.
+  await page.locator('ion-content:visible').evaluate(async(element,form)=>{const scroller=await element.getScrollElement();scroller.scrollTop+=form.shadowRoot.querySelector('#add-anchor-btn').getBoundingClientRect().bottom-innerHeight+10;},await form.elementHandle());
+  await form.locator('#add-anchor-btn').focus();
+  await expect.poll(async()=>{const add=await form.locator('#add-anchor-btn').boundingBox();return add.y+add.height-(await bar.boundingBox()).y;}).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await form.locator('#add-anchor-btn').blur();await toTop();await page.screenshot({path:testInfo.outputPath(`plan-sticky-${width}.png`)});
+ }
+ await expect(form.locator('.section-head-actions #reset-btn')).toBeVisible();
+ await expect(bar.locator('#reset-btn')).toHaveCount(0);
+ // Very short screens: a fixed bar would cover most of the form.
+ await page.setViewportSize({width:390,height:500});
+ expect(await bar.evaluate(element=>getComputedStyle(element).position)).toBe('static');
+ // The review replaces the form; its last button keeps a gap above the screen bottom.
+ await page.setViewportSize({width:390,height:844});
+ await form.evaluate(element=>element.showReview());
+ await page.locator('ion-content:visible').evaluate(async element=>(await element.getScrollElement()).scrollTo(0,1e6));
+ const last=await form.locator('#final-generate').boundingBox();
+ expect(last.y+last.height).toBeLessThanOrEqual(844-16);
+});
+
 test('the planner counts 4/7 to 7/7 with a matching bar and speaks one term for must-visit places, without developer words',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto('/destination');
