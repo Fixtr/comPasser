@@ -1004,6 +1004,8 @@ export const itineraryStyles = `
           :host([mobile-summary]) #results-content > #timeline-container { order: 4; margin-bottom: 0.75rem; }
           /* 편집 중에는 되돌리기·저장 줄(#edit-bar)이 날짜보다 위다. 카드 아래로 밀리면 시트 45% 밖이라 찾으러 내려가야 한다. */
           :host([mobile-summary][edit-mode]) #results-content > #edit-bar { order: -1; }
+          /* 읽기 모드의 #edit-bar 는 display: contents 라 > * 순서 규칙이 자식(편집 토글·수정 표시·되돌리기)에 닿지 않는다. 다른 버튼 줄처럼 카드 아래로 보낸다. */
+          :host([mobile-summary]) #edit-bar > * { order: 5; }
           /* 안내는 카드 위 한 줄로 접힌다. 모듈들이 style.display 로 켜므로 !important 로 접고, 한 줄을 누르면(notices-open) 펼친다. 목록에서는 다 보인다. */
           :host([mobile-summary]:not([sheet-list]):not([notices-open])) #results-content > :is(#shared-notice, #transit-notice, #end-time-warning, #anchor-time-warning, #boundary-route-warning, .rain-banner, .stop-notes-status) { display: none !important; }
           :host([mobile-summary]:not([sheet-list])) .notice-line:not([hidden]) {
@@ -1015,8 +1017,8 @@ export const itineraryStyles = `
           :host([mobile-summary]) .notice-line-more { flex-shrink: 0; color: var(--cp-ink-2); }
           :host([mobile-summary]) .notice-line::after { content: '▾'; flex-shrink: 0; }
           :host([mobile-summary]) .notice-line[aria-expanded="true"]::after { content: '▴'; }
-          /* 카드 한 장: 시각·이름·예약 배지·다음 구간·출발 안내·자세히. 영업시간은 문제가 있을 때만, 개인 메모는 표시만. 나머지는 상세 보기로. */
-          :host([mobile-summary]:not([sheet-list])) #timeline-container .schedule-card > :not(.schedule-title-row, .card-detail-btn, .card-next-leg, .card-departure, .visit-hours[data-status="closed"], .visit-hours[data-status="conflict"], .stop-note-label:not([hidden])) { display: none; }
+          /* 카드 한 장: 시각·이름·예약 배지·예약까지 여유/늦음·다음 구간·출발 안내·자세히. 영업시간은 문제가 있을 때만, 개인 메모는 표시만. 나머지는 상세 보기로. */
+          :host([mobile-summary]:not([sheet-list])) #timeline-container .schedule-card > :not(.schedule-title-row, .card-detail-btn, .card-next-leg, .card-departure, .visit-hours[data-status="closed"], .visit-hours[data-status="conflict"], .fixed-slack, .stop-note-label:not([hidden])) { display: none; }
           :host([mobile-summary]:not([sheet-list])) #timeline-container .item-edit-actions { display: none; }
           :host([mobile-summary]) #timeline-container .schedule-card { cursor: pointer; padding: 0.6rem 0.9rem; }
           /* 시트 45% 안에 카드가 들어오게: 시각은 한 줄, 날짜 제목·버튼 줄 여백은 작게. */

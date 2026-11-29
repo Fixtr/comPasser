@@ -88,7 +88,8 @@ async page => {
   if (await cards.nth(1).locator('.stop-note-label').textContent() !== '개인 메모') throw Error('The note marker has no words');
   await waitFor(async () => await parts(3) === 'card-detail-btn,schedule-title-row,visit-hours', 'The hours problem is not on card 4: ' + await parts(3));
   if (await cards.nth(3).locator('.visit-hours').getAttribute('data-status') !== 'closed' && await cards.nth(3).locator('.visit-hours').getAttribute('data-status') !== 'conflict') throw Error('Card 4 shows hours that are fine');
-  if (await parts(2) !== 'card-detail-btn,card-next-leg,schedule-title-row') throw Error('Card 3 shows more than its essentials: ' + await parts(2));
+  // The booking card also says how its arrival stands (spare or late minutes, from the measured leg).
+  await waitFor(async () => await parts(2) === 'card-detail-btn,card-next-leg,fixed-slack,schedule-title-row', 'Card 3 shows other than its essentials: ' + await parts(2));
   const detailButton = cards.nth(1).locator('.card-detail-btn');
   if (await detailButton.getAttribute('aria-label') !== '해변 자세히' || (await detailButton.boundingBox()).height < 44) throw Error('The details button is unnamed or small');
 
@@ -148,7 +149,12 @@ async page => {
   await navPopup.locator('.popup-close').click();
   await navPopup.waitFor({ state: 'detached' });
   // Indoor alternatives (the rain banner's action) open in the stop's details, not inside the slim card.
-  await root.evaluate(view => view.openReplacement(view.shadowRoot.querySelectorAll('#timeline-container .schedule-card')[3], 3, true));
+  // (Leaving edit mode re-renders the day; ask once the cafe's card is back.)
+  await waitFor(() => root.evaluate(view => {
+    const card = view.shadowRoot.querySelectorAll('#timeline-container .schedule-card')[3];
+    if (card) view.openReplacement(card, 3, true);
+    return Boolean(card);
+  }), 'The cafe card did not come back after the re-render');
   const cafe = page.getByRole('dialog', { name: '카페', exact: true });
   await cafe.locator('.place-replacement').waitFor();
   // A re-render while the details are open (a language switch re-renders the day and looks the hours up again):
@@ -287,14 +293,17 @@ async page => {
   await waitFor(async () => await count.textContent() === '5 / 5 · 역', 'A finished trip day did not open on the last card: ' + await count.textContent());
   await page.clock.setFixedTime(new Date('2026-09-13T03:00:00.000Z'));
 
-  // Edits from the details (last: an edit asks the map again and re-plans the day). Moving the stop keeps its details
-  // open and shows its card in the new place; removing asks first, and the question must be usable, so the modal closes.
+  // Edits from the details (last: an edit asks the map again and re-plans the day). The beach's ↓ is the 14:00 booking's
+  // place, which keeps its time, so the move is refused; the notice lives outside the modal, so the details close first
+  // and the notice can be seen and announced. Removing asks first, and that question must be usable too.
   await root.locator('#edit-mode-btn').evaluate(button => button.click());
   const details = page.getByRole('dialog', { name: '해변', exact: true });
   await cards.nth(1).locator('.card-detail-btn').evaluate(button => button.click());
   await details.locator('.item-edit-btn[data-edit="down"]').click();
-  await waitFor(async () => await count.textContent() === '3 / 5 · 해변', 'The details did not follow the moved stop: ' + await count.textContent());
-  if (!await details.isVisible()) throw Error('Moving the stop closed its details');
+  await details.waitFor({ state: 'hidden' });
+  await page.locator('#app-toast-container').getByText('예약 시간은 바꿀 수 없어서 이 자리로 옮길 수 없어요.').waitFor();
+  if (await count.textContent() !== '2 / 5 · 해변') throw Error('A refused move changed the shown card: ' + await count.textContent());
+  await cards.nth(1).locator('.card-detail-btn').evaluate(button => button.click());
   await details.locator('.item-edit-btn[data-edit="remove"]').click();
   await details.waitFor({ state: 'hidden' });
   const confirmBox = page.locator('[role="alertdialog"]');
@@ -316,6 +325,22 @@ async page => {
     window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context: view._mapRequest, routes: [0, 1, 2, 3].map(fromIndex => ({ fromIndex, toIndex: fromIndex + 1, durationMinutes: 18, displayMinutes: 18, mode: 'WALKING', steps: [] })) } }));
   });
   await waitFor(async () => await line(1).count() === 1, 'The shared copy has no next-leg lines');
+  // The booking card says how much time is left before it (from the measured leg), on the slim card and in its details.
+  const slack = cards.nth(2).locator('.fixed-slack');
+  await waitFor(async () => await slack.isVisible() && await slack.textContent() === '예약까지 162분 여유', 'The booking card hides its spare time: ' + await slack.textContent());
+  await cards.nth(2).locator('.card-detail-btn').evaluate(button => button.click());
+  await booking.waitFor();
+  const detailSlack = booking.locator('.fixed-slack');
+  if (!await detailSlack.isVisible() || await detailSlack.textContent() !== '예약까지 162분 여유') throw Error('The booking details hide its spare time');
+  // A slower leg arriving while the details are open makes it late; the details follow the card.
+  await page.evaluate(() => {
+    const view = document.querySelector('ion-modal itinerary-view');
+    window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context: view._mapRequest, routes: [0, 1, 2, 3].map(fromIndex => ({ fromIndex, toIndex: fromIndex + 1, durationMinutes: fromIndex === 1 ? 200 : 18, displayMinutes: fromIndex === 1 ? 200 : 18, mode: 'WALKING', steps: [] })) } }));
+  });
+  await waitFor(async () => await slack.textContent() === '예약에 20분 늦어요', 'The booking card did not turn late: ' + await slack.textContent());
+  await waitFor(async () => await detailSlack.isVisible() && await detailSlack.textContent() === '예약에 20분 늦어요', 'The open details did not follow the late booking: ' + await detailSlack.isVisible() + ' ' + await detailSlack.textContent());
+  await page.keyboard.press('Escape');
+  await booking.waitFor({ state: 'hidden' });
   if (await root.locator('.card-departure, .stop-note-label').count()) throw Error('A shared copy shows advice or notes');
   await cards.nth(1).locator('.card-detail-btn').evaluate(button => button.click());
   await dialog.waitFor();

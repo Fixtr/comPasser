@@ -191,6 +191,8 @@ export async function handleItemEdit(view, action, index) {
   } else {
     const { items, moved, reservation } = moveScheduleItem(dayData.scheduleItems, index, action === 'up' ? -1 : 1);
     if (!moved) {
+      // 휴대폰 상세 창(모달)이 열려 있으면 body 의 알림이 그 뒤에 깔리고 읽히지도 않는다. 닫고 알린다.
+      view.shadowRoot.getElementById('card-detail')?.close?.();
       showGlobalToast(t(reservation ? 'moveIntoReservationBlocked' : 'moveItemBlocked'), { tone: 'warning' });
       return;
     }

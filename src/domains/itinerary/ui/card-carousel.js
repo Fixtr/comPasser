@@ -194,9 +194,9 @@ function fillDetail(view, dialog, index) {
   dialog.querySelector('#card-detail-title').textContent = localizeBoundaryItem(item, getLang()).title;
   const badge = source.querySelector('.time-badge').cloneNode(true);
   dialog.querySelector('.card-detail-body').replaceChildren(badge, card);
-  // 영업시간·지도에서 찾은 곳·실측 시각은 카드에 늦게 채워진다. 열려 있는 동안 사본이 따라가게 한다.
+  // 영업시간·지도에서 찾은 곳·실측 시각·예약까지 여유는 카드에 늦게 채워진다. 열려 있는 동안 사본이 따라가게 한다.
   view._detailMirror?.disconnect();
-  const pairs = [[source.querySelector('.time-badge'), badge], ...['.visit-hours', '.resolved-place'].map(part => [source.querySelector(`.schedule-card ${part}`), card.querySelector(part)])].filter(([from, to]) => from && to);
+  const pairs = [[source.querySelector('.time-badge'), badge], ...['.visit-hours', '.resolved-place', '.fixed-slack'].map(part => [source.querySelector(`.schedule-card ${part}`), card.querySelector(part)])].filter(([from, to]) => from && to);
   view._detailMirror = new MutationObserver(() => pairs.forEach(([from, to]) => {
     if (to.innerHTML !== from.innerHTML) to.innerHTML = from.innerHTML;
     for (const name of ['hidden', 'data-status', 'class']) {

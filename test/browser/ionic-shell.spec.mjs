@@ -2637,9 +2637,12 @@ test('휴대폰 편집 모드에서는 카드 화면에서도, 목록 끝까지 
   const undo = view.locator('#undo-deletion-btn');
   const save = view.locator('#edit-bar-save-btn');
   const titles = () => view.locator('#timeline-container .schedule-title').allTextContents();
-  // 읽기 모드에서는 토글만 있고 아래 저장 줄은 그대로다.
+  // 읽기 모드에서는 토글만 있고 아래 저장 줄은 그대로다. 토글은 다른 버튼 줄처럼 카드 아래에 있다(날짜 위로 끼지 않는다).
   await expect(save).toBeHidden();
   await expect(view.locator('#actions-primary')).toBeVisible();
+  const toggleTop = (await view.locator('#edit-mode-btn').boundingBox()).y;
+  const cardsTop = (await view.locator('#timeline-container').boundingBox()).y;
+  expect(toggleTop, `edit toggle at ${toggleTop}, cards at ${cardsTop}`).toBeGreaterThan(cardsTop);
   await view.locator('#edit-mode-btn').click();
   await expect(save).toBeVisible();
   await expect(save).toHaveText('이 일정 저장하기');
@@ -2647,6 +2650,8 @@ test('휴대폰 편집 모드에서는 카드 화면에서도, 목록 끝까지 
   await expect(view.locator('#actions-primary')).toBeHidden();
   const before = await titles();
   // 카드 화면에서도 편집 줄은 카드 아래로 밀리지 않고 날짜보다 위, 시트 안에 있다.
+  // (카드 아래의 편집 토글을 누르느라 시트가 내려가 있으니 맨 위로 올려 비교한다.)
+  await page.locator('ion-modal.ionic-result-sheet ion-content').evaluate(content => content.scrollToTop(0));
   const barBox = await bar.boundingBox();
   const dayTitle = await view.locator('#day-title-header').boundingBox();
   expect(barBox.y, `bar at ${barBox.y}, day title at ${dayTitle.y}`).toBeLessThan(dayTitle.y);
@@ -2658,6 +2663,7 @@ test('휴대폰 편집 모드에서는 카드 화면에서도, 목록 끝까지 
     await view.locator('#card-detail').getByRole('button', { name: /남산 뒤로 옮기기/ }).click();
     await expect.poll(titles).not.toEqual(before);
     await expect(view.locator('#card-detail-title')).toHaveText('남산');
+    await expect(view.locator('#card-count')).toContainText('남산');
     await view.locator('#card-detail .card-detail-close').click();
     await expect(view.locator('#card-detail')).toBeHidden();
   };

@@ -34,9 +34,10 @@ export function updateAnchorWarning(view, items, routes) {
   warning.hidden = !hasFixedArrivalConflict(items, routes);
   warning.textContent = t(hasUnavoidableFixedArrivalConflict(items, routes)
     ? 'anchorFixedConflict' : 'anchorTransitConflict');
-  view.shadowRoot.querySelectorAll('.fixed-slack').forEach(node => { node.hidden = true; });
+  // 일정 카드의 줄만 고친다. 휴대폰 상세 창의 사본은 카드를 따라간다(card-carousel.js fillDetail).
+  view.shadowRoot.querySelectorAll('#timeline-container .fixed-slack').forEach(node => { node.hidden = true; });
   for (const { index, freeMinutes, lateMinutes, measured } of fixedArrivalSlack(items, routes)) {
-    const node = view.shadowRoot.querySelector(`.schedule-card[data-index="${index + 1}"] .fixed-slack`);
+    const node = view.shadowRoot.querySelector(`#timeline-container .schedule-card[data-index="${index + 1}"] .fixed-slack`);
     // Without a measured leg, free time ignores travel and is not a promise of an on-time arrival.
     if (!node || (!lateMinutes && !measured)) continue;
     node.textContent = t(lateMinutes ? 'fixedLate' : 'fixedSlack').replace('{0}', lateMinutes || freeMinutes);
