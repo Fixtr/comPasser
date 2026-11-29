@@ -297,41 +297,6 @@ export const travelFormStyles = `
           flex: 1;
         }
 
-        .reset-btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.5rem;
-          background: transparent;
-          color: var(--cp-ink-2);
-          border: var(--cp-hair) solid var(--cp-rule);
-          border-radius: var(--cp-radius);
-          padding: 0.9rem 1.4rem;
-          font-family: inherit;
-          font-size: 1rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: background 0.12s linear, color 0.12s linear, border-color 0.12s linear;
-          white-space: nowrap;
-        }
-
-        .reset-btn:hover,
-        .reset-btn:focus-visible {
-          background: var(--cp-ink);
-          color: var(--cp-surface);
-          border-color: var(--cp-ink);
-        }
-
-        .reset-btn svg {
-          width: 1.1rem;
-          height: 1.1rem;
-          stroke: currentColor;
-          fill: none;
-          stroke-width: 1.5;
-          stroke-linecap: round;
-          stroke-linejoin: round;
-        }
-
         /* 앵커 추가는 "아직 비어 있는 자리"라 점선으로 둔다.
            결과 화면에서 사이에 장소를 끼워 넣는 버튼과 같은 표기다. */
         .secondary-btn {
@@ -463,13 +428,6 @@ export const travelFormStyles = `
           }
         }
 
-        /* 좁은 화면에서는 "생성"이 위로 온다. 되돌리기 힘든 초기화 버튼이
-           엄지 기본 위치에 오지 않게 하려는 것이다. */
-        @container (max-width: 380px) {
-          .submit-row {
-            flex-direction: column-reverse;
-          }
-        }
 
         /* ====== Toggle Switch ====== */
         .toggle-container {
@@ -637,8 +595,8 @@ export const travelFormStyles = `
           }
 
           .primary-btn,
-          .reset-btn,
-          .secondary-btn {
+          .secondary-btn,
+          summary {
             min-height: 44px;
           }
 

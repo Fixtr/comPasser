@@ -34,6 +34,7 @@ async (page) => {
   await page.evaluate(()=>window.navigate('/plan'));
   const form=page.locator('travel-form');
   // The Ionic shell loads the form lazily after the reload; wait until it has rendered before calling its methods.
+  await page.openPlanGroups();
   await form.locator('#where-to-go').waitFor();
   const place=(placeId,displayName,lng)=>({placeId,displayName,formattedAddress:'서울 중구',lat:37.55,lng});
   const original={date:['2026-10-08','2026-10-09'],startTime:'09:00',endTime:'18:00',
@@ -64,6 +65,7 @@ async (page) => {
     JSON.stringify(draft.anchorSchedules[0][key])===JSON.stringify(value)),'Preserve fixed reservation');
   check(draft.startLocation.placeId==='start' && draft.overnightLocations[0].placeId==='hotel','Preserve endpoints and lodging');
   await page.reload();
+  await page.openPlanGroups();
   await form.locator('#where-to-go').waitFor();
   check((await form.evaluate(element=>element.getFormData())).anchorSchedules[1].location.placeId==='nearby','Route pick survives reload');
   await open();

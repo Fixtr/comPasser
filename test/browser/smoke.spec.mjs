@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { mkdir } from 'node:fs/promises';
 import vm from 'node:vm';
+import { openPlanGroups } from './plan-groups.mjs';
 
 // Keep the checked-in MCP callbacks usable by both the CLI and manual tools.
 // Only load the fixed, repository-owned filenames below; never external code.
@@ -19,6 +20,7 @@ async function scenario(name, page, testInfo) {
 
 test.beforeEach(async ({ page, context, baseURL }, testInfo) => {
   page.smokeOrigin = baseURL;
+  page.openPlanGroups = () => openPlanGroups(page);
   page.smokeOutputDir = testInfo.outputPath('captures');
   page.exportI18nOutputDir = page.smokeOutputDir;
   await mkdir(page.smokeOutputDir, { recursive: true });

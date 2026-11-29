@@ -30,6 +30,7 @@ async (page) => {
   // The Ionic shell mounts <itinerary-view> lazily on /view/:id.
   await page.waitForFunction(() => document.querySelector('itinerary-view')?.currentItinerary?.request?.date?.length === 2);
   await page.locator('.ionic-result-edit').click();
+  await page.openPlanGroups();
   await page.locator('travel-form #schedule-date').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('travel-form').shadowRoot.getElementById('schedule-date').readOnly);
   const read = () => page.evaluate(() => {
@@ -61,6 +62,7 @@ async (page) => {
   check(actual.request.overnightLocations.join() === '서울역', 'Overnight place must be restored');
   results.push('PASS saved-trip edit: visible/submitted dates, preferences, anchor day and daily times agree');
 
+  await page.openPlanGroups();
   await page.locator('travel-form .anchor-name').fill('수정한 공연');
   // Leaving /plan with inputs asks first (the legacy shell had no such question); staying keeps the edits.
   await page.evaluate(() => window.navigate('/profile'));
@@ -111,6 +113,7 @@ async (page) => {
   check(await preference.locator('#theme-grid [data-value="food"]').evaluate(el => el.classList.contains('selected')), 'Theme edit must restore the current selection');
   check(await preference.locator('#budget-grid [data-value="budget"]').evaluate(el => el.classList.contains('selected')), 'Budget edit must restore the current selection');
   await preference.locator('#skip-btn').click();
+  await page.openPlanGroups();
   await page.locator('travel-form #schedule-date').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('travel-form').draft.theme === null);
   actual = await read();

@@ -297,6 +297,7 @@ export function bindFlights(view) {
     const entry = view.shadowRoot.getElementById(`${kind}-flight`);
     view.shadowRoot.getElementById(`add-${kind}-flight`).onclick = () => {
       entry.hidden = false;
+      entry.closest('details.plan-group')?.setAttribute('open', ''); // the far-location warning adds a flight from the endpoints group
       view.syncFlights();
       view.saveDraft();
       entry.querySelector('.flight-airport input')?.focus();

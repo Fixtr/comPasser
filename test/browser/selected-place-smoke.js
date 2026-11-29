@@ -1,6 +1,7 @@
 // Real form, constraints, state and persistence adapters; Google/AI/DB isolated.
 async page => {
   await page.evaluate(() => window.navigate('/plan'));
+  await page.openPlanGroups();
   await page.locator('travel-form #start-time').waitFor({state:'visible'});
   await page.evaluate(async () => {
     const form=document.querySelector('travel-form');
@@ -14,6 +15,7 @@ async page => {
     }
   });
   await page.reload();
+  await page.openPlanGroups();
   await page.locator('travel-form .anchor-name').waitFor({state:'visible'});
   const read=()=>page.evaluate(()=>document.querySelector('travel-form').getFormData());
   const restored=await read();
@@ -41,6 +43,7 @@ async page => {
   });
   if(result.map(i=>i.id).join()!=='start-id,anchor-id,end-id'||result.some(i=>i.lat!==37.5)) throw Error('Saved selected places must drive map coordinates');
   await page.locator('.ionic-result-edit:visible').click();
+  await page.openPlanGroups();
   await page.locator('travel-form:visible #start-location input').fill('수동 수정');
   if(typeof (await read()).startLocation!=='string') throw Error('Typing must clear the old ID');
   return {results:['PASS selection → draft/reload → generate → save/reload → exact coordinates; manual edit clears ID'],errors:page.smokeErrors};

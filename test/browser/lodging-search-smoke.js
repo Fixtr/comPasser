@@ -33,6 +33,7 @@ async (page) => {
   check(draft.overnightLocations.length === 2 && draft.overnightLocations.every(place => place.placeId === hotel.placeId), 'Apply consecutive stays to all nights');
   check(draft.startLocation === original.startLocation && JSON.stringify(draft.anchorSchedules) === JSON.stringify(original.anchorSchedules), 'Stay edits keep the other inputs');
   await page.reload();
+  await page.openPlanGroups();
   await form.locator('.trip-stay .stay-location').waitFor();
   check((await read()).overnightLocations.every(place => place.placeId === hotel.placeId), 'Preserve hotel identity after reload');
   for (const width of [390, 1280]) {

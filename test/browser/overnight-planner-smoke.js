@@ -24,6 +24,7 @@ async (page) => {
   // <itinerary-view> mounts only once /view/:id loads its screen.
   await page.waitForFunction(() => document.querySelector('itinerary-view')?.currentItinerary?.request?.dailyData?.length === 4);
   await page.locator('.ionic-result-edit:visible').click();
+  await page.openPlanGroups();
   await page.locator('travel-form #trip-stays').waitFor({ state: 'visible' });
   const read = () => page.evaluate(() => {
     const view = document.querySelector('travel-form');

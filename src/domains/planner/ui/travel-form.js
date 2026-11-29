@@ -634,6 +634,13 @@ export default class TravelForm extends HTMLElement {
     });
   }
 
+  // Opens, never folds, each group holding a blocking issue or a visible warning, so a folded group never hides one.
+  openGroupsNeedingAttention() {
+    if (!this.hasAttribute('handoff-flow')) return;
+    const warnings = this.shadowRoot.querySelectorAll('.far-location-warning:not([hidden]), #airport-start-hint:not([hidden])');
+    for (const node of [...this._reviewIssues().map(issue => issue.control), ...warnings]) node.closest('details.plan-group')?.setAttribute('open', '');
+  }
+
   _revealInvalidField(control, message) {
     // The review lists the issue inline, so a toast there would only repeat it and outlive the fix.
     if (this.reviewing) {
