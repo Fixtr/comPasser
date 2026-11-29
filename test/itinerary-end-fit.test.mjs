@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fitMeasuredSchedule, hasFixedArrivalConflict, hasUnavoidableFixedArrivalConflict } from '../src/domains/itinerary/services/itinerary-end-fit.mjs';
+import { fitMeasuredSchedule, hasFixedArrivalConflict, hasUnavoidableFixedArrivalConflict, fixedArrivalSlack } from '../src/domains/itinerary/services/itinerary-end-fit.mjs';
 import { trimScheduleToEndTime } from '../src/domains/itinerary/services/itinerary-schedule-adjust.mjs';
 
 const items = () => [
@@ -284,4 +284,30 @@ test('compaction never pulls a meal earlier than the model planned it before 11:
   const late = mealDay(['12:00','13:30'], ['17:59','18:59']);
   assert.ok(late[4][0] >= '17:00', late[4][0]);
   assert.equal(late.at(-1)[0], '19:00');
+});
+
+test('fixedArrivalSlack reports spare or late minutes before each fixed reservation', () => {
+  const items = [
+    { type: 'departure', time: '09:00' },
+    { type: 'attraction', time: '10:00', endTime: '12:38' },
+    { type: 'AnchorSchedule', time: '14:00', endTime: '15:00' },
+    { type: 'attraction', time: '15:10', endTime: '15:50', actualDepartureTime: '15:55' },
+    { type: 'AnchorSchedule', time: '16:00', endTime: '17:00' },
+    { type: 'AnchorSchedule', time: '17:30', endTime: '18:00', flexible: true },
+    { type: 'arrival', time: '19:00' }
+  ];
+  const routes = [{ fromIndex: 1, toIndex: 2, durationMinutes: 19.2 }, { fromIndex: 3, durationMinutes: 12 }];
+  assert.deepEqual(fixedArrivalSlack(items, routes), [
+    { index: 2, freeMinutes: 62, lateMinutes: 0, measured: true },
+    { index: 4, freeMinutes: 0, lateMinutes: 7, measured: true }
+  ], 'travel rounds up, the actual departure clock wins, and a flexible visit is not a reservation');
+  assert.deepEqual(fixedArrivalSlack(items, [{ fromIndex: 1, durationMinutes: null }])[0],
+    { index: 2, freeMinutes: 82, lateMinutes: 0, measured: false }, 'an unmeasured leg is never a confirmed arrival');
+  assert.deepEqual(fixedArrivalSlack([{ type: 'AnchorSchedule', time: '10:00' }], []), []);
+  assert.deepEqual(fixedArrivalSlack(null, []), []);
+});
+
+test('fixedArrivalSlack falls back to the previous start when its end is malformed', () => {
+  assert.deepEqual(fixedArrivalSlack([{ type: 'attraction', time: '10:00', endTime: '1pm' }, { type: 'AnchorSchedule', time: '11:00' }], []),
+    [{ index: 1, freeMinutes: 60, lateMinutes: 0, measured: false }]);
 });

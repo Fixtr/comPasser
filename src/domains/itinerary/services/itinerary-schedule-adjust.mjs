@@ -20,6 +20,9 @@ export function minutesOf(time) {
   return (hours * 60) + mins;
 }
 
+// A booked time the app must never move; a must-visit the planner placed (flexible) is not one.
+export const isFixedAnchor = item => item?.type === 'AnchorSchedule' && item.flexible !== true;
+
 export const routeDepartureClock = item => minutesOf(item?.actualDepartureTime) !== null
   ? item.actualDepartureTime : item?.endTime || item?.time;
 

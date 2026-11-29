@@ -8,7 +8,7 @@
  */
 
 import { normalizeSelectedPlace } from '../../planner/services/selected-place.mjs';
-import { minutesOf } from './itinerary-schedule-adjust.mjs';
+import { isFixedAnchor, minutesOf } from './itinerary-schedule-adjust.mjs';
 
 export function editVisitTime(items, index, start, end) {
   const item=items?.[index];
@@ -58,6 +58,7 @@ export function isEditableItem(item) {
  *
  * 삭제만 하고 시각을 그대로 두면 그 자리에 빈 시간이 남는다. 뒤 항목들을
  * 앞으로 당겨 자연스럽게 이어 붙이되, 항목 사이 간격(=이동시간)은 유지한다.
+ * 고정 예약은 당기지 않는다. 그 앞에 생긴 시간은 예약 전 여유로 남는다.
  * 실제 이동시간은 지도가 다시 계산해 덮어쓰므로 여기서는 기존 간격을 쓴다.
  *
  * @param {Array} scheduleItems
@@ -90,7 +91,7 @@ export function removeScheduleItem(scheduleItems, index) {
  * @param {Array} scheduleItems
  * @param {number} index
  * @param {-1|1} direction 위(-1) 또는 아래(1)
- * @returns {{items: Array, moved: boolean}}
+ * @returns {{items: Array, moved: boolean, reservation?: true}} reservation: a fixed reservation blocked the move
  */
 export function moveScheduleItem(scheduleItems, index, direction) {
   const items = Array.isArray(scheduleItems) ? scheduleItems : [];
@@ -98,6 +99,8 @@ export function moveScheduleItem(scheduleItems, index, direction) {
 
   if (!items[index] || !items[target]) return { items, moved: false };
   if (!isEditableItem(items[index]) || !isEditableItem(items[target])) return { items, moved: false };
+  // Swapping keeps slot times, so either side being a reservation would change a booked time.
+  if (isFixedAnchor(items[index]) || isFixedAnchor(items[target])) return { items, moved: false, reservation: true };
 
   const next = items.map(item => ({ ...item }));
   const a = next[index];
@@ -132,10 +135,15 @@ function gapBetween(prev, next) {
   return Math.max(0, nextStart - prevEnd);
 }
 
-/** fromIndex 이후 항목들의 시각을 offset 분만큼 옮긴다. */
+/**
+ * fromIndex 이후 항목들의 시각을 offset 분만큼 옮긴다.
+ * 고정 예약에서 멈춘다: 예약 시각은 업체와의 약속이라 앞이 비면 빈 시간으로,
+ * 앞이 넘치면 늦음 경고(fixedArrivalSlack)로 남긴다.
+ */
 function shiftFrom(items, fromIndex, offset) {
+  const stop = items.findIndex((item, i) => i >= fromIndex && isFixedAnchor(item));
   return items.map((item, i) => {
-    if (i < fromIndex) return item;
+    if (i < fromIndex || (stop !== -1 && i >= stop)) return item;
     const start = minutesOf(item.time);
     const end = minutesOf(item.endTime);
     const next = { ...item };
@@ -158,7 +166,7 @@ export const DEFAULT_STAY_MINUTES = 60;
  *
  * 시각은 앞 항목이 끝난 뒤부터 잡는다. 실제 이동시간은 지도가 다시 계산해
  * 덮어쓰므로 여기서는 최소한의 자리만 만들어 준다. 뒤 항목들은 새 장소가
- * 차지한 만큼 뒤로 민다.
+ * 차지한 만큼 뒤로 민다. 고정 예약과 그 뒤는 그대로 둔다.
  *
  * @param {Array} scheduleItems
  * @param {number} insertAt 새 항목이 들어갈 위치(0 이면 맨 앞)
@@ -203,7 +211,7 @@ export function insertScheduleItem(scheduleItems, insertAt, place) {
 
   items.splice(index, 0, inserted);
 
-  // 새 항목이 차지한 시간만큼 뒤를 민다. 실제 이동시간은 지도가 다시 계산한다.
+  // 새 항목이 차지한 시간만큼 뒤를 민다(고정 예약 앞까지). 실제 이동시간은 지도가 다시 계산한다.
   const shifted = shiftFrom(items, index + 1, stay);
   return { items: shifted, inserted };
 }

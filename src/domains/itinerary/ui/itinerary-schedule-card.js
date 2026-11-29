@@ -4,7 +4,7 @@ import { icons } from '../../../ui/icons.js';
 import { isVisitableStop } from '../services/visited-stops.mjs';
 import { isTransportEstimatedCost } from '../services/itinerary-cost.mjs';
 import { isEditableItem } from '../services/itinerary-edit.mjs';
-import { minutesOf } from '../services/itinerary-schedule-adjust.mjs';
+import { isFixedAnchor, minutesOf } from '../services/itinerary-schedule-adjust.mjs';
 
 /**
  * 체류 시간 표시값. AI 의 duration 문구는 언어·형식이 제각각("2 hours", "01:30")이라
@@ -35,10 +35,11 @@ export function renderScheduleCard(scheduleItem, idx, editable, visited) {
   const officialUrl = safeHttpUrl(scheduleItem.officialWebsiteUrl);
 
   // 출발/도착은 사용자가 폼에서 지정한 경계라 편집 대상이 아니다.
+  // A reservation keeps its booked time, so it can be removed but not moved.
   const editHtml = editable && isEditableItem(scheduleItem) ? `
     <div class="item-edit-actions">
-      <button class="item-edit-btn" data-edit="up" data-idx="${idx}" aria-label="${escapeHtml(t('moveUpAria').replace('{0}', scheduleItem.title))}" data-i18n-title="moveUpTitle" title="${t('moveUpTitle')}">↑</button>
-      <button class="item-edit-btn" data-edit="down" data-idx="${idx}" aria-label="${escapeHtml(t('moveDownAria').replace('{0}', scheduleItem.title))}" data-i18n-title="moveDownTitle" title="${t('moveDownTitle')}">↓</button>
+      ${isFixedAnchor(scheduleItem) ? '' : `<button class="item-edit-btn" data-edit="up" data-idx="${idx}" aria-label="${escapeHtml(t('moveUpAria').replace('{0}', scheduleItem.title))}" data-i18n-title="moveUpTitle" title="${t('moveUpTitle')}">↑</button>
+      <button class="item-edit-btn" data-edit="down" data-idx="${idx}" aria-label="${escapeHtml(t('moveDownAria').replace('{0}', scheduleItem.title))}" data-i18n-title="moveDownTitle" title="${t('moveDownTitle')}">↓</button>`}
       <button class="item-edit-btn danger" data-edit="remove" data-idx="${idx}" aria-label="${escapeHtml(t('removeItemAria').replace('{0}', scheduleItem.title))}" data-i18n-title="removeItemTitle" title="${t('removeItemTitle')}">✕</button>
     </div>
   ` : '';
@@ -61,6 +62,7 @@ export function renderScheduleCard(scheduleItem, idx, editable, visited) {
         ${scheduleItem.type === 'AnchorSchedule' && scheduleItem.flexible !== true ? `<span class="anchor-badge" data-i18n="anchorBadge">${t('anchorBadge')}</span>` : ''}
         ${editHtml}
       </div>
+      ${isFixedAnchor(scheduleItem) ? '<p class="fixed-slack" role="status" hidden></p>' : ''}
       ${visited === undefined || !isVisitableStop(scheduleItem) ? '' : `<button type="button" class="visited-btn" aria-pressed="${visited}" aria-label="${escapeHtml(t('visitedAria').replace('{0}', scheduleItem.title))}"><span aria-hidden="true">✓</span> ${escapeHtml(t('visitedBtn'))}</button>`}
       ${(function() {
         const info = scheduleItem.transitInfo;

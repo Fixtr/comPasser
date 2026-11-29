@@ -1,7 +1,7 @@
 import { t, getLang } from '../../../utils/i18n.js';
 import { escapeHtml } from '../../../utils/html-safety.mjs';
 import { trackEvent } from '../../../utils/analytics.js';
-import { minutesOf as clock, routeDepartureClock } from '../services/itinerary-schedule-adjust.mjs';
+import { isFixedAnchor, minutesOf as clock, routeDepartureClock } from '../services/itinerary-schedule-adjust.mjs';
 import { formatMinutes } from '../services/boarding-pass.mjs';
 import { VEHICLE_WORDS } from '../../map/services/map-legs.mjs';
 
@@ -159,7 +159,8 @@ export function renderTransitInfo(shadowRoot, transitRoutes, items = []) {
     const toStart = clock(items[destIndex]?.time);
     const spare = fromEnd !== null && toStart !== null && Number.isFinite(detail.durationMinutes) && detail.durationMinutes >= 0
       ? toStart - fromEnd - Math.ceil(detail.durationMinutes) : 0;
-    const freeTime = spare >= 30 ? `<div class="schedule-free-time" role="note">${escapeHtml(t('scheduleFreeTime').replace('{0}', spare))}</div>` : '';
+    // The direct leg into a reservation shows its spare time on the reservation card (fixed-slack) instead.
+    const freeTime = spare >= 30 && !(isFixedAnchor(items[destIndex]) && detail.fromIndex === destIndex - 1) ? `<div class="schedule-free-time" role="note">${escapeHtml(t('scheduleFreeTime').replace('{0}', spare))}</div>` : '';
     // 같은 장소에서 이어지는 일정은 이동 자체가 없다. "도보 0분" 같은
     // 빈 카드 대신 그 사실을 그대로 알려준다.
     if (detail.samePlace) {

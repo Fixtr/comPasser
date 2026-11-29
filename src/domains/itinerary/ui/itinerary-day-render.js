@@ -241,6 +241,7 @@ export function renderActiveDay(view, safePlan) {
     // 지도 응답이 카드의 전환 애니메이션보다 빨랐어도 새 카드에 표시한다.
     view.applyResolvedPlaces(view.lastResolvedPlaces);
     view.renderTransitInfo(view.lastTransitRoutes);
+    view.refreshEndTimeWarning(); // reservation slack is written into the cards just built
     refreshHours(view);
 
     // Fade In
