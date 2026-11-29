@@ -24,6 +24,9 @@ import { ANCHOR_FIELD_SELECTOR, bindSubmit, fieldLabelOf, invalidFieldMessage } 
 import { bindStaySearch, bindDiscovery, bindVisitButtons, bindFlights, bindValidation, bindDayToggles, bindReset } from './travel-form-events.js';
 import { planGroupSummaries } from '../services/plan-group-summary.mjs';
 
+// The review section a 수정 button belongs to, and the plan group it opens.
+const REVIEW_GROUPS = { flowTravelDate: 'time', reviewEndpoints: 'endpoints', flowStays: 'stays', dailyLocationsToggle: 'stays', flowPlaces: 'places' };
+
 export default class TravelForm extends HTMLElement {
   constructor() {
     super();
@@ -384,7 +387,7 @@ export default class TravelForm extends HTMLElement {
     const line=value => escapeHtml(String(value || t('locationUnset')));
     const time=value => escapeHtml(value || t('timeUnset'));
     const tripTimes=draft.dailyTimes?.some(day=>day.isCustom) ? draft.dailyTimes.map(day=>`<p>${t('day_n').replace('{0}', day.day)} · ${time(day.startTime)} – ${time(day.endTime)}</p>`).join('') : `<p>${time(draft.startTime)} – ${time(draft.endTime)}</p>`;
-    const section=(key,content,target='details') => `<section><h3>${t(key)}</h3>${content}<button type="button" data-review-edit="${target}">${t('flowEdit')}</button></section>`;
+    const section=(key,content,target='details') => `<section><h3>${t(key)}</h3>${content}<button type="button" data-review-edit="${target}" data-review-group="${REVIEW_GROUPS[key] || ''}">${t('flowEdit')}</button></section>`;
     root.innerHTML=(this.hasAttribute('handoff-flow') ? stepProgressHtml(7) : '')+`<h1>${t('flowReviewTitle')}</h1>`
       +section('flowTravelDate',`<p>${line(this.shadowRoot.getElementById('trip-destination').value)}</p><p>${line(draft.date[0])} → ${line(draft.date.at(-1))}</p>`)
       +section('reviewEndpoints',`<p>${line(getLocationName(draft.startLocation))} → ${line(getLocationName(draft.endLocation))}</p>${tripTimes}`)
@@ -395,7 +398,7 @@ export default class TravelForm extends HTMLElement {
       +(draft.dailyLocations?.some(day=>getLocationName(day.startLocation)||getLocationName(day.endLocation)) ? section('dailyLocationsToggle',draft.dailyLocations.map(day=>`<p>${t('day_n').replace('{0}', day.day)} · ${line(getLocationName(day.startLocation))} → ${line(getLocationName(day.endLocation))}</p>`).join('')):'')
       +`<div id="review-issues" role="alert" hidden></div><p class="credit-balance" role="status">${t('generationCreditsLabel')}: <strong></strong><span class="credit-empty" id="review-credit-empty" hidden>${t('generationCreditsEmpty')}</span></p><button type="button" id="final-generate">${t('flowGenerate')}</button>`;
     this.shadowRoot.getElementById('travel-form').hidden=true;root.hidden=false;
-    root.querySelectorAll('[data-review-edit]').forEach(button=>button.onclick=()=>{ this.hideReview();if(button.dataset.reviewEdit==='style')window.navigate('/preference/2', { state: { returnTo: '/plan' } }); });
+    root.querySelectorAll('[data-review-edit]').forEach(button=>button.onclick=()=>{ this.hideReview();this._openGroup(button.dataset.reviewGroup);if(button.dataset.reviewEdit==='style')window.navigate('/preference/2', { state: { returnTo: '/plan' } }); });
     root.querySelector('#final-generate').onclick=()=> { if(this.isSubmitting)return; const form=this.shadowRoot.getElementById('travel-form'); if(!form.reportValidity())return; form.dispatchEvent(new Event('submit',{cancelable:true})); };
     const issues=this._reviewIssues();
     this.reviewBlocked=issues.length > 0;
@@ -546,6 +549,8 @@ export default class TravelForm extends HTMLElement {
       button.onclick = () => root.getElementById(`add-${flight}-flight`).click();
       warning.append(' ', button);
     }
+    // A warning shown after the form opened (a flight removed, a day override typed) must not hide in a folded group.
+    this.openGroupsNeedingAttention({ issues: false });
   }
 
   dayTimeInput(day, edge) {
@@ -634,11 +639,19 @@ export default class TravelForm extends HTMLElement {
     });
   }
 
-  // Opens, never folds, each group holding a blocking issue or a visible warning, so a folded group never hides one.
-  openGroupsNeedingAttention() {
+  // Opens, never folds, each group holding a visible warning and (unless only warnings changed) a blocking issue,
+  // so a folded group never hides one.
+  openGroupsNeedingAttention({ issues = true } = {}) {
     if (!this.hasAttribute('handoff-flow')) return;
     const warnings = this.shadowRoot.querySelectorAll('.far-location-warning:not([hidden]), #airport-start-hint:not([hidden])');
-    for (const node of [...this._reviewIssues().map(issue => issue.control), ...warnings]) node.closest('details.plan-group')?.setAttribute('open', '');
+    for (const node of [...(issues ? this._reviewIssues().map(issue => issue.control) : []), ...warnings]) node.closest('details.plan-group')?.setAttribute('open', '');
+  }
+
+  _openGroup(name) {
+    const group = name && this.shadowRoot.querySelector(`details.plan-group[data-group="${name}"]`);
+    if (!group) return;
+    group.open = true;
+    group.scrollIntoView({ block: 'start', behavior: 'auto' });
   }
 
   _revealInvalidField(control, message) {

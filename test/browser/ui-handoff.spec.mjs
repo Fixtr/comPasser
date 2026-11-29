@@ -1547,6 +1547,22 @@ test('plan groups start folded and open only where something needs attention',as
  await form.locator('details.plan-group[data-group=places] > summary').click();
  await form.evaluate(element=>element.refreshFromStorage());
  expect(await opened(form)).toEqual(['places']);
+ // A warning that appears later, while its group is folded, opens the group too: the arrival airport becomes the start,
+ // then removing the flight leaves an airport start that the hint in the folded endpoints group explains.
+ form=await openExitTestForm(page,filled,{fold:true});
+ await form.locator('details.plan-group[data-group=flights] > summary').click();
+ await form.locator('#add-arrival-flight').click();
+ // Adding a flight puts the cursor in its airport field, which sits inside a custom element.
+ expect(await form.evaluate(element=>element.shadowRoot.activeElement?.id)).toBe('arrival-flight-airport');
+ await selectPlace(form.locator('#arrival-flight-airport'),'Paris Airport');
+ await form.locator('#arrival-flight .flight-remove').click();
+ await expect(form.locator('#airport-start-hint')).toBeVisible();
+ await expect.poll(()=>opened(form)).toEqual(['endpoints','flights']);
+ // 수정 under a review section opens that section's group.
+ form=await openExitTestForm(page,filled,{fold:true});
+ await form.evaluate(element=>element.showReview());
+ await form.locator('#review-panel section').filter({has:page.locator('h3',{hasText:'숙소'})}).locator('[data-review-edit]').click();
+ await expect(form.locator('details.plan-group[data-group=stays]')).toHaveJSProperty('open',true);
  // "어디로 갈까?" sits with the must-visit buttons, not on the start label row.
  await expect(form.locator('details.plan-group[data-group=places] #where-to-go')).toHaveCount(1);
  await expect(form.locator('label[for="start-location"] ~ #where-to-go')).toHaveCount(0);

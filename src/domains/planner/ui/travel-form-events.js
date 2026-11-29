@@ -300,7 +300,10 @@ export function bindFlights(view) {
       entry.closest('details.plan-group')?.setAttribute('open', ''); // the far-location warning adds a flight from the endpoints group
       view.syncFlights();
       view.saveDraft();
-      entry.querySelector('.flight-airport input')?.focus();
+      // The airport input lives inside the place search element, and the group may sit off screen.
+      const airport = entry.querySelector('.flight-airport');
+      airport?.scrollIntoView({ block: 'center', behavior: 'auto' });
+      (airport?.shadowRoot?.querySelector('input') || airport)?.focus({ preventScroll: true });
     };
     entry.querySelector('.flight-remove').onclick = () => {
       entry.hidden = true;
