@@ -1,6 +1,6 @@
-import { visitedStops, stopKeys, pickNextStop } from '../services/visited-stops.mjs';
+import { visitedStops, stopKeys } from '../services/visited-stops.mjs';
 import { t, getLang } from '../../../utils/i18n.js';
-import { escapeHtml, safeHttpUrl } from '../../../utils/html-safety.mjs';
+import { escapeHtml } from '../../../utils/html-safety.mjs';
 import { renderScheduleCard } from './itinerary-schedule-card.js';
 import { openNavPopup } from './nav-popup.js';
 import { isEditableItem } from '../services/itinerary-edit.mjs';
@@ -8,10 +8,10 @@ import { refreshHours } from './itinerary-hours.js';
 import { refreshRainBanner } from './rain-banner.js';
 import { refreshReplanButton } from './itinerary-replan.js';
 import { refreshDepartureCard } from './departure-card.js';
+import { syncCardCarousel } from './card-carousel.js';
 import { openVisitTimeEditor } from './visit-time-editor.js';
 import { attachStopNoteControl } from './stop-note-editor.js';
 import { stopNoteKeys } from '../services/stop-notes.mjs';
-import { localTravelDate, travelRegion } from '../../../../functions/travel-region.mjs';
 import { localizeBoundaryItem } from '../../planner/services/planner-constraints.mjs';
 import { Capacitor } from '@capacitor/core';
 
@@ -112,52 +112,72 @@ function emptyDayItem() {
   return fallbackItem;
 }
 
+/** 그날 카드의 버튼을 잇는 데 필요한 값. 휴대폰 상세 보기(card-carousel.js)도 같은 값을 쓴다. */
+export function cardContext(view, dayData) {
+  const tripId = view.visitTripId;
+  const userId = view.state.userId;
+  return { dayData, tripId, userId, visited: tripId ? visitedStops.visited(tripId, userId) : null, keys: stopKeys(dayData),
+    noteKeys: view.state.current?.source.kind === 'private' && view.canEdit() ? stopNoteKeys(dayData) : [] };
+}
+
 /** 카드 하나를 만들고 그 안의 버튼을 연결한다. */
 function buildTimelineItem(view, ctx, scheduleItem, idx) {
-  const { dayData, tripId, userId, visited, keys, noteKeys } = ctx;
   const item = document.createElement('div');
   item.className = 'timeline-item';
+  item.innerHTML = renderScheduleCard(localizeBoundaryItem(scheduleItem, getLang()), idx, view.canEdit(), ctx.visited?.has(ctx.keys[idx]));
+  const card = item.querySelector('.schedule-card');
+  if (card) wireScheduleCard(view, ctx, card, scheduleItem, idx);
+  return item;
+}
 
-  item.innerHTML = renderScheduleCard(localizeBoundaryItem(scheduleItem, getLang()), idx, view.canEdit(), visited?.has(keys[idx]));
-  if (noteKeys[idx]) attachStopNoteControl(view, item.querySelector('.schedule-card'), idx, noteKeys[idx]);
-  item.querySelector('.visited-btn')?.addEventListener('click', (e) => {
+/** 카드 안의 버튼을 잇는다. 휴대폰 상세 보기는 같은 카드의 사본에 같은 연결을 한다. */
+export function wireScheduleCard(view, ctx, card, scheduleItem, idx) {
+  const { dayData, tripId, userId, noteKeys } = ctx;
+  if (noteKeys[idx]) attachStopNoteControl(view, card, idx, noteKeys[idx]);
+  card.querySelector('.visited-btn')?.addEventListener('click', () => {
     // Place lookups and measured times change the day after render without rebuilding the cards.
     const day = view.normalizeData(view.currentItinerary)?.days?.[view.activeDayIndex] || dayData;
     const on = visitedStops.toggle(tripId, stopKeys(day)[idx], userId);
-    e.currentTarget.setAttribute('aria-pressed', String(on));
-    e.currentTarget.closest('.schedule-card').toggleAttribute('data-visited', on);
-    view.updateNextStop(day);
+    // 상세 보기에서 눌러도 일정의 카드가 함께 바뀐다(같은 번호의 카드가 둘일 수 있다).
+    (view.shadowRoot.querySelectorAll?.(`.schedule-card[data-index="${idx + 1}"]`) || [card]).forEach(each => {
+      if (on) each.setAttribute('data-visited', 'true');
+      else each.removeAttribute('data-visited');
+      each.querySelector('.visited-btn')?.setAttribute('aria-pressed', String(on));
+    });
     refreshReplanButton(view);
     refreshDepartureCard(view);
     refreshRainBanner(view);
   });
 
-  // 길찾기 버튼 이벤트 바인딩 — anchorEl(버튼 자체)을 넘겨 뷰포트 좌표 계산
-  item.querySelectorAll('.item-edit-btn').forEach(btn => {
+  card.querySelectorAll('.item-edit-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      // 휴대폰 상세 보기(모달) 안에서는 body 에 붙는 확인 창이 눌리지 않는다. 빼기는 확인을 묻으니 먼저 닫는다.
+      if (btn.dataset.edit === 'remove') btn.closest('dialog')?.close();
       view.handleItemEdit(btn.dataset.edit, Number(btn.dataset.idx));
     });
   });
 
-  const navBtn = item.querySelector('.nav-btn');
-  item.querySelector('.visit-time-btn')?.addEventListener('click',()=>openVisitTimeEditor(view,item.querySelector('.schedule-card'),idx));
-  item.querySelector('.replace-place-btn')?.addEventListener('click', () =>
-    view.openReplacement(item.querySelector('.schedule-card'), idx));
-  item.querySelector('.indoor-alternatives-btn')?.addEventListener('click', () =>
-    view.openReplacement(item.querySelector('.schedule-card'), idx, true));
+  // 길찾기 버튼 — anchorEl(버튼 자체)을 넘겨 뷰포트 좌표 계산
+  const navBtn = card.querySelector('.nav-btn');
+  card.querySelector('.visit-time-btn')?.addEventListener('click', () => openVisitTimeEditor(view, card, idx));
+  card.querySelector('.replace-place-btn')?.addEventListener('click', () => view.openReplacement(card, idx));
+  card.querySelector('.indoor-alternatives-btn')?.addEventListener('click', () => view.openReplacement(card, idx, true));
   if (navBtn) {
     navBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      // Same name the next-stop button uses: a missing or coordinate-only location falls back to the title.
+      // A missing or coordinate-only location falls back to the title (the cards' next-leg line does the same).
       const loc = typeof scheduleItem.location === 'string' && scheduleItem.location ? scheduleItem.location : scheduleItem.title;
       const gmaps = navBtn.getAttribute('data-gmaps');
-      openNavPopup(loc, gmaps, navBtn, view.shadowRoot, view.currentItinerary?.request || view.currentItinerary?.metadata?.request);
+      // 상세 보기(모달)에서는 팝업이 막히므로 닫고, 보이는 카드의 '자세히'에 붙여 연다(닫으면 초점도 그리로 간다).
+      const dialog = navBtn.closest('dialog');
+      dialog?.close();
+      const anchor = dialog ? view.shadowRoot.querySelectorAll('#timeline-container > .timeline-item')[idx]?.querySelector('.card-detail-btn') : navBtn;
+      openNavPopup(loc, gmaps, anchor || null, view.shadowRoot, view.currentItinerary?.request || view.currentItinerary?.metadata?.request);
     });
   }
-  return item;
 }
 
 // 카드 사이 이동 정보 슬롯: 지도(map-view)가 계산한 실제 경로가 채워진다
@@ -212,27 +232,24 @@ export function renderActiveDay(view, safePlan) {
     
     const dayData = safePlan.days[view.activeDayIndex];
     if (!dayData) {
+      syncCardCarousel(view);
       container.style.opacity = '1';
       return;
     }
 
     const items = dayData.scheduleItems || [];
-    const tripId = view.visitTripId;
-    const userId = view.state.userId;
-    const visited = tripId ? visitedStops.visited(tripId, userId) : null;
-    const keys = stopKeys(dayData);
-    const noteKeys = view.state.current?.source.kind === 'private' && view.canEdit() ? stopNoteKeys(dayData) : [];
+    const ctx = cardContext(view, dayData);
+    const noteKeys = ctx.noteKeys;
     if (!noteKeys.some(Boolean)) view.shadowRoot.querySelector?.('.stop-notes-status')?.remove();
-    view.updateNextStop(dayData);
     refreshDepartureCard(view);
     
     if (items.length === 0) {
       container.appendChild(emptyDayItem());
+      syncCardCarousel(view);
       container.style.opacity = '1';
       return;
     }
 
-    const ctx = { dayData, tripId, userId, visited, keys, noteKeys };
     items.forEach((scheduleItem, idx) => {
       container.appendChild(buildTimelineItem(view, ctx, scheduleItem, idx));
       if (idx < items.length - 1) appendGapSlots(view, container, items, idx);
@@ -243,6 +260,9 @@ export function renderActiveDay(view, safePlan) {
     view.renderTransitInfo(view.lastTransitRoutes);
     view.refreshEndTimeWarning(); // reservation slack is written into the cards just built
     refreshHours(view);
+    // 휴대폰 카드: 보던 카드로 돌리고, 출발 안내를 그 카드 안에 넣는다(카드가 있어야 들어간다).
+    syncCardCarousel(view);
+    refreshDepartureCard(view);
 
     // Fade In
     requestAnimationFrame(() => {
@@ -250,28 +270,4 @@ export function renderActiveDay(view, safePlan) {
     });
     
   }, 150); // wait for fade out
-}
-
-export function updateNextStop(view, dayData) {
-  const panel = view.shadowRoot.getElementById('next-stop');
-  if (!panel || !view.hasAttribute?.('mobile-summary')) return;
-  const now = new Date();
-  const timeZone = travelRegion(view.currentItinerary?.request || view.currentItinerary?.metadata?.request).timeZone;
-  const today = localTravelDate(now, timeZone);
-  const isToday = String(dayData.date).slice(0, 10) === today;
-  const currentTime = new Intl.DateTimeFormat('en-GB', {timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(now);
-  const tripId = view.visitTripId;
-  const stop = pickNextStop(dayData, { visited: tripId ? visitedStops.visited(tripId, view.state.userId) : null, currentTime: isToday ? currentTime : undefined });
-  panel.hidden = !stop;
-  if (!stop) return;
-  view.shadowRoot.getElementById('next-stop-label').textContent = t(isToday ? 'nextStopToday' : 'firstStop');
-  view.shadowRoot.getElementById('next-stop-title').textContent = stop.title;
-  view.shadowRoot.getElementById('next-stop-time').textContent = stop.time || '';
-  const directions = view.shadowRoot.getElementById('next-stop-directions');
-  directions.textContent = t('directionsBtn');
-  directions.onclick = () => openNavPopup(
-    typeof stop.location === 'string' && stop.location ? stop.location : stop.title,
-    safeHttpUrl(stop.googleMapsUrl), directions, view.shadowRoot,
-    view.currentItinerary?.request || view.currentItinerary?.metadata?.request,
-  );
 }

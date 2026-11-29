@@ -130,9 +130,8 @@ export function applyTransitDelaysToActiveDay(view, transitRoutes) {
   scheduleItems.forEach((item, idx) => {
     const badge = badges[idx];
     if (!badge) return;
-    badge.innerHTML = item.endTime ? `${escapeHtml(item.time)} -<br>${escapeHtml(item.endTime)}` : escapeHtml(item.time);
+    badge.innerHTML = item.endTime ? `${escapeHtml(item.time)} - <br>${escapeHtml(item.endTime)}` : escapeHtml(item.time);
   });
-  view.updateNextStop({ ...dayData, scheduleItems });
   refreshHours(view);
   refreshRainBanner(view);
   refreshDepartureCard(view);

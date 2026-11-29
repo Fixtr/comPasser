@@ -315,7 +315,8 @@ export function PlanScreen({ user, settings }) {
   </IonContent></IonPage>;
 }
 
-const RESULT_SHEET_DEFAULT = 0.62;
+// 휴대폰 기본 시트는 카드 한 장 높이다. 지도가 화면의 약 55%를 갖는다(디자인 C).
+const RESULT_SHEET_DEFAULT = 0.45;
 
 export function ResultScreen({ path, active, user, authSettled, settings }) {
   const itinerary = useRef(null);
@@ -352,11 +353,19 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
     const view = itinerary.current;
     const onMissing = () => setMissing(true);
     const onRecovered = () => { setMissing(false); setShowEdit(view.canEdit()); void sheet.current?.setCurrentBreakpoint(RESULT_SHEET_DEFAULT); };
+    // A row picked in the full-height list goes back to its card at the card height.
+    const onCardChosen = () => {
+      void sheet.current?.setCurrentBreakpoint(RESULT_SHEET_DEFAULT);
+      // A row far down a long list leaves the sheet scrolled; the card sits at the top of the sheet.
+      void sheet.current?.querySelector('ion-content')?.scrollToTop(0);
+    };
     view?.addEventListener('itinerary-missing', onMissing);
     view?.addEventListener('itinerary-recovered', onRecovered);
+    view?.addEventListener('card-chosen', onCardChosen);
     return () => {
       view?.removeEventListener('itinerary-missing', onMissing);
       view?.removeEventListener('itinerary-recovered', onRecovered);
+      view?.removeEventListener('card-chosen', onCardChosen);
     };
   // `ready`: the sheet renders a new view each time it presents.
   }, [loaded, desktop, offlineMode, ready]);
@@ -489,9 +498,10 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
     </div> : <>
       {map}
       <IonModal ref={sheet} className="ionic-result-sheet" canDismiss={!active} isOpen={active} animated={!reducedMotion}
-      breakpoints={[0.3, RESULT_SHEET_DEFAULT, 1]} initialBreakpoint={RESULT_SHEET_DEFAULT} backdropBreakpoint={RESULT_SHEET_DEFAULT}
+      breakpoints={[0.2, RESULT_SHEET_DEFAULT, 1]} initialBreakpoint={RESULT_SHEET_DEFAULT} backdropBreakpoint={RESULT_SHEET_DEFAULT}
       handle handleBehavior="cycle" expandToScroll={false} onDidPresent={() => { nameSheet(); setReady(true); }}
-      onIonBreakpointDidChange={event => { fullSheet.current = event.detail.breakpoint > RESULT_SHEET_DEFAULT; nameSheet(); }} onDidDismiss={() => setReady(false)}>
+      onIonBreakpointDidChange={event => { fullSheet.current = event.detail.breakpoint > RESULT_SHEET_DEFAULT; nameSheet(); itinerary.current?.toggleAttribute('sheet-list', fullSheet.current); }}
+      onDidDismiss={() => { setReady(false); itinerary.current?.removeAttribute('sheet-list'); }}>
         <IonContent className="ionic-result-sheet-content">{schedule}</IonContent>
       </IonModal>
     </>}

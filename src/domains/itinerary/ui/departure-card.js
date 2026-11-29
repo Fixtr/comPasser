@@ -7,6 +7,7 @@ import { minutesOf } from '../services/itinerary-schedule-adjust.mjs';
 import { visitedStops } from '../services/visited-stops.mjs';
 import { transitDurationText, legModeText } from './itinerary-render-helpers.js';
 import { refreshReplanButton } from './itinerary-replan.js';
+import { isPhoneCards } from './card-carousel.js';
 
 // The advice follows the clock: run on each minute a card is up and when the screen comes back.
 export function tickDepartureCard(view) {
@@ -20,12 +21,10 @@ export function refreshDepartureCard(view) {
   const card = view.shadowRoot.getElementById('departure-card');
   if (!card) return;
   card.hidden = true;
-  // 휴대폰 요약에 합쳐질 때: 큰 줄(출발 시각)과 그 아래 작은 줄.
-  const nextLine = view.shadowRoot.getElementById('next-stop-departure');
-  const nextDetail = view.shadowRoot.getElementById('next-stop-departure-detail');
-  [nextLine, nextDetail].forEach(line => { if (line) line.textContent = ''; });
-  const legButtons = ['departure-leg-btn', 'next-stop-leg-btn'].map(id => view.shadowRoot.getElementById(id));
-  legButtons.forEach(button => { if (button) button.hidden = true; });
+  // 휴대폰 카드에서는 예약으로 떠나는 카드 안에 들어간다(.card-departure). 다시 그릴 때마다 지우고 새로 넣는다.
+  view.shadowRoot.querySelectorAll?.('.card-departure').forEach(advice => advice.remove());
+  const legButton = view.shadowRoot.getElementById('departure-leg-btn');
+  if (legButton) legButton.hidden = true;
   clearTimeout(view._departureTimer);
   const plan = view.currentItinerary;
   const day = view.canEdit() && view.normalizeData(plan)?.days?.[view.activeDayIndex];
@@ -58,21 +57,22 @@ export function refreshDepartureCard(view) {
   const shown = [view.visitTripId, view.activeDayIndex, advice.state].join();
   if (view._departureShown !== shown) trackEvent('departure_card_shown', { state: advice.state });
   view._departureShown = shown;
-  // 휴대폰 요약의 '다음 목적지'가 같은 예약이면 출발 안내를 그 안에 넣고 카드는 CSS로 숨긴다.
-  const next = view.shadowRoot.getElementById('next-stop');
-  const merged = Boolean(reservation && nextLine && next && !next.hidden
-    && view.shadowRoot.getElementById('next-stop-title').textContent === reservation.title
-    && view.shadowRoot.getElementById('next-stop-time').textContent === (reservation.time || ''));
-  if (merged) { nextLine.textContent = main; if (nextDetail) nextDetail.textContent = detail; }
-  card.toggleAttribute('data-merged', merged);
-  // 예약으로 가는 구간이 지도에 선으로 있을 때만 누를 수 있다(같은 장소 안 이동은 선이 없다).
   const legIndex = reservation ? day.scheduleItems.indexOf(reservation) - 1 : -1;
   view._departureLeg = legIndex;
-  if ((view.lastTransitRoutes || []).some(leg => leg?.fromIndex === legIndex && !leg.samePlace)) {
-    const button = legButtons[merged ? 1 : 0];
-    if (button) button.hidden = false;
+  view._departureTimer = setTimeout(() => tickDepartureCard(view), 60000);
+  if (isPhoneCards(view)) {
+    // 카드 N 의 한 줄이 N → 예약 구간이고, 그 카드를 보이면 지도도 그 구간이다. 다음 방문(next)은 카드 줄이 이미 보여 준다.
+    const from = view.shadowRoot.querySelectorAll('#timeline-container > .timeline-item > .schedule-card')[legIndex];
+    if (!from) return;
+    const box = document.createElement('p');
+    box.className = 'card-departure';
+    box.dataset.state = advice.state;
+    [main, detail].filter(Boolean).forEach((text, index) => box.append(Object.assign(document.createElement(index ? 'span' : 'strong'), { textContent: text })));
+    from.append(box);
+    return;
   }
+  // 예약으로 가는 구간이 지도에 선으로 있을 때만 누를 수 있다(같은 장소 안 이동은 선이 없다).
+  if (legButton && (view.lastTransitRoutes || []).some(leg => leg?.fromIndex === legIndex && !leg.samePlace)) legButton.hidden = false;
   [label, main, detail].forEach((text, index) => { card.children[index].textContent = text; });
   card.hidden = false;
-  view._departureTimer = setTimeout(() => tickDepartureCard(view), 60000);
 }

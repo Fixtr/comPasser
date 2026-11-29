@@ -36,11 +36,12 @@ test('상세 폼의 생성 복구 버튼은 테두리다(주 버튼은 폼의 �
   assert.match(read('prototype/ionic-screens.jsx'), /phase === 'form' && canRecover && <IonButton fill="outline"/);
 });
 
-test('일정 화면: 저장할 것이 있으면 다음 목적지의 길찾기는 테두리로 내려간다', () => {
-  assert.match(rule(css, '.next-stop button'), /background:\s*var\(--cp-ink\)/);
-  const outlined = rule(css, '#results:has(.save-btn:not(:disabled)) .next-stop button:not(.departure-leg-btn)');
-  assert.match(outlined, /background:\s*var\(--cp-surface\)/);
-  assert.match(outlined, /color:\s*var\(--cp-ink\)/);
+test('휴대폰 일정 카드: 넘기기 버튼과 다음 구간 줄은 채우지 않는다(채운 버튼은 저장 하나)', () => {
+  const nav = rule(css, ':host([mobile-summary]) .card-nav button');
+  assert.match(nav, /background:\s*var\(--cp-surface\)/);
+  assert.match(nav, /color:\s*var\(--cp-ink\)/);
+  assert.match(rule(css, ':host([mobile-summary]) .card-next-leg'), /background:\s*var\(--cp-sunken\)/);
+  assert.doesNotMatch(css, /\.card-(nav|next-leg)[^{}]*\{[^}]*background:\s*var\(--cp-ink\)/);
 });
 
 test("일정 카드의 '확정' 배지는 보라 글자·테두리에 글자를 함께 둔다", () => {
@@ -61,22 +62,18 @@ test("일정 카드의 '확정' 배지는 보라 글자·테두리에 글자를 
 test('출발 카드의 보라는 예약일 때만이고 배경에는 쓰지 않는다', () => {
   assert.match(rule(css, '.departure-card:not([data-state="next"])'), /border-color:\s*var\(--cp-anchor\)/);
   assert.match(rule(css, '.departure-card:not([data-state="next"]) span:first-child'), /color:\s*var\(--cp-anchor\)/);
-  assert.match(rule(css, '#next-stop-departure'), /color:\s*var\(--cp-anchor\)/);
-  assert.match(rule(css, ':host([mobile-summary]) .next-stop:has(#next-stop-departure:not(:empty))'), /border-color:\s*var\(--cp-anchor\)/);
-  // 합쳐진 패널: 출발 시각이 제목 크기의 큰 줄이고 이동·여유는 그 아래 작은 줄이다. 빈 줄은 높이를 차지하지 않는다.
-  const view = read('domains/itinerary/ui/itinerary-view.js');
-  assert.match(view, /<strong id="next-stop-departure"><\/strong>\s*<span id="next-stop-departure-detail"><\/span>/);
-  assert.match(rule(css, '.next-stop strong'), /font-size:\s*1\.25rem/);
+  // 휴대폰 카드: 예약으로 떠나는 카드 안의 출발 안내. 출발 시각이 제목 크기의 큰 줄이고 이동·여유는 그 아래 작은 줄이다.
+  assert.match(rule(css, ':host([mobile-summary]) .card-departure'), /color:\s*var\(--cp-anchor\)/);
+  assert.match(rule(css, ':host([mobile-summary]) .card-departure strong'), /font-size:\s*1\.25rem/);
   assert.match(rule(css, '.departure-card strong'), /font-size:\s*1\.25rem/);
-  assert.match(rule(css, '.next-stop span'), /font-size:\s*0\.9rem/);
-  assert.match(rule(css, '#next-stop-departure-detail'), /color:\s*var\(--cp-anchor\)/);
-  assert.match(css, /\.next-stop span:empty, \.next-stop strong:empty \{ display: none; \}/);
+  assert.match(rule(css, ':host([mobile-summary]) .card-departure span'), /font-size:\s*0\.9rem/);
   const card = read('domains/itinerary/ui/departure-card.js');
-  assert.match(card, /if \(merged\) \{ nextLine\.textContent = main; if \(nextDetail\) nextDetail\.textContent = detail; \}/);
+  assert.match(card, /querySelectorAll\('#timeline-container > \.timeline-item > \.schedule-card'\)\[legIndex\]/);
+  assert.match(card, /\[main, detail\]\.filter\(Boolean\)\.forEach\(\(text, index\) => box\.append\(Object\.assign\(document\.createElement\(index \? 'span' : 'strong'\)/);
   // 보라 배경은 번호 노드 하나뿐이고 글자는 surface 다(잉크나 고정 흰색은 대비가 모자란다).
   const backgrounds = css.match(/[^{}]*\{[^}]*background:\s*var\(--cp-anchor\)[^}]*\}/g) || [];
   assert.equal(backgrounds.length, 1);
   assert.match(backgrounds[0], /[^-]color:\s*var\(--cp-surface\)/);
   // 초록과 파랑은 버튼·배지에 쓰지 않는다.
-  assert.doesNotMatch(css, /\.(anchor-badge|departure-card|next-stop)[^{}]*\{[^}]*--cp-(start|stop)/);
+  assert.doesNotMatch(css, /\.(anchor-badge|departure-card|card-departure|card-nav|card-next-leg)[^{}]*\{[^}]*--cp-(start|stop)/);
 });

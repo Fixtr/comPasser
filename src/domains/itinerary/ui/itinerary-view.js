@@ -25,7 +25,8 @@ import {
 } from './itinerary-render-helpers.js';
 import { showToast as showGlobalToast } from '../../../utils/toast.js';
 import { verifyRouteImprovement, startRouteImprovement, applyTransitDelaysToActiveDay } from './itinerary-transit-adjust.js';
-import { renderPageHeading, renderCurrentState, renderDayTabs, renderActiveDay, updateNextStop } from './itinerary-day-render.js';
+import { renderPageHeading, renderCurrentState, renderDayTabs, renderActiveDay } from './itinerary-day-render.js';
+import { setupCardCarousel, refreshNextLegs, sheetListChanged, isPhoneCards, openCardDetail } from './card-carousel.js';
 import { setupSaveListener, saveButtons, getShareUrl, setupShareListener, setupKakaoShareListener, setupDownloadListener, downloadCalendar, downloadAsImage } from './itinerary-share-save.js';
 import { loadItineraryById, retryFailedLoad } from './itinerary-loading.js';
 import { buildInsertSlot, openReplacement, openInsertForm, insertPlaceAt, improveRouteOrder, handleItemEdit, trimActiveDayToEndTime } from './itinerary-editing.js';
@@ -85,6 +86,13 @@ export default class ItineraryView extends HTMLElement {
     this.transitUnavailable = false;
   }
 
+  // 휴대폰 시트를 끝까지 올리면 셸이 붙인다: 카드 대신 그날의 목록(card-carousel.js).
+  static get observedAttributes() { return ['sheet-list']; }
+
+  attributeChangedCallback() {
+    if (this.shadowRoot.getElementById('timeline-container')) sheetListChanged(this);
+  }
+
   connectedCallback() {
     this.render();
 
@@ -93,6 +101,7 @@ export default class ItineraryView extends HTMLElement {
     this.setupKakaoShareListener();
     this.setupDownloadListener();
     this.setupDayControls();
+    setupCardCarousel(this);
     this.updateTexts();
 
     this.listenForLanguageChange();
@@ -104,9 +113,7 @@ export default class ItineraryView extends HTMLElement {
     const replanButton = this.shadowRoot.getElementById('replan-trip-btn');
     replanButton?.addEventListener('click', () => showItineraryReplan(this, replanButton));
     this.shadowRoot.getElementById('improve-route-btn')?.addEventListener('click', () => this.improveRouteOrder());
-    for (const id of ['departure-leg-btn', 'next-stop-leg-btn']) {
-      this.shadowRoot.getElementById(id)?.addEventListener('click', () => showMapLeg(this._departureLeg, 'departure_card'));
-    }
+    this.shadowRoot.getElementById('departure-leg-btn')?.addEventListener('click', () => showMapLeg(this._departureLeg, 'departure_card'));
     // 읽기 모드가 기본이다. 편집 버튼은 그대로 그려 두고 호스트 속성으로 CSS 가 숨긴다.
     this.shadowRoot.getElementById('edit-mode-btn')?.addEventListener('click', () => {
       // 모듈 값이 아니라 이 화면의 상태를 뒤집는다. 뒤에 쌓여 있던 화면에서도 한 번에 바뀐다.
@@ -230,8 +237,6 @@ export default class ItineraryView extends HTMLElement {
   updateTexts() {
     applyTranslations(this.shadowRoot);
     this.refreshAccessControls();
-    const day = this.normalizeData(this.currentItinerary)?.days?.[this.activeDayIndex];
-    if (day) this.updateNextStop(day);
 
     // 값이 섞인 문장(종료 시각·초과 시간·비용·이동 안내)은 사전 키 하나로
     // 되돌릴 수 없다 — 상태가 그대로 있으니 그 자리에서 다시 그린다.
@@ -456,6 +461,7 @@ export default class ItineraryView extends HTMLElement {
   renderTransitInfo(transitRoutes) {
     const day = this.normalizeData(this.currentItinerary)?.days?.[this.activeDayIndex];
     renderTransitInfo(this.shadowRoot, transitRoutes, day?.scheduleItems);
+    refreshNextLegs(this);
   }
 
   refreshEndTimeWarning() { return refreshEndTimeWarning(this); }
@@ -531,7 +537,11 @@ export default class ItineraryView extends HTMLElement {
 
   buildInsertSlot(insertAt) { return buildInsertSlot(this, insertAt); }
 
-  openReplacement(card, index, indoor) { return openReplacement(this, card, index, indoor); }
+  openReplacement(card, index, indoor) {
+    // 휴대폰 카드는 꼭 필요한 줄만 보인다. 바꾸기·실내 대안 패널(비 예보 안내에서도 연다)은 그 장소의 상세 보기에서 연다.
+    const host = isPhoneCards(this) && card?.closest?.('#timeline-container') ? openCardDetail(this, index) : card;
+    return openReplacement(this, host || card, index, indoor);
+  }
 
   openInsertForm(slot, insertAt) { return openInsertForm(this, slot, insertAt); }
 
@@ -571,15 +581,6 @@ export default class ItineraryView extends HTMLElement {
           <div id="end-time-warning" class="end-time-warning" role="status" aria-live="polite" style="display: none;"></div>
           <p id="anchor-time-warning" class="shared-notice" role="alert" data-i18n="anchorTransitConflict" hidden></p>
           <p id="boundary-route-warning" class="shared-notice" role="alert" hidden></p>
-          <section id="next-stop" class="next-stop" hidden>
-            <span id="next-stop-label"></span>
-            <strong id="next-stop-title"></strong>
-            <span id="next-stop-time"></span>
-            <strong id="next-stop-departure"></strong>
-            <span id="next-stop-departure-detail"></span>
-            <button type="button" id="next-stop-directions"></button>
-            <button type="button" id="next-stop-leg-btn" class="departure-leg-btn" data-i18n-aria="mapLegShow" hidden></button>
-          </section>
           <section id="departure-card" class="departure-card" data-i18n-aria="departCardLabel" hidden><span></span><strong></strong><span></span><button type="button" id="departure-leg-btn" class="departure-leg-btn" data-i18n-aria="mapLegShow" hidden></button></section>
           <!-- 휴대폰 편집 모드에서는 이 줄이 시트 맨 위에 붙어 되돌리기와 저장을 늘 손 닿는 곳에 둔다.
                그 밖에는 display: contents 라 자식들이 상자 없이 예전처럼 흐른다.
@@ -594,6 +595,14 @@ export default class ItineraryView extends HTMLElement {
           <h1 id="day-title-header" style="padding-top: 0.5rem; margin-top: 0; display: none;"></h1>
           <div id="day-tabs-container" class="day-tabs-container" style="display: none;">
             <!-- Tabs injected dynamically -->
+          </div>
+          <!-- 휴대폰 카드 넘기기(card-carousel.js). 데스크톱에서는 숨는다. 위 안내들은 휴대폰에서 이 한 줄로 접힌다. -->
+          <button type="button" id="notice-line" class="notice-line" aria-expanded="false" hidden><span class="notice-line-text"></span><span class="notice-line-more"></span></button>
+          <span id="notice-live" class="visually-hidden" role="status" aria-live="polite"></span>
+          <div id="card-nav" class="card-nav" hidden>
+            <button type="button" id="card-prev"><span aria-hidden="true">‹</span></button>
+            <span id="card-count" aria-live="polite"></span>
+            <button type="button" id="card-next"><span aria-hidden="true">›</span></button>
           </div>
           <div class="timeline" id="timeline-container" style="transition: opacity 0.3s ease-in-out;">
             <!-- Dynamically injected -->
@@ -616,7 +625,11 @@ export default class ItineraryView extends HTMLElement {
           <button id="save-itinerary-btn" class="save-btn" data-i18n="saveItineraryBtn">이 일정 저장하기</button>
         </div>
       </div>
-
+      <!-- 휴대폰 카드의 상세 보기. 카드들 뒤에 둬야 순서로 카드를 찾는 코드(영업시간 등)가 사본을 세지 않는다. -->
+      <dialog id="card-detail" class="card-detail" aria-labelledby="card-detail-title">
+        <div class="card-detail-head"><h2 id="card-detail-title"></h2><button type="button" class="card-detail-close" data-i18n-aria="cardDetailClose" aria-label="${t('cardDetailClose')}"><span aria-hidden="true">✕</span></button></div>
+        <div class="card-detail-body"></div>
+      </dialog>
     `;
   }
 
@@ -647,8 +660,9 @@ export default class ItineraryView extends HTMLElement {
 
   setError(msg) {
     this.setLoading(false);
-    const nextStop = this.shadowRoot.getElementById('next-stop');
-    if (nextStop) nextStop.hidden = true;
+    this.shadowRoot.getElementById('card-detail')?.close?.();
+    const cardNav = this.shadowRoot.getElementById('card-nav');
+    if (cardNav) cardNav.hidden = true;
     const departureCard = this.shadowRoot.getElementById('departure-card');
     if (departureCard) departureCard.hidden = true;
     const container = this.shadowRoot.getElementById('timeline-container');
@@ -658,6 +672,7 @@ export default class ItineraryView extends HTMLElement {
 
   cancelPendingLoad() {
     this._failedLoad = null;
+    this.shadowRoot.getElementById?.('card-detail')?.close?.();
     this.shadowRoot.querySelectorAll?.('.stop-note-editor').forEach(form => { form.parentElement?.removeAttribute('data-note-open'); form.remove(); });
     this._stopSharedWatch?.();
     this._stopSharedWatch = null;
@@ -670,8 +685,8 @@ export default class ItineraryView extends HTMLElement {
     this.cancelPendingLoad();
     this.state.deactivate();
     this.refreshAccessControls();
-    const nextStop = this.shadowRoot.getElementById('next-stop');
-    if (nextStop) nextStop.hidden = true;
+    const cardNav = this.shadowRoot.getElementById('card-nav');
+    if (cardNav) cardNav.hidden = true;
     const container = this.shadowRoot.getElementById('timeline-container');
     if (container) container.innerHTML = '';
     this.shadowRoot.querySelector?.('.stop-notes-status')?.remove();
@@ -722,8 +737,6 @@ export default class ItineraryView extends HTMLElement {
   renderDayTabs(safePlan) { return renderDayTabs(this, safePlan); }
 
   renderActiveDay(safePlan) { return renderActiveDay(this, safePlan); }
-
-  updateNextStop(dayData) { return updateNextStop(this, dayData); }
 }
 
 customElements.define('itinerary-view', ItineraryView);
