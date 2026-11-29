@@ -6,6 +6,8 @@ import { searchCities } from '../domains/planner/services/city-search.mjs';
 import { t, tFor, getLang } from '../utils/i18n.js';
 
 // The world map data and d3 are about 50 KB gzip; home paints its text first and the globe follows.
+// Search shortcuts: id and name key of catalogue cities, so the catalogue itself still loads only when used.
+const CITY_CHIPS = [['tokyo', 'cityTokyo'], ['taipei', 'cityTaipei'], ['bangkok', 'cityBangkok']];
 const TravelGlobe = lazy(() => import('./travel-globe.jsx').then(module => ({ default: module.TravelGlobe })));
 
 export function HomeScreen({ pageActive, user, authSettled, settings }) {
@@ -25,6 +27,8 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
   const results = useRef(null);
   const searchInput = useRef(null);
   const switchDialog = useRef(null);
+  // Bumped by each chip tap and on leaving home, so a late catalogue never picks for a stale tap.
+  const chipTap = useRef(0);
   const tripOwner = authSettled && user?.uid;
   // Found by the city's name on screen, then its name in the other language, then its country in either language.
   const otherLang = getLang() === 'ko' ? 'en' : 'ko';
@@ -33,11 +37,20 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
   const noMatch = Boolean(catalogue && query.trim() && !matches.length);
 
   // The city catalogue stays out of the first load; it arrives when the search is first used.
+  // Resolves to the catalogue, or false when the download failed.
   const loadCatalogue = () => {
-    if (catalogue) return;
-    Promise.all([import('../domains/planner/services/travel-destinations.mjs'), import('../domains/planner/services/course-draft.mjs'), import('../utils/confirm-dialog.js')])
-      .then(([{ destinations }, { cityDestination, setDraftDestination, droppedByDestination }, { showConfirm }]) => setCatalogue({ destinations, cityDestination, setDraftDestination, droppedByDestination, showConfirm }))
-      .catch(error => { console.error('City search unavailable:', error); setCatalogue(false); });
+    if (catalogue) return Promise.resolve(catalogue);
+    return Promise.all([import('../domains/planner/services/travel-destinations.mjs'), import('../domains/planner/services/course-draft.mjs'), import('../utils/confirm-dialog.js')])
+      .then(([{ destinations }, { cityDestination, setDraftDestination, droppedByDestination }, { showConfirm }]) => {
+        const loaded = { destinations, cityDestination, setDraftDestination, droppedByDestination, showConfirm };
+        setCatalogue(loaded);
+        return loaded;
+      })
+      .catch(error => { console.error('City search unavailable:', error); setCatalogue(false); return false; });
+  };
+  const pickChip = id => {
+    const tap = ++chipTap.current;
+    void loadCatalogue().then(loaded => { if (loaded && tap === chipTap.current) setPickedCity(loaded.destinations.find(city => city.id === id)); });
   };
   const searchKey = event => {
     // Enter that only finishes a Korean syllable is not a choice (229: Safari reports it after composition ends).
@@ -88,7 +101,7 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
   }, [pickedCountry, pickedCity, catalogue, active, authSettled, navigate]);
   // Leaving home or changing account closes the question unanswered: nothing is saved later from another screen or for another draft.
   // Its own effect: the pick effect re-runs as soon as it clears the pick, which would close the dialog at once.
-  useEffect(() => () => switchDialog.current?.abort(), [active, user?.uid]);
+  useEffect(() => () => { chipTap.current += 1; switchDialog.current?.abort(); }, [active, user?.uid]);
 
   useEffect(() => {
     if (!active) return;
@@ -149,13 +162,16 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
       {/* Below the entries: results grow downwards and never push the two buttons under the tab bar. */}
       <div className="ionic-home-search">
         <label htmlFor={searchId}>{t('homeCitySearch')}</label>
-        <input id={searchId} ref={searchInput} type="search" autoComplete="off" enterKeyHint="search" value={query} onFocus={loadCatalogue} onChange={event => { loadCatalogue(); setQuery(event.target.value); }} onKeyDown={searchKey} />
+        <input id={searchId} ref={searchInput} type="search" autoComplete="off" enterKeyHint="search" value={query} onFocus={loadCatalogue} onChange={event => { void loadCatalogue(); setQuery(event.target.value); }} onKeyDown={searchKey} />
         {matches.length > 0 && <ul role="list" className="ionic-home-results" ref={results} aria-label={t('homeCitySearch')}>{matches.map(city => <li key={city.id}><button type="button" onClick={() => setPickedCity(city)}>{t(city.key)} · {t(`country${city.country}`)}</button></li>)}</ul>}
         {/* Always mounted so screen readers announce the text when it appears. */}
         <p role="status">{noMatch && t('homeCityNoMatch')}</p>
         {(noMatch || catalogue === false) && <button type="button" onClick={() => navigate('/recommend')}>{t('homeCityBrowseAll')}</button>}
       </div>
-      <button type="button" className="ionic-home-globe" aria-expanded={globeOpen} onClick={() => setGlobeOpen(open => !open)}>{t('homeGlobeToggle')}</button>
+      <div className="ionic-home-chips">
+        {CITY_CHIPS.map(([id, key]) => <button type="button" key={id} className="ionic-home-chip" onClick={() => pickChip(id)}>{t(key)}</button>)}
+        <button type="button" className="ionic-home-globe" aria-expanded={globeOpen} onClick={() => setGlobeOpen(open => !open)}>{t('homeGlobeToggle')}</button>
+      </div>
       {globeOpen && <Suspense fallback={<section className="travel-globe"><div className="globe-stage" /><h2>{t('flowDiscoverTitle')}</h2><p>{t('flowDiscoverDescription')}</p></section>}><TravelGlobe active={active} onChooseCity={setPickedCountry} /></Suspense>}
     </div>
   </IonContent></IonPage>;
