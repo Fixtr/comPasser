@@ -3,6 +3,8 @@ import { travelFormStyles } from './travel-form-style.js';
 import { stepProgressStyles, stepProgressHtml } from './step-progress.js';
 
 export function travelFormTemplate(view) {
+  // The handoff form starts folded; populateForm opens any group that needs attention.
+  const groupOpen = view.hasAttribute('handoff-flow') ? '' : ' open';
   return `
       <style>
         ${travelFormStyles}
@@ -23,7 +25,7 @@ export function travelFormTemplate(view) {
         .credit-empty[hidden] { display: none; }
         #review-issues { margin: 12px 0; border-left: 3px solid var(--cp-danger); padding: 12px; }
         :host([handoff-flow]) .link-btn { white-space: normal; min-height: 44px; }
-        /* With wider fonts the start label wrapped beside "Where should I go?" and sat higher than the end label; let the button wrap instead. */
+        /* A label beside a link (destination, stays) keeps its line; the link wraps instead. */
         :host([handoff-flow]) .location-heading label { flex-shrink: 0; }
         :host([handoff-flow]) input, :host([handoff-flow]) select { min-height: 44px; font-size: 16px; border-radius: 6px; }
         :is(button,input,select,summary):focus-visible { outline: 3px solid var(--cp-ink); outline-offset: 3px; }
@@ -125,7 +127,7 @@ export function travelFormTemplate(view) {
             </div>
             <input id="trip-destination" readonly aria-readonly="true">
           </div>
-          <details class="plan-group" data-group="time" open><summary><span class="plan-group-label" data-i18n="planGroupTime">${t('planGroupTime')}</span><span class="plan-group-value"></span></summary>
+          <details class="plan-group" data-group="time"${groupOpen}><summary><span class="plan-group-label" data-i18n="planGroupTime">${t('planGroupTime')}</span><span class="plan-group-value"></span></summary>
           <div class="time-settings">
           <div id="daily-times-wrapper" style="display: none;">
             <label class="toggle-container">
@@ -154,12 +156,11 @@ export function travelFormTemplate(view) {
           </div>
           </details>
           
-          <details class="plan-group" data-group="endpoints" open><summary><span class="plan-group-label" data-i18n="reviewEndpoints">${t('reviewEndpoints')}</span><span class="plan-group-value"></span></summary>
+          <details class="plan-group" data-group="endpoints"${groupOpen}><summary><span class="plan-group-label" data-i18n="reviewEndpoints">${t('reviewEndpoints')}</span><span class="plan-group-value"></span></summary>
           <div class="row-2">
             <div class="form-group">
               <div class="location-heading">
-              <label for="start-location" data-i18n="startLocation">Start Location (e.g., Hotel)</label>
-                <button type="button" id="where-to-go" class="link-btn" data-i18n="whereToGo">어디로 갈까?</button>
+                <label for="start-location" data-i18n="startLocation">Start Location (e.g., Hotel)</label>
               </div>
               <gmp-place-autocomplete id="start-location" data-i18n-placeholder="startLocationPlaceholder" placeholder="${t('startLocationPlaceholder')}"></gmp-place-autocomplete>
               <p id="start-location-lock" class="subtitle" data-i18n="flightLocksStart" hidden></p>
@@ -175,7 +176,7 @@ export function travelFormTemplate(view) {
           </div>
           </details>
           <div id="overnight-wrapper" hidden>
-            <details class="plan-group" data-group="stays" open><summary><span class="plan-group-label" data-i18n="flowStays">${t('flowStays')}</span><span class="plan-group-value"></span></summary>
+            <details class="plan-group" data-group="stays"${groupOpen}><summary><span class="plan-group-label" data-i18n="flowStays">${t('flowStays')}</span><span class="plan-group-value"></span></summary>
             <p class="subtitle" data-i18n="overnightLocationHelp">Choose where each night ends and the next day begins.</p>
             <label class="overnight-option">
               <input type="checkbox" id="same-overnight-toggle" aria-controls="overnight-locations">
@@ -201,7 +202,7 @@ export function travelFormTemplate(view) {
         </div>
 
         <div class="form-section" id="flights-section">
-          <details class="plan-group" data-group="flights" open><summary><h2><span data-i18n="flightsTitle">${t('flightsTitle')}</span> <span class="optional-note">(<span data-i18n="flowOptional">${t('flowOptional')}</span>)</span></h2><span class="plan-group-value"></span></summary>
+          <details class="plan-group" data-group="flights"${groupOpen}><summary><h2><span data-i18n="flightsTitle">${t('flightsTitle')}</span> <span class="optional-note">(<span data-i18n="flowOptional">${t('flowOptional')}</span>)</span></h2><span class="plan-group-value"></span></summary>
           <p class="subtitle" data-i18n="flightsSubtitle"></p>
           <div class="flight-entry" id="arrival-flight" hidden>
             <div class="location-heading">
@@ -259,13 +260,14 @@ export function travelFormTemplate(view) {
         </div>
 
         <div class="form-section">
-          <details class="plan-group" data-group="places" open><summary><h2><span data-i18n="anchorTitle">${t('anchorTitle')}</span> <span class="optional-note">(<span data-i18n="flowOptional">${t('flowOptional')}</span>)</span></h2><span class="plan-group-value"></span></summary>
+          <details class="plan-group" data-group="places"${groupOpen}><summary><h2><span data-i18n="anchorTitle">${t('anchorTitle')}</span> <span class="optional-note">(<span data-i18n="flowOptional">${t('flowOptional')}</span>)</span></h2><span class="plan-group-value"></span></summary>
           <p class="subtitle" data-i18n="anchorSubtitle">Fixed schedule items to build around (e.g., Concert at 7PM, Dinner reservation)</p>
           
           <div id="anchors-container"></div>
           
           ${view.hasAttribute('handoff-flow') ? `<button type="button" id="add-reservation-btn" class="secondary-btn" data-i18n="flowAddReservation">${t('flowAddReservation')}</button>` : ''}
           <button type="button" id="add-anchor-btn" class="secondary-btn" data-i18n="${view.hasAttribute('handoff-flow') ? 'flowAddAnchor' : 'addAnchor'}">${t(view.hasAttribute('handoff-flow') ? 'flowAddAnchor' : 'addAnchor')}</button>
+          <button type="button" id="where-to-go" class="secondary-btn" data-i18n="whereToGo">어디로 갈까?</button>
           </details>
         </div>
 

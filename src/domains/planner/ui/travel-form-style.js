@@ -595,7 +595,8 @@ export const travelFormStyles = `
           }
 
           .primary-btn,
-          .secondary-btn {
+          .secondary-btn,
+          summary {
             min-height: 44px;
           }
 

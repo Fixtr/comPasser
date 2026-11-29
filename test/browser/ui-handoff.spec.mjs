@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { openPlanGroups } from './plan-groups.mjs';
 import { destinations } from '../../src/domains/planner/services/travel-destinations.mjs';
 const destinationFixtures = JSON.parse(readFileSync(new URL('../fixtures/destination-places.json', import.meta.url)));
 
@@ -618,7 +619,7 @@ test('320px wizard restores destination, shifts stays, preserves overrides, revi
  await preference.locator('#custom-date-input').fill('2030-10-17');await preference.locator('#custom-date-input').dispatchEvent('change');await preference.locator('[data-duration="4"]').click();
  await expect(page).toHaveURL(/preference\/1$/);await preference.locator('#next-step-btn').click();
  const style=page.locator('preference-view').filter({has:page.locator('#step2-container:visible')});await style.locator('#theme-grid [data-value=food]').click();await style.locator('#budget-grid [data-value=standard]').click();await style.locator('#submit-btn').click();
- const form=page.locator('travel-form:visible');await expect(form.locator('#trip-end-date')).toHaveValue('2030-10-20');
+ const form=page.locator('travel-form:visible');await expect(form.locator('#trip-end-date')).toHaveValue('2030-10-20');await openPlanGroups(page);
  await selectPlace(form.locator('#start-location'),'Paris Airport');await selectPlace(form.locator('#end-location'),'Paris Airport');
  await form.locator('#start-time').fill('09:00');await form.locator('#end-time').fill('18:00');
  await form.locator('#add-trip-stay').click();await selectPlace(form.locator('.stay-location').first(),'Hotel A');await form.locator('#add-trip-stay').click();await selectPlace(form.locator('.stay-location').last(),'Hotel B');
@@ -877,12 +878,13 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
   await expect(page.getByRole('button',{name:'서울',exact:true})).toBeVisible();
  });
 
-async function openExitTestForm(page,extra={}) {
+async function openExitTestForm(page,extra={},{fold=false}={}) {
  await page.goto('/home');
  const draft={date:['2030-10-17','2030-10-18'],country:'FRA',destination:{id:'paris',country:'FRA',name:'Paris, France'},theme:'food',budget:'standard',startTime:'09:00',endTime:'18:00',startLocation:place,endLocation:place,anchorSchedules:[{name:'Booked visit',day:1,time:'12:00',endTime:'13:00',location:place}],stays:[],...extra};
  await page.evaluate(async draft=> (await import('/src/domains/planner/services/planner-draft.mjs')).plannerDraftStore.save(draft),draft);
  await page.evaluate(()=>window.navigate('/plan'));
  await expect(page.locator('travel-form #start-time')).toHaveValue(draft.startTime);
+ if(!fold) await openPlanGroups(page);
  return page.locator('travel-form');
 }
 async function expectEmptyPlanner(page) {
@@ -1404,7 +1406,7 @@ test('saved trip Back leaves without asking', async ({page}) => {
 
 test('flights fill and lock the first departure and last arrival; removing a flight unlocks it',async({page})=>{
  const open=async(date,extra={})=>{await page.goto('/destination');await page.evaluate(async([date,extra])=>{const {plannerDraftStore}=await import('/src/domains/planner/services/planner-draft.mjs');plannerDraftStore.save({destination:{id:'paris',country:'FRA',name:'Paris, France'},date,startLocation:'Paris Station',endLocation:'Paris Station',startTime:'09:00',endTime:'21:00',anchorSchedules:[],...extra});},[date,extra]);
-  await page.goto('/plan');return page.locator('travel-form:visible');};
+  await page.goto('/plan');await expect(page.locator('travel-form:visible')).toBeVisible();await openPlanGroups(page);return page.locator('travel-form:visible');};
  const locked=(form,id)=>form.locator(`#${id}`).evaluate(element=>element.closest('.form-group').inert);
  let form=await open(['2030-10-17']);
  await expect(form.locator('#arrival-flight')).toBeHidden();expect(await locked(form,'start-location')).toBe(false);
@@ -1515,6 +1517,41 @@ test('plan details groups fold behind a one-line summary that follows the draft,
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 
+test('plan groups start folded and open only where something needs attention',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const hotel={placeId:'paris-hotel',displayName:'Paris Hotel',formattedAddress:'Paris, France',lat:48.86,lng:2.34};
+ const filled={startLocation:hotel,endLocation:hotel,anchorSchedules:[{name:'Booked visit',day:1,time:'12:00',endTime:'13:00',location:hotel}]};
+ const opened=form=>form.locator('details.plan-group').evaluateAll(groups=>groups.filter(group=>group.open).map(group=>group.dataset.group));
+ // A filled draft shows one summary line per group.
+ let form=await openExitTestForm(page,filled,{fold:true});
+ expect(await opened(form)).toEqual([]);
+ await expect(form.locator('details.plan-group[data-group=time] .plan-group-value')).toHaveText('09:00 – 18:00');
+ // Reset empties the required time and endpoints, so their groups open; the others stay folded.
+ await form.locator('#reset-btn').click();
+ await expect.poll(()=>opened(form)).toEqual(['time','endpoints']);
+ // Empty required fields open their groups on entry.
+ form=await openExitTestForm(page,{...filled,startTime:'',endLocation:''},{fold:true});
+ expect(await opened(form)).toEqual(['time','endpoints']);
+ // An arrival flight makes its airport required instead of the start.
+ form=await openExitTestForm(page,{...filled,startLocation:'',flights:{arrival:{airport:'',time:'',kind:'international'},departure:null}},{fold:true});
+ expect(await opened(form)).toEqual(['flights']);
+ // An airport start without a flight shows a hint, which a folded group would hide.
+ form=await openExitTestForm(page,{...filled,startLocation:place},{fold:true});
+ expect(await opened(form)).toEqual(['endpoints']);
+ // So does a start or end far from the trip city.
+ form=await openExitTestForm(page,{...filled,endLocation:{placeId:'lyon',displayName:'Lyon Part-Dieu',formattedAddress:'Lyon, France',lat:45.76,lng:4.86}},{fold:true});
+ await expect(form.locator('.far-location-warning:visible')).toHaveCount(1);
+ expect(await opened(form)).toEqual(['endpoints']);
+ // The user's own opening survives a later refresh from the draft; a refresh never folds a group.
+ form=await openExitTestForm(page,filled,{fold:true});
+ await form.locator('details.plan-group[data-group=places] > summary').click();
+ await form.evaluate(element=>element.refreshFromStorage());
+ expect(await opened(form)).toEqual(['places']);
+ // "어디로 갈까?" sits with the must-visit buttons, not on the start label row.
+ await expect(form.locator('details.plan-group[data-group=places] #where-to-go')).toHaveCount(1);
+ await expect(form.locator('label[for="start-location"] ~ #where-to-go')).toHaveCount(0);
+});
+
 test('plan primary button stays at the screen bottom on phones; reset sits in the form head, off the thumb spot',async({page},testInfo)=>{
  const form=await openExitTestForm(page);
  const primary=form.locator('.submit-row .primary-btn'),bar=form.locator('.submit-row');
@@ -1563,7 +1600,7 @@ test('the planner counts 4/7 to 7/7 with a matching bar and speaks one term for 
  await expect(form.locator('#travel-form')).not.toContainText(/Anchor|Optional|\(Day\)|Day \d/);
  await expect(form.getByRole('heading',{name:/^꼭 갈 장소/})).toBeVisible();
  await expect(form.locator('#add-anchor-btn')).toHaveText('꼭 갈 장소 추가하기');
- await form.locator('#add-anchor-btn').click();
+ await openPlanGroups(page);await form.locator('#add-anchor-btn').click();
  await expect(form.locator('#add-anchor-btn')).toHaveText('꼭 갈 장소 더 추가하기');
  await expect(form.locator('.anchor-day option').first()).toHaveText('1일차');
  // Day labels built in code follow a language switch, then switch back.

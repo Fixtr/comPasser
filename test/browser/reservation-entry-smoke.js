@@ -24,6 +24,7 @@ async page => {
 
   // Nothing added: 다음 alone reaches the review.
   await populate();
+  await page.openPlanGroups();
   const section = form.locator('.form-section:has(#anchors-container)');
   check((await section.innerText()).includes('이미 시간을 정해 둔 식사나 티켓이 있나요? 없으면 그냥 넘어가세요.'), 'The section must ask the reservation question');
   const reservationBtn = form.getByRole('button', { name: '예약한 일정 추가하기', exact: true });

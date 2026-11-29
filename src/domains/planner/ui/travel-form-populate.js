@@ -329,6 +329,7 @@ export function populateForm(view, requestData, { persist = true } = {}) {
     view.updateOvernightFields();
     view.renderPreferenceBadges();
     view.updateTexts(); // 번역 텍스트 업데이트
+    view.openGroupsNeedingAttention();
   } catch (error) {
     console.error("[Auto-fill Error] Failed to populate form:", error);
   }
