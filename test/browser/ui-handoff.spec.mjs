@@ -1489,6 +1489,8 @@ test('plan details groups fold behind a one-line summary that follows the draft,
  await expect(group('time')).not.toHaveAttribute('open','');
  await expect(form.locator('#start-time')).toBeHidden();
  await expect(group('time').locator('.plan-group-value')).toHaveText('09:00 – 18:00');
+ // A closed group is only its summary: no gap left under it for the hidden fields.
+ expect(await group('time').evaluate(d=>d.getBoundingClientRect().height-d.querySelector('summary').getBoundingClientRect().height)).toBe(0);
  await group('places').locator('summary').click();
  await expect(group('places').locator('.plan-group-value')).toHaveText('1일차 · 12:00 – 13:00 · Booked visit');
  await expect(group('places').getByRole('heading',{name:/^꼭 갈 장소/})).toBeVisible();

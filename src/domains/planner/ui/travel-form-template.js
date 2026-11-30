@@ -34,6 +34,7 @@ export function travelFormTemplate(view) {
         .plan-group > summary::-webkit-details-marker { display: none; }
         .plan-group > summary::after { content: '›'; grid-column: 2; grid-row: 1; font-size: 1.25rem; color: var(--cp-muted); transform: rotate(90deg); }
         .plan-group[open] > summary::after { transform: rotate(-90deg); }
+        .plan-group:not([open]) > summary { margin-bottom: 0; }
         /* The value sits on its own line under the title, so long English or several places never squeeze beside it. */
         .plan-group-label, .plan-group > summary h2 { grid-column: 1; grid-row: 1; margin: 0; padding: 0; border: 0; font-size: 1rem; font-weight: 700; color: var(--cp-ink); }
         .plan-group-value { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; color: var(--cp-ink-2); white-space: pre-line; overflow-wrap: anywhere; }
