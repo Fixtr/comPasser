@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { readItineraryViewSource } from './helpers/itinerary-view-sources.mjs';
 
 import { itineraryStyles } from '../src/domains/itinerary/ui/itinerary-style.js';
-import { getTransitStyle } from '../src/domains/itinerary/ui/itinerary-render-helpers.js';
+import { getTransitStyle, renderTransitStep } from '../src/domains/itinerary/ui/itinerary-render-helpers.js';
 import {
   stripComments, assertNoShadows, assertNoGradients, assertNoHardcodedColors,
   assertNoModernColorFunctions, assertNoNamedColors, assertSquareRadius,
@@ -30,7 +30,7 @@ test('그라디언트를 쓰지 않는다', () => assertNoGradients(css, LABEL))
 test('색은 전부 토큰에서 온다', () => assertNoHardcodedColors(css, LABEL));
 test('이름 있는 색을 쓰지 않는다', () => assertNoNamedColors(css, LABEL));
 test('캡처가 못 읽는 색 함수를 쓰지 않는다', () => assertNoModernColorFunctions(css, LABEL));
-test('라운드는 0 이거나 알약 토큰이다', () => assertSquareRadius(css, LABEL, tokens));
+test('라운드는 값이 못박힌 토큰에서 온다', () => assertSquareRadius(css, LABEL, tokens));
 test('옛 토큰을 더 이상 읽지 않는다', () => assertNoLegacyTokens(css, LABEL));
 
 /**
@@ -43,6 +43,34 @@ test('글자에도 그림자를 쓰지 않는다', () => {
   // box-shadow 만 막으면 text-shadow 로 새어 나간다. 이 방향에 그림자는 없다.
   const hits = css.match(/text-shadow\s*:\s*(?!none)[^;]+/g) || [];
   assert.deepEqual(hits, [], `${LABEL}: 글자 그림자도 쓰지 않는다\n${hits.join('\n')}`);
+});
+
+/** 선택자가 처음 나오는 규칙의 본문. */
+const block = selector => css.slice(css.indexOf(selector)).match(/\{([^}]*)\}/)[1];
+
+test('상자 없는 이동 줄은 글자 폭만 눌리고, 링크인 줄은 밑줄로 알린다', () => {
+  // 줄 전체가 구글 지도 새 탭을 여는데 상자가 없다. 폭을 100% 로 두면 글 옆의 빈 지면까지 눌린다.
+  assert.doesNotMatch(block('.transit-seg-card {'), /width\s*:/);
+  assert.match(block('.transit-info {'), /align-items:\s*flex-start/);
+  assert.match(block('.transit-seg-card.clickable .transit-verify {'), /text-decoration:\s*underline/);
+});
+
+test('카드는 선이 아니라 지면과의 명도 차로 구분한다', () => {
+  // 흰 카드를 회색 지면 위에 둔다. 선을 다시 두르거나 지면이 흰색으로 돌아가면 이 구분이 겹치거나 사라진다.
+  const card = block('.schedule-card {');
+  assert.match(card, /background:\s*var\(--cp-surface\)/);
+  assert.match(card, /border-radius:\s*var\(--cp-radius-card\)/);
+  // 테두리 자리는 남긴다: 점선(추가한 장소)·위험색(빈 날) 카드가 글을 밀지 않는다.
+  assert.match(card, /border:\s*var\(--cp-hair\) solid transparent/);
+  assert.match(block(':host {'), /background:\s*var\(--cp-paper\)/);
+  assert.doesNotMatch(css, /\.schedule-card[^{},]*:hover/, '카드는 hover 때 선을 두르지 않는다');
+});
+
+test('결과 화면은 본문 글꼴만 쓴다', () => {
+  // 모노 글꼴은 탑승권의 것이다. 화면의 시각·날짜는 본문 글꼴에 고정폭 숫자만 쓴다.
+  const popup = stripSourceComments(readFileSync(new URL('../src/domains/itinerary/ui/nav-popup.js', import.meta.url), 'utf8'));
+  assert.doesNotMatch(css, /--cp-mono/, 'itinerary-style');
+  assert.doesNotMatch(popup, /--cp-mono/, 'nav-popup');
 });
 
 test('타임라인과 지도가 같은 색 어휘를 쓴다', () => {
@@ -62,7 +90,7 @@ test('hover 가 없는 기기에서는 숨은 버튼이 드러난다', () => {
   assert.match(noHover[0], /\.insert-slot-btn[\s\S]*opacity\s*:\s*1/, '터치에서는 완전히 보여야 한다');
 });
 
-test('이동 수단 칩은 색을 쓰지 않는다', () => {
+test('이동 구간은 상자 없이 글자와 아이콘이다', () => {
   // 색은 지도 마커 규칙(보라=고정 / 초록=첫 장소 / 파랑=나머지)에만 쓴다.
   // 수단마다 색을 주면 같은 초록이 "첫 장소"와 "버스" 두 가지를 뜻하게 된다.
   const modes = [
@@ -74,12 +102,15 @@ test('이동 수단 칩은 색을 쓰지 않는다', () => {
     getTransitStyle('TRANSIT'),
   ];
   for (const m of modes) {
-    for (const key of ['bg', 'border', 'color']) {
-      assert.match(m[key], /^var\(--cp-/, `${key} 는 토큰이어야 한다 (받은 값: ${m[key]})`);
-    }
+    assert.match(m.color, /^var\(--cp-/, `color 는 토큰이어야 한다 (받은 값: ${m.color})`);
   }
-  const palettes = new Set(modes.map(m => `${m.bg}|${m.border}|${m.color}`));
-  assert.equal(palettes.size, 1, '모든 수단이 같은 무채색 칩을 쓴다');
+  assert.equal(new Set(modes.map(m => m.color)).size, 1, '모든 수단이 같은 글자색을 쓴다');
+  // 카드 사이의 이동 줄은 조용한 글이다. 상자를 인라인으로 다시 칠하면 흰 카드와 겨룬다.
+  const step = renderTransitStep({ mode: 'TRANSIT', vehicleType: 'BUS', lineName: '142', duration: '18분' });
+  assert.doesNotMatch(step, /background|border-color/, '이동 구간을 인라인으로 칠하고 있다');
+  for (const selector of ['.transit-seg-card {', '.transit-step {']) {
+    assert.doesNotMatch(block(selector), /background|border[a-z-]*\s*:/, `${selector} 에 상자가 남아 있다`);
+  }
 });
 
 test('이동 수단 아이콘은 이모지가 아니라 인라인 SVG 다', () => {

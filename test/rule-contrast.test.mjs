@@ -32,6 +32,29 @@ test('예약 보라는 글자 4.5:1, 테두리 3:1 을 넘는다 (WCAG 1.4.3, 1.
   }
 });
 
+test('카드·지면·눌린 영역은 선 없이도 명도 차로 갈린다', () => {
+  // 카드는 테두리 대신 지면과의 명도 차로 구분한다. 두 층이 같은 값으로 돌아가면 카드가 사라진다.
+  assert.ok(contrast(token('surface'), token('paper')) >= 1.1, 'surface/paper');
+  assert.ok(contrast(token('paper'), token('sunken')) >= 1.1, 'paper/sunken');
+});
+
+test('본문과 보조 글자는 어느 지면에서도 4.5:1 을 넘는다 (WCAG 1.4.3)', () => {
+  for (const text of ['ink', 'ink-2', 'muted']) {
+    for (const background of ['paper', 'surface', 'sunken']) {
+      assert.ok(contrast(token(text), token(background)) >= 4.5, `${text} on ${background}`);
+    }
+  }
+});
+
+test('상태색 글자는 제 옅은 배경·카드·지면에서 4.5:1 을 넘는다 (WCAG 1.4.3)', () => {
+  // 눌린 영역(sunken)은 뺐다. ok·warn 은 거기서 4.08 이라 그 위에는 상태색 글자를 두지 않는다.
+  for (const status of ['ok', 'warn', 'danger']) {
+    for (const background of [`${status}-bg`, 'surface', 'paper']) {
+      assert.ok(contrast(token(status), token(background)) >= 4.5, `${status} on ${background}`);
+    }
+  }
+});
+
 // 일정 화면은 다크로만 보이다가 라이트 전용이 됐다. 그때 드러난 네 곳을 지킨다.
 const style = readFileSync(new URL('../src/domains/itinerary/ui/itinerary-style.js', import.meta.url), 'utf8');
 const block = selector => style.slice(style.indexOf(selector)).match(/\{([^}]*)\}/)[1];
@@ -50,11 +73,39 @@ test('첫 장소 번호는 초록 바탕에서도 4.5:1, 테두리는 카드 위
 test('이동 거리와 장소 추가 버튼은 글자를 흐리지 않는다', () => {
   assert.doesNotMatch(block('.transit-distance {'), /opacity/);
   assert.doesNotMatch(block('.insert-slot-btn {'), /opacity\s*:/);
+  // 날짜 탭은 눌린 회색 위에 있다. 날짜를 .75 로 흐리면 4.14:1 로 떨어진다.
+  assert.doesNotMatch(block('.day-tab-btn .tab-date {'), /opacity/);
 });
 
 test('다녀온 카드는 흐려져도 본문과 보조 글자가 4.5:1 을 넘는다', () => {
   const opacity = Number(style.match(/\.schedule-card\[data-visited\] > :not\(\.visited-btn, \.schedule-title-row\)[^{]*\{ opacity: ([\d.]+); \}/)[1]);
   for (const text of ['ink', 'ink-2', 'muted']) {
     assert.ok(contrast(faded(token(text), token('surface'), opacity), token('surface')) >= 4.5, `${text} at ${opacity}`);
+  }
+  // 카드 안의 눌린 회색 판은 글자와 함께 흐려진다. 보조 글자색으로는 4.00:1 이라 판 위 글자는 따로 올린다.
+  const selector = '.schedule-card[data-visited] :is(';
+  const onPanel = style.slice(style.indexOf(selector) + selector.length).split(')')[0].split(',').map(part => part.trim());
+  // 눌린 판 자신과, 그 안에서 제 글자색을 따로 정하는 요소들.
+  for (const name of ['.quick-info-box', '.info-value', '.info-label', '.rec-item', '.rec-btn', '.nav-btn']) {
+    assert.ok(onPanel.includes(name), `${name} 의 글자를 올리지 않았다`);
+  }
+  const text = tokenOf(block(selector), 'color');
+  assert.ok(contrast(faded(text, token('surface'), opacity), faded(token('sunken'), token('surface'), opacity)) >= 4.5, `sunken panel at ${opacity}`);
+});
+
+test('대비 때문에 둔 선은 제 채움색과 놓이는 바탕 양쪽에 3:1 을 넘는다 (WCAG 1.4.11)', () => {
+  // 채움색이 바탕과 거의 같아(1.02~1.23:1) 선이 유일한 경계인 네 곳. 선을 빼거나 옅은 토큰으로 바꾸면 경계가 사라진다.
+  const lineOf = (css, property) => token(css.match(new RegExp(`(?:^|[;\\s])${property}:[^;]*var\\(--cp-([a-z0-9-]+)\\)`))[1]);
+  const cases = [
+    ['.action-link-badge.primary {', 'border-color', 'surface'],
+    ['.notice-line:not([hidden]) {', 'border', 'paper'],
+    ['.rain-banner, .stop-notes-status {', 'border', 'paper'],
+    ['.card-row[aria-current] {', 'border-left-color', 'paper'],
+  ];
+  for (const [selector, property, ground] of cases) {
+    const css = block(selector);
+    const line = lineOf(css, property);
+    assert.ok(contrast(line, tokenOf(css, 'background')) >= 3, `${selector} 선과 채움색`);
+    assert.ok(contrast(line, token(ground)) >= 3, `${selector} 선과 ${ground}`);
   }
 });

@@ -33,7 +33,7 @@ async (page) => {
   const live = () => page.evaluate(() => window.__exportPage.snapshot());
   const clean = () => page.evaluate(() => !document.querySelector('body > div[aria-hidden="true"] .bp') && !document.querySelector('.html2canvas-container'));
   const before = await live();
-  check(before.paper === '#FFFFFF', 'The result route must be light');
+  check(before.paper === '#F2F4F6', 'The result route must be light');
   await page.locator('itinerary-view #download-image-btn').click();
   await page.waitForFunction(() => !!window.__exportPage.finish);
   check(JSON.stringify(await live()) === JSON.stringify(before), 'Real capture must not change the live page classes, paper or meta colors');

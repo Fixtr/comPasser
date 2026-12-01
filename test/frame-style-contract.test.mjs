@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { extractInlineStyles, assertNoRgbaColors } from './helpers/style-contract.mjs';
+import { extractInlineStyles, assertNoRgbaColors, assertRadiusTokenValues, isRadiusToken } from './helpers/style-contract.mjs';
 
 /**
  * 공통 프레임(헤더·랜딩·로딩·광고 배너·토스트·확인창)의 형태 규칙.
@@ -81,7 +81,7 @@ test('모든 화면에 뜨는 토스트·확인창은 프레임 규칙을 따른
     assert.deepEqual(shadows, [], `${name} 에 그림자가 남아 있다:\n${shadows.join('\n')}`);
 
     const radii = (src.match(/border-radius\s*:\s*[^;]+/g) || []).map(v => v.split(':')[1].trim());
-    const bad = radii.filter(v => !/^0(px)?$/.test(v) && !v.includes('--cp-pill') && !v.includes('--cp-radius'));
+    const bad = radii.filter(v => !/^0(px)?$/.test(v) && !isRadiusToken(v));
     assert.deepEqual(bad, [], `${name} 의 라운드: ${[...new Set(bad)].join(', ')}`);
 
     // 확인창의 가림막이 rgba(15,23,42,.55) 로 박혀 있었다. --cp-scrim 토큰을 쓴다.
@@ -90,20 +90,26 @@ test('모든 화면에 뜨는 토스트·확인창은 프레임 규칙을 따른
 });
 
 test('라운드 토큰 값이 정해져 있다', () => {
-  // --cp-radius 를 허용하되, 그 값이 실제로 무엇인지 먼저 확인한다.
+  // 라운드 토큰(카드 / 버튼·입력칸 / 탑승권과 옮기지 않은 화면 / 칩)을 허용하되, 값이 실제로 무엇인지 먼저 확인한다.
   // 토큰만 보고 통과시키면 나중에 값이 바뀌어도 이 테스트가 눈치채지 못한다.
-  const tokens = read('../src/styles/tokens.css');
-  const radius = /--cp-radius\s*:\s*([^;]+);/.exec(tokens);
-  assert.ok(radius, '--cp-radius 토큰이 없다');
-  assert.equal(radius[1].trim(), '8px', `--cp-radius 가 바뀌었다: ${radius[1].trim()}`);
+  assertRadiusTokenValues(read('../src/styles/tokens.css'));
 });
 
-test('프레임의 라운드는 0 이거나 알약 토큰이다', () => {
+test('프레임의 라운드는 0 이거나 라운드 토큰이다', () => {
   // 유일한 예외: 아래에서 올라오는 결과 시트의 위 모서리. 화면 가장자리에서 떠오른
   // 판이라는 것을 모양으로 알린다. 선택자와 값까지 정확히 맞아야 빠진다.
   const sheet = /\.ionic-result-sheet\s*\{(?:(?!border-radius)[^}])*--border-radius:\s*(?:22px 22px|18px 18px) 0 0;/g;
   assert.equal((css.match(sheet) || []).length, 2, '결과 시트의 위 모서리 규칙이 넓은 화면·좁은 화면 두 곳에 있어야 한다');
   const values = (css.replace(sheet, '').match(/border-radius\s*:\s*[^;]+/g) || []).map(v => v.split(':')[1].trim());
-  const bad = values.filter(v => !/^0(px)?$/.test(v) && !v.includes('--cp-pill') && !v.includes('--cp-radius'));
-  assert.deepEqual(bad, [], `각진 형태가 이 방향의 핵심이다:\n${[...new Set(bad)].join('\n')}`);
+  const bad = values.filter(v => !/^0(px)?$/.test(v) && !isRadiusToken(v));
+  assert.deepEqual(bad, [], `프레임의 라운드는 0 이거나 값이 못박힌 라운드 토큰이다:\n${[...new Set(bad)].join('\n')}`);
+});
+
+test('일정 화면을 감싸는 시트와 열도 지면색이다', () => {
+  // 일정표의 흰 카드는 회색 지면 위에서만 구분된다. 시트나 열이 흰색이면 카드가 묻히고 흰 띠가 남는다.
+  // 시트 선택자는 두 번 나온다. 색은 첫 규칙에 있다.
+  for (const selector of ['.ionic-desktop-schedule {', '.ionic-result-sheet {', '.ionic-result-sheet ion-content {', '.ionic-sheet-settings {']) {
+    const body = css.slice(css.indexOf(selector)).match(/\{([^}]*)\}/)[1];
+    assert.match(body, /background:\s*var\(--cp-paper\)/, selector);
+  }
 });

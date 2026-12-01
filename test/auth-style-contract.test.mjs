@@ -29,7 +29,7 @@ const viewSources = Object.fromEntries(VIEWS.map(name => [
 test('그림자를 쓰지 않는다', () => assertNoShadows(css, LABEL));
 test('그라디언트를 쓰지 않는다', () => assertNoGradients(css, LABEL));
 test('캡처가 못 읽는 색 함수를 쓰지 않는다', () => assertNoModernColorFunctions(css, LABEL));
-test('라운드는 0 이거나 알약 토큰이다', () => assertSquareRadius(css, LABEL, tokens));
+test('라운드는 값이 못박힌 토큰에서 온다', () => assertSquareRadius(css, LABEL, tokens));
 test('옛 토큰을 더 이상 읽지 않는다', () => assertNoLegacyTokens(css, LABEL));
 test('이름 있는 색을 쓰지 않는다', () => assertNoNamedColors(css, LABEL));
 

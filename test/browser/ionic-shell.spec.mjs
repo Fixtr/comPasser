@@ -2769,7 +2769,7 @@ test('OS 다크와 저장된 옛 테마 값에도 홈·결과·공유 화면이 
     await expect(page.locator('.ionic-settings:visible button[lang]').first()).toBeVisible();
     await expect(page.locator('.ionic-settings button:not([lang])')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /다크 모드|라이트 모드|Dark mode|Light mode/ })).toHaveCount(0);
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#FFFFFF');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F2F4F6');
     expect(await page.evaluate(() => ({
       theme: document.documentElement.getAttribute('data-theme'),
       routeTheme: document.documentElement.getAttribute('data-route-theme'),
@@ -2781,7 +2781,7 @@ test('OS 다크와 저장된 옛 테마 값에도 홈·결과·공유 화면이 
       paper: getComputedStyle(document.documentElement).getPropertyValue('--cp-paper').trim(),
       stored: localStorage.getItem('theme'),
     }))).toEqual({ theme: null, routeTheme: null, palette: false, dark: false, scheme: 'light only',
-      body: 'rgb(255, 255, 255)', surface: '#FFFFFF', paper: '#FFFFFF', stored: null });
+      body: 'rgb(242, 244, 246)', surface: '#FFFFFF', paper: '#F2F4F6', stored: null });
   };
   await page.goto('/');
   await page.locator('.ionic-home h1:visible').waitFor();

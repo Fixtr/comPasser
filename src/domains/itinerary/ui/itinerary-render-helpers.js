@@ -25,7 +25,7 @@ export const showMapLeg = (fromIndex, openedFrom) => {
  */
 
 /**
- * 이동 수단 칩의 표기.
+ * 이동 수단 줄의 표기.
  *
  * 예전에는 수단마다 다른 색을 썼다(버스=초록, 지하철=파랑, 기차=보라,
  * 택시=노랑). 그런데 이 화면에서 색은 이미 다른 뜻을 갖는다 —
@@ -47,12 +47,10 @@ const ICON = {
   taxi: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10.4h12M3.4 10.4 4.6 6.6h6.8l1.2 3.8M6 6.6V4.4h4v2.2"/><rect x="2" y="10.4" width="12" height="2.6" rx=".8"/><circle cx="5" cy="13" r=".6" fill="currentColor" stroke="none"/><circle cx="11" cy="13" r=".6" fill="currentColor" stroke="none"/></svg>',
 };
 
-/** 수단과 무관하게 같은 무채색 칩. 색은 지도 마커 규칙에만 쓴다. */
+/** 수단과 무관하게 같은 글자색 하나. 칩(상자)이 아니다: 이동 줄은 아이콘과 글자만 둔다. 색은 지도 마커 규칙에만 쓴다. */
 function chip(icon, label) {
   return {
     icon,
-    bg: 'var(--cp-sunken)',
-    border: 'var(--cp-rule)',
     color: 'var(--cp-ink-2)',
     label,
   };
@@ -111,7 +109,7 @@ export function renderTransitStep(step) {
       : '';
 
     return `
-      <div class="transit-step" style="background:${style.bg}; border-color:${style.border};">
+      <div class="transit-step">
         <span class="step-icon">${style.icon}</span>
         <span class="step-main" style="color:${style.color};">${escapeHtml(modeText)}</span>
         <span class="step-time">${escapeHtml(transitDurationText(step))}${escapeHtml(stopsCount)}</span>

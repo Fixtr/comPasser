@@ -34,6 +34,13 @@ test('스플래시 배경이 앱 지면색과 같다', () => {
   assert.equal(manifest.background_color.toLowerCase(), token('paper'));
 });
 
+test('첫 화면(.boot) 배경이 앱 지면색과 같다', () => {
+  // 토큰 CSS 가 오기 전에 그려져 색을 직접 적는다. 다르면 앱이 뜰 때 바탕이 번쩍인다.
+  const boot = /\.boot\s*\{[^}]*background:\s*(#[0-9a-fA-F]{6})/.exec(html);
+  assert.ok(boot, '.boot 의 배경색을 찾지 못했다');
+  assert.equal(boot[1].toLowerCase(), token('paper'));
+});
+
 test('meta theme-color 는 지면색 하나로 고정이다', () => {
   const metas = [...html.matchAll(/<meta\s+name="theme-color"[^>]*>/g)].map(m => m[0]);
   assert.equal(metas.length, 1);

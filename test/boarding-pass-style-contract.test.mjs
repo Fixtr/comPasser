@@ -62,6 +62,23 @@ test('각진 형태를 지킨다', () => {
   assertSquareRadius(css, '탑승권', tokens);
 });
 
+test('탑승권이 읽는 토큰과 그 값이 그대로다', () => {
+  // 탑승권은 :root 토큰을 그대로 읽는다. 화면에 다른 값이 필요하면 새 토큰을 만든다.
+  // 여기 값을 바꾸면 공유 이미지가 함께 바뀐다.
+  const used = [...new Set([...source.matchAll(/var\(--cp-([a-z0-9-]+)\)/g)].map(m => m[1]))].sort();
+  assert.deepEqual(used, ['anchor', 'font', 'ink', 'mono', 'muted', 'radius', 'rule', 'rule-hard', 'surface']);
+  const pinned = {
+    surface: '#FFFFFF', ink: '#101010', muted: '#45454b', rule: '#808087', 'rule-hard': '#101010', anchor: '#5820b0', radius: '8px',
+    // 글꼴이 바뀌어도 공유 이미지가 바뀐다. 여러 줄로 적힌 값이라 공백을 한 칸으로 줄여 비교한다.
+    font: "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Segoe UI', 'Malgun Gothic', Roboto, 'Noto Sans KR', system-ui, sans-serif",
+    mono: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
+  };
+  assert.deepEqual(Object.keys(pinned).sort(), used, '읽는 토큰마다 값을 못박는다');
+  for (const [name, value] of Object.entries(pinned)) {
+    assert.equal(new RegExp(`--cp-${name}\\s*:\\s*([^;]+);`).exec(tokens)?.[1].trim().replace(/\s+/g, ' '), value, `--cp-${name}`);
+  }
+});
+
 test('색이 쓰이는 곳은 고정 일정 하나뿐이다', () => {
   const used = [...new Set((css.match(/var\(--cp-(anchor|start|stop)\)/g) || []))];
   assert.deepEqual(used, ['var(--cp-anchor)'],

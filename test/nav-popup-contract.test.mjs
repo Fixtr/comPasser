@@ -35,7 +35,7 @@ test('반투명 색도 토큰에서 온다', () => assertNoRgbaColors(src, LABEL
 test('캡처가 못 읽는 색 함수를 쓰지 않는다', () => assertNoModernColorFunctions(src, LABEL));
 test('옛 토큰을 읽지 않는다', () => assertNoLegacyTokens(src, LABEL));
 
-test('라운드는 0 이거나 알약 토큰이다', () => {
+test('라운드는 값이 못박힌 토큰에서 온다', () => {
   assertSquareRadius(src, LABEL, tokens);
   // JS 쪽 borderRadius 도 함께 본다.
   const inline = extractInlineStyles(src);

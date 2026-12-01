@@ -63,7 +63,7 @@ export function extractInlineStyles(source) {
 
 export function assertNoShadows(css, label) {
   const hits = css.match(/box-shadow\s*:\s*(?!none)[^;]+/g) || [];
-  assert.deepEqual(hits, [], `${label}: 그림자 대신 1px 실선으로 경계를 만든다\n${hits.join('\n')}`);
+  assert.deepEqual(hits, [], `${label}: 그림자 대신 지면과의 명도 차(카드)와 테두리(조작 요소)로 경계를 만든다\n${hits.join('\n')}`);
 }
 
 export function assertNoGradients(css, label) {
@@ -111,19 +111,42 @@ export function assertNoModernColorFunctions(css, label) {
 }
 
 /**
- * 라운드는 0, --cp-radius(값이 0), --cp-pill 만 허용한다.
- * 토큰을 허용하되 그 값이 실제로 0 인지 함께 확인한다 — 값만 바뀌고
- * 테스트가 눈치채지 못하는 상황을 막는다.
+ * 모서리 크기는 값이 못박힌 라운드 토큰에서 온다. 역할마다 하나다 —
+ * 카드 / 버튼·입력칸 / 작은 모서리(탑승권, 아직 옮기지 않은 화면, 카드 안의 작은 판) / 칩.
+ * 이름만 보고 통과시키면 값이 바뀌어도 테스트가 눈치채지 못하므로 값까지 묶는다.
  */
-export function assertSquareRadius(css, label, tokensCss) {
-  if (tokensCss) {
-    const m = /--cp-radius\s*:\s*([^;]+);/.exec(tokensCss);
-    assert.ok(m, '--cp-radius 토큰이 없다');
-    assert.equal(m[1].trim(), '8px', `--cp-radius 가 0 이 아니다: ${m[1].trim()}`);
+export const RADIUS_TOKENS = {
+  '--cp-radius': '8px',
+  '--cp-radius-control': '14px',
+  '--cp-radius-card': '18px',
+  '--cp-pill': '999px',
+};
+
+/** `var(--cp-pill)` 처럼 라운드 토큰 하나를 그대로 읽는 값인지. 이름 일부만 겹치는 새 토큰은 통과하지 못한다. */
+export function isRadiusToken(value) {
+  const name = /^var\((--[a-z-]+)\)$/.exec(value)?.[1];
+  return name !== undefined && Object.hasOwn(RADIUS_TOKENS, name);
+}
+
+export function assertRadiusTokenValues(tokensCss) {
+  for (const [name, value] of Object.entries(RADIUS_TOKENS)) {
+    const m = new RegExp(`${name}\\s*:\\s*([^;]+);`).exec(tokensCss);
+    assert.ok(m, `${name} 토큰이 없다`);
+    assert.equal(m[1].trim(), value, `${name} 값이 바뀌었다: ${m[1].trim()}`);
   }
+}
+
+/**
+ * 기본은 라운드 토큰만 통과시킨다. 리터럴 0·6px·8px·10px 는 아직 옮기지 않은 화면
+ * (여행 폼, 프로필)에만 `legacyLiterals` 로 남긴 허용이다. 모든 화면에 허용하던 동안에는
+ * 옮긴 화면의 알약 탭이나 14px 버튼이 `0` 으로 돌아가도 통과했다.
+ */
+export function assertSquareRadius(css, label, tokensCss, { legacyLiterals = false } = {}) {
+  if (tokensCss) assertRadiusTokenValues(tokensCss);
   const values = (css.match(/border-radius\s*:\s*[^;]+/g) || []).map(v => v.split(':')[1].trim());
-  const bad = values.filter(v => ! /^(?:0(?:px)?|6px|8px|10px)$/.test(v) && !v.includes('--cp-pill') && !v.includes('--cp-radius'));
-  assert.deepEqual(bad, [], `${label}: 각진 형태가 이 방향의 핵심이다\n${[...new Set(bad)].join('\n')}`);
+  const bad = values.filter(v => !isRadiusToken(v) && !(legacyLiterals && /^(?:0(?:px)?|6px|8px|10px)$/.test(v)));
+  const rule = legacyLiterals ? '모서리 크기는 라운드 토큰이거나 옮기기 전의 리터럴(0·6px·8px·10px)이다' : '모서리 크기는 값이 못박힌 라운드 토큰에서만 온다';
+  assert.deepEqual(bad, [], `${label}: ${rule}\n${[...new Set(bad)].join('\n')}`);
 }
 
 /**
