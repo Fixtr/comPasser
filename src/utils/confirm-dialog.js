@@ -48,6 +48,9 @@ function ensureStyle() {
   document.head.appendChild(style);
 }
 
+// The open dialog's close, so a newer dialog settles it as cancelled instead of leaving its caller waiting.
+let closeOpen = null;
+
 /**
  * @param {object} options
  * @param {string} options.message 본문
@@ -69,8 +72,8 @@ export function showConfirm({
   ensureStyle();
 
   // 이미 열려 있으면 중복으로 띄우지 않는다.
-  const existing = document.getElementById(HOST_ID);
-  if (existing) existing.remove();
+  if (closeOpen) closeOpen(false);
+  document.getElementById(HOST_ID)?.remove();
 
   return new Promise(resolve => {
     const previouslyFocused = document.activeElement;
@@ -111,6 +114,8 @@ export function showConfirm({
     document.body.appendChild(host);
 
     const close = (result) => {
+      if (closeOpen !== close) return;
+      closeOpen = null;
       signal?.removeEventListener('abort', abortHandler);
       document.removeEventListener('keydown', keyHandler, true);
       host.remove();
@@ -119,6 +124,7 @@ export function showConfirm({
       }
       resolve(result);
     };
+    closeOpen = close;
     const abortHandler = () => close(false);
     signal?.addEventListener('abort', abortHandler, { once: true });
 

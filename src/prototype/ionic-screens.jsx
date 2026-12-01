@@ -15,6 +15,7 @@ import { courseCity, filterCourses } from '../domains/itinerary/services/course-
 import { CountryPicker } from './country-picker.jsx';
 import { DestinationScreen } from './destination-screen.jsx';
 import { useStageTransition } from './screen-transition.js';
+import { registerLeaveBlocker } from './plan-exit-guard.js';
 
 let generatedPlan = null;
 
@@ -457,8 +458,30 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
     const view = itinerary.current;
     if (!view?.canEdit()) return;
     keepInputs(view);
-    navigate('/plan');
+    // Editing the inputs keeps the trip's own edits on this page behind the planner.
+    navigate('/plan', { state: { keepTrip: true } });
   };
+  // Leaving a saved trip with unsaved edits asks first; leaving drops those edits so it reopens as saved.
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  useEffect(() => registerLeaveBlocker({
+    title: 'resultEditsLeaveTitle',
+    message: 'resultEditsLeaveMessage',
+    active: ({ from, to, state }) => {
+      if (!activeRef.current || from !== path || state?.keepTrip) return false;
+      // Before the element upgrades it has no state yet.
+      const view = itinerary.current;
+      const entry = view?.state?.current;
+      // A save in progress writes the edits; one that turned the trip into a new one moves to that trip's own address.
+      return Boolean(entry?.source.kind === 'private' && entry.unsaved && !view._saving && view.canEdit() && to !== `/view/${entry.source.id}`);
+    },
+    discard: () => {
+      const view = itinerary.current;
+      const id = view?.state?.current?.source.id;
+      // Every mounted trip view drops its copy, or another one could write it back to the session.
+      if (id) window.dispatchEvent(new CustomEvent('itinerary-edits-discarded', { detail: { id, userId: view.state.userId } }));
+    },
+  }), [path]);
   const leaveDialog = useRef(null);
   // A route change closes the leave question instead of leaving it over the next page.
   useEffect(() => () => leaveDialog.current?.abort(), [active, path]);

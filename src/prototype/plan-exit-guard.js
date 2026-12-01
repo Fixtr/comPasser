@@ -4,6 +4,17 @@ import { plannerDraftStore } from '../domains/planner/services/planner-draft.mjs
 import { showConfirm } from '../utils/confirm-dialog.js';
 import { t } from '../utils/i18n.js';
 
+const leaveBlockers = new Set();
+
+/**
+ * Another screen with unsaved work asks before the app leaves it, through the same history handling as the planner.
+ * blocker: { title, message (i18n keys), active({ from, to, state }), discard() }. Returns the unregister function.
+ */
+export function registerLeaveBlocker(blocker) {
+  leaveBlockers.add(blocker);
+  return () => leaveBlockers.delete(blocker);
+}
+
 export function usePlanExitGuard(location, user) {
   const { navigator } = useContext(UNSAFE_NavigationContext);
   const current = useRef(null);
@@ -21,16 +32,27 @@ export function usePlanExitGuard(location, user) {
       plannerDraftStore.clear();
       window.dispatchEvent(new CustomEvent('planner-draft-discarded'));
     };
-    const ask = async proceed => {
+    const planBlocker = { title: 'planLeaveTitle', message: 'planLeaveMessage', active: shouldBlock, discard };
+    const blockerFor = move => {
+      const from = current.current.path;
+      if (move.to === from) return null;
+      return [planBlocker, ...leaveBlockers].find(blocker => blocker.active({ from, ...move })) || null;
+    };
+    const ask = async (proceed, blocker, move) => {
       if (pending) return;
       // A running generation asks to stop it instead, which keeps the inputs.
-      if (!window.dispatchEvent(new CustomEvent('plan-exit-requested', { cancelable: true }))) return;
+      if (blocker === planBlocker && !window.dispatchEvent(new CustomEvent('plan-exit-requested', { cancelable: true }))) return;
       pending = true;
       const controller = new AbortController();
       dialog.current = controller;
+      const from = current.current.path;
       try {
-        const accepted = await showConfirm({ title: t('planLeaveTitle'), message: t('planLeaveMessage'), confirmText: t('planLeaveYes'), cancelText: t('planLeaveNo'), signal: controller.signal });
-        if (accepted && shouldBlock()) { discard(); proceed(); }
+        const accepted = await showConfirm({ title: t(blocker.title), message: t(blocker.message), confirmText: t('planLeaveYes'), cancelText: t('planLeaveNo'), signal: controller.signal });
+        // Work saved while the question was open has nothing left to discard, but the user still chose to leave.
+        if (accepted) {
+          if (blocker.active({ from, ...move })) blocker.discard();
+          proceed();
+        }
       } finally { pending = false; dialog.current = null; }
     };
     const originals = {};
@@ -41,11 +63,13 @@ export function usePlanExitGuard(location, user) {
         const proceed = () => originals[method].apply(navigator, args);
         const editNavigation = args[1]?.returnTo === '/plan' && (current.current.path === '/plan'
           ? ['/destination', '/preference/1', '/preference/2'].includes(target) : editingDates() && target === '/plan');
-        if (!shouldBlock() || target === current.current.path || editNavigation) {
+        const move = { to: target, state: args[1] };
+        const blocker = editNavigation ? null : blockerFor(move);
+        if (!blocker) {
           if (target !== current.current.path) dialog.current?.abort();
           return proceed();
         }
-        void ask(proceed);
+        void ask(proceed, blocker, move);
       };
     }
     const onPop = event => {
@@ -54,22 +78,25 @@ export function usePlanExitGuard(location, user) {
         event.stopImmediatePropagation();
         if (index !== current.current.index) { window.history.go(current.current.index - index); return; }
         restoring = false;
-        const proceed = afterRestore;
+        const pendingAsk = afterRestore;
         afterRestore = null;
-        if (proceed) void ask(proceed);
+        if (pendingAsk) void ask(...pendingAsk);
         return;
       }
-      if (!shouldBlock() || window.location.pathname === current.current.path) return;
+      // A history step carries no flag of its own, so only pushes can say they keep the trip.
+      const move = { to: window.location.pathname };
+      const blocker = blockerFor(move);
+      if (!blocker) return;
       if (!Number.isInteger(index) || !Number.isInteger(current.current.index)) return;
       // Restore the indexed entry before showing the dialog, so cancellation keeps URL and form intact.
       event.stopImmediatePropagation();
       const delta = current.current.index - index;
       restoring = true;
-      afterRestore = pending ? null : () => window.history.go(-delta);
+      afterRestore = pending ? null : [() => window.history.go(-delta), blocker, move];
       window.history.go(delta);
     };
     const beforeUnload = event => {
-      if (!shouldBlock()) return;
+      if (!blockerFor({ to: null })) return;
       event.preventDefault();
       event.returnValue = '';
     };

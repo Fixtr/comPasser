@@ -5,6 +5,12 @@ import { isFixedPlace, recommendationFields } from '../../map/services/recommend
 export const ITINERARY_SESSION_KEY = 'compasser.itineraries.v1';
 const LEGACY_DRAFT_KEY = 'savedItineraryData';
 const UNDELIVERED_LINK_KEY = 'compasser.undeliveredShare.v1';
+const dayItems = (plan, index) => JSON.stringify(normalizeData(plan)?.days?.[index]?.scheduleItems ?? null);
+const toggle = (list, value, on) => {
+  const at = list.indexOf(value);
+  if (on && at < 0) list.push(value);
+  if (!on && at >= 0) list.splice(at, 1);
+};
 const validPlan = plan => {
   // Placeholder plans built before 2026-10-28 carry isFallback and can come back through browser session restore.
   if (plan?.isFallback) return false;
@@ -51,6 +57,29 @@ export function createItineraryState({ getStorage = () => null, onStorageError =
   };
   const current = () => entries.get(activeKey) || null;
   const changed = () => { revision++; persist(); };
+  // editedDays: days that differ from the version saved or opened in this tab (stop ids and resolved names included).
+  // undoState[day]: that day's edited/dirty marks when its undo snapshot was taken, so undo can put them back.
+  const recordEdit = (entry, index, day, snapshot) => {
+    entry.editedDays ||= [];
+    entry.dirtyDays ||= [];
+    entry.undoState ||= {};
+    if (snapshot) {
+      (entry.undoByDay ||= {})[index] = structuredClone(day.scheduleItems);
+      entry.undoState[index] = { edited: entry.editedDays.includes(index), dirty: entry.dirtyDays.includes(index) };
+    }
+    toggle(entry.editedDays, index, true);
+    entry.unsaved = true;
+  };
+  /** Marks every day against what Firestore now holds for this entry. */
+  const rebase = (entry, savedPlan) => {
+    const days = normalizeData(entry.plan)?.days || [];
+    entry.editedDays = days.flatMap((_, index) => dayItems(entry.plan, index) === dayItems(savedPlan, index) ? [] : [index]);
+    for (const [index, items] of Object.entries(entry.undoByDay || {})) {
+      // A snapshot without marks (older session copy) keeps its default dirty mark.
+      (entry.undoState ||= {})[index] = { dirty: true, ...entry.undoState[index], edited: JSON.stringify(items) !== dayItems(savedPlan, Number(index)) };
+    }
+    entry.unsaved = entry.editedDays.length > 0;
+  };
   const activate = key => {
     if (!entries.has(key)) return null;
     if (activeKey !== key) { activeKey = key; revision++; }
@@ -96,6 +125,8 @@ export function createItineraryState({ getStorage = () => null, onStorageError =
             entry.dayIndex = Number.isInteger(entry.dayIndex) && days[entry.dayIndex] ? entry.dayIndex : 0;
             // Copies kept before the unsaved flag existed count as edited when they carry edit marks.
             if (source.kind === 'private' && entry.unsaved === undefined) entry.unsaved = Boolean(entry.dirtyDays?.length || Object.keys(entry.undoByDay || {}).length);
+            // Copies kept before edited days were tracked never count as saved again on their own.
+            if (!Array.isArray(entry.editedDays)) entry.editedDays = entry.unsaved ? days.map((_, index) => index) : [];
             // Old keys keep this device's marks. Notes trust the id alone; see the shortcut in privateStop (firestore-service.js).
             assignStopIds(entry.plan, { legacy: true });
             entries.set(keyOf(source), entry);
@@ -126,7 +157,7 @@ export function createItineraryState({ getStorage = () => null, onStorageError =
       if (kind === 'private' && !userId) return null;
       assignStopIds(plan, { legacy: true });
       const source = kind === 'shared' ? { kind, id } : { kind, id, ownerId: userId || null };
-      const entry = { source, plan, dayIndex: 0, dirtyDays: [], undoByDay: {}, ...(savedFromDraft ? { savedFromDraft } : {}) };
+      const entry = { source, plan, dayIndex: 0, dirtyDays: [], undoByDay: {}, undoState: {}, editedDays: [], ...(savedFromDraft ? { savedFromDraft } : {}) };
       activeKey = keyOf(source);
       entries.set(activeKey, entry);
       changed();
@@ -178,11 +209,12 @@ export function createItineraryState({ getStorage = () => null, onStorageError =
       const entry = current();
       const day = normalizeData(entry?.plan)?.days?.[index];
       if (!day || !Array.isArray(items)) return false;
-      if (undo) (entry.undoByDay ||= {})[index] = structuredClone(day.scheduleItems);
+      // A recalculation that lands on the same times is not an edit.
+      if (!undo && JSON.stringify(items) === JSON.stringify(day.scheduleItems)) return true;
+      // 저장한 일정이 저장본과 달라졌다는 표시(unsaved). dirtyDays(시간 재계산 필요)와는 별개다.
+      recordEdit(entry, index, day, undo);
       day.scheduleItems = items;
       assignStopIds(entry.plan);
-      // 저장한 일정이 저장본과 달라졌다는 표시. dirtyDays(시간 재계산 필요)와는 별개다.
-      entry.unsaved = true;
       changed();
       return true;
     },
@@ -192,24 +224,36 @@ export function createItineraryState({ getStorage = () => null, onStorageError =
       const entry=current();
       const day=normalizeData(entry?.plan)?.days?.[index];
       if (!day || entry.source.kind==='shared' || !Array.isArray(items)) return false;
-      entry.undoByDay ||= {};
-      if (undo) entry.undoByDay[index]=structuredClone(day.scheduleItems); else delete entry.undoByDay[index];
-      entry.dirtyDays ||= [];
-      if (!entry.dirtyDays.includes(index)) entry.dirtyDays.push(index);
-      day.scheduleItems=items;assignStopIds(entry.plan);entry.unsaved=true;changed();return true;
+      recordEdit(entry, index, day, undo);
+      if (!undo) { delete entry.undoByDay?.[index]; delete entry.undoState[index]; }
+      toggle(entry.dirtyDays, index, true);
+      day.scheduleItems=items;assignStopIds(entry.plan);changed();return true;
     },
     undoDeletion(index) {
       const entry=current(),items=entry?.undoByDay?.[index];
-      if(!items || entry.source.kind==='shared') return false;
+      const day=normalizeData(entry?.plan)?.days?.[index];
+      if(!items || !day || entry.source.kind==='shared') return false;
+      // A snapshot without marks (an older session copy) is treated as differing from the saved trip.
+      const marks = entry.undoState?.[index] || { edited: true, dirty: true };
       delete entry.undoByDay[index];
-      if(!entry.dirtyDays.includes(index))entry.dirtyDays.push(index);
-      return this.replaceDayItems(index,items);
+      delete entry.undoState?.[index];
+      day.scheduleItems = items;
+      assignStopIds(entry.plan);
+      entry.editedDays ||= [];
+      entry.dirtyDays ||= [];
+      toggle(entry.editedDays, index, marks.edited);
+      // A draft's restored day stays dirty, so automatic fitting and route improvement do not remove the restored visit again.
+      toggle(entry.dirtyDays, index, marks.dirty || entry.source.kind !== 'private');
+      entry.unsaved = entry.editedDays.length > 0;
+      changed();
+      return true;
     },
     /** The entry still on screen becomes the trip saved from it; edits made during the save stay unsaved. */
     adoptSaved(entry, id, savedPlan) {
       if (!entry || current() !== entry || !userId) return null;
       const source = { kind: 'private', id, ownerId: userId };
-      const moved = { ...entry, source, unsaved: JSON.stringify(entry.plan) !== JSON.stringify(savedPlan), ...(entry.source.kind === 'draft' ? { savedFromDraft: true } : {}) };
+      const moved = { ...entry, source, ...(entry.source.kind === 'draft' ? { savedFromDraft: true } : {}) };
+      rebase(moved, savedPlan);
       // The shared original stays cached; a saved draft or a deleted trip's key would offer Save again.
       if (entry.source.kind !== 'shared') entries.delete(activeKey);
       activeKey = keyOf(source);
@@ -217,9 +261,11 @@ export function createItineraryState({ getStorage = () => null, onStorageError =
       changed();
       return moved;
     },
-    markSaved() {
-      const entry=current();
-      if (entry?.unsaved) { entry.unsaved=false; changed(); }
+    /** Firestore now holds savedPlan for this entry; it may have been edited or left meanwhile. */
+    markSaved(entry = current(), savedPlan = entry?.plan) {
+      if (!entry || !savedPlan) return;
+      rebase(entry, savedPlan);
+      changed();
     },
     markDayRecalculated(index) {
       const entry=current();if(!entry)return;

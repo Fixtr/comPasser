@@ -646,7 +646,7 @@ test('fixed overlap is shown in review with correction for only the offending vi
  expect(await form.evaluate(element=>element.getFormData().anchorSchedules.map(a=>!!a.flexible))).toEqual([false,true]);
 });
 
-test('online own trip stays editable, undo is per day, and only changed day is recalculated',async({page})=>{
+test('online own trip stays editable, undo is per day, only the changed day is recalculated, and undo back to the saved trip clears its marks',async({page})=>{
  await page.setViewportSize({width:1100,height:850});await page.goto('/profile/trips');
  const profile=page.locator('profile-view[data-active]');await profile.locator('.btn-offline').click();await profile.locator('.btn-view').click();
  const view=page.locator('itinerary-view:visible');await expect(view.locator('#timeline-container')).toContainText('Museum 1');await expect(view.locator('#recalculate-times-btn')).toBeDisabled();
@@ -654,8 +654,11 @@ test('online own trip stays editable, undo is per day, and only changed day is r
  await view.evaluate(element=>{void element.handleItemEdit('remove',1);});
  await page.locator('#app-confirm-host .confirm-ok').click();await expect(view.locator('#undo-deletion-btn')).toBeVisible();await expect(view.locator('#recalculate-times-btn')).toBeEnabled();
  await view.evaluate(element=>element.selectDay(1));await expect(view.locator('#undo-deletion-btn')).toBeHidden();await expect(view.locator('#recalculate-times-btn')).toBeDisabled();
- await view.evaluate(element=>element.selectDay(0));await view.locator('#undo-deletion-btn').click();await expect(view.locator('#timeline-container')).toContainText('Museum 1');
+ await view.evaluate(element=>element.selectDay(0));await expect(view.locator('#day-modified')).toBeVisible();
  await page.evaluate(()=>{window.mapDays=[]});await view.locator('#recalculate-times-btn').click();await expect(view.locator('#recalculate-times-btn')).toBeDisabled();expect(await page.evaluate(()=>window.mapDays.every(day=>day===0))).toBe(true);
+ const save=view.locator('#save-itinerary-btn');await expect(save).toHaveText('변경 사항 저장');
+ await view.locator('#undo-deletion-btn').click();await expect(view.locator('#timeline-container')).toContainText('Museum 1');
+ await expect(save).toHaveText('저장됨');await expect(view.locator('#day-modified')).toBeHidden();await expect(view.locator('#recalculate-times-btn')).toBeDisabled();
  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'))});
  await expect(page.locator('.flow-page')).toContainText('Paris, France');await expect(page.locator('itinerary-view')).toHaveCount(0);await expect(page.locator('.flow-page')).toContainText('인터넷');
 });
@@ -667,7 +670,8 @@ test('saved trip edits update the same trip; the button shows unsaved and saved 
  await expect(view.locator('#timeline-container')).toContainText('Museum 1');await expect(save).toHaveText('저장됨');await expect(save).toBeDisabled();
  await view.evaluate(element=>{void element.handleItemEdit('remove',1);});await page.locator('#app-confirm-host .confirm-ok').click();
  await expect(save).toHaveText('변경 사항 저장');await expect(save).toBeEnabled();
- await page.reload();await expect(save).toHaveText('변경 사항 저장');
+ // Reloading keeps the edits in this tab's copy; the browser asks first because closing the tab would lose them.
+ page.once('dialog',dialog=>void dialog.accept());await page.reload();await expect(save).toHaveText('변경 사항 저장');
  await save.click();await expect(save).toHaveText('저장됨');await expect(save).toBeDisabled();await expect(page).toHaveURL(/view\/own123$/);
  const updates=await page.evaluate(()=>(window.updates||[]).map(update=>[update.id,update.plan.days[0].scheduleItems.map(item=>item.title)]));
  expect(updates).toHaveLength(1);expect(updates[0][0]).toBe('own123');expect(updates[0][1]).not.toContain('Museum 1');
@@ -1402,6 +1406,39 @@ test('saved trip Back leaves without asking', async ({page}) => {
  await expect(page).toHaveURL(/view\/own123$/);
  await page.locator('.ionic-result-back:visible').click();
  await expect(page).toHaveURL(/profile\/trips$/);await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});
+
+test('saved trip with unsaved edits asks before leaving; No keeps them, Yes drops them, and an undone edit leaves freely', async ({page}) => {
+ await page.setViewportSize({width:1100,height:850});await page.goto('/profile/trips');
+ const profile=page.locator('profile-view[data-active]');await profile.locator('.btn-offline').click();await profile.locator('.btn-view').click();
+ await expect(page).toHaveURL(/view\/own123$/);
+ const view=page.locator('itinerary-view:visible');const timeline=view.locator('#timeline-container');const save=view.locator('#save-itinerary-btn');
+ const dialog=page.getByRole('alertdialog');const back=page.locator('.ionic-result-back:visible');
+ const remove=async()=>{await view.evaluate(element=>{void element.handleItemEdit('remove',1);});await page.locator('#app-confirm-host .confirm-ok').click();await expect(save).toHaveText('변경 사항 저장');};
+ await expect(timeline).toContainText('Museum 1');await view.locator('#edit-mode-btn').click();await remove();
+ const asked=async()=>{await expect(dialog).toContainText('나가면 이 일정에서 바꾼 내용이 사라집니다.');await dialog.getByRole('button',{name:'아니오',exact:true}).click();
+  await expect(page).toHaveURL(/view\/own123$/);await expect(timeline).not.toContainText('Museum 1');await expect(save).toHaveText('변경 사항 저장');};
+ await back.click();await asked();
+ await page.evaluate(()=>history.back());await asked();
+ await page.evaluate(()=>window.navigate('/home'));await asked();
+ await back.click();await dialog.getByRole('button',{name:'예',exact:true}).click();
+ await expect(page).toHaveURL(/profile\/trips$/);await expect(dialog).toHaveCount(0);
+ await profile.locator('.btn-view').click();await expect(page).toHaveURL(/view\/own123$/);
+ await expect(timeline).toContainText('Museum 1');await expect(save).toHaveText('저장됨');
+ expect(await page.evaluate(()=>(window.updates||[]).length)).toBe(0);
+ // Edit mode is still on from before leaving.
+ await remove();await view.locator('#undo-deletion-btn').click();await expect(save).toHaveText('저장됨');
+ await back.click();await expect(page).toHaveURL(/profile\/trips$/);await expect(dialog).toHaveCount(0);
+});
+
+test('editing the inputs of a saved trip with unsaved edits goes to the planner without the leave question', async ({page}) => {
+ await page.setViewportSize({width:1100,height:850});await page.goto('/profile/trips');
+ const profile=page.locator('profile-view[data-active]');await profile.locator('.btn-offline').click();await profile.locator('.btn-view').click();
+ const view=page.locator('itinerary-view:visible');await expect(view.locator('#timeline-container')).toContainText('Museum 1');
+ await view.evaluate(element=>{void element.handleItemEdit('remove',1);});await page.locator('#app-confirm-host .confirm-ok').click();
+ await expect(view.locator('#save-itinerary-btn')).toHaveText('변경 사항 저장');
+ await page.locator('.ionic-result-edit:visible').click();await expect(page).toHaveURL(/plan$/);
+ await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 
 test('flights fill and lock the first departure and last arrival; removing a flight unlocks it',async({page})=>{

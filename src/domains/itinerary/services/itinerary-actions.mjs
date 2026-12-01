@@ -45,6 +45,14 @@ export function createItineraryActions({
       }
       if (getCurrentUser()?.uid !== user.uid) return { status: 'account-changed' };
       if (revision !== state.revision) {
+        // The trip on screen may have changed since; mark its days against what was just written.
+        if (updating) {
+          state.markSaved(entry, snapshot.plan);
+          // Only a day change or a same-times recalculation happened: the screen is exactly what was saved.
+          if (entry.unsaved || state.current !== entry) return { status: 'saved-earlier-version', id };
+          onSaved(id);
+          return { status: 'saved', id };
+        }
         // A new trip the screen still shows becomes that trip, so saving again updates it instead of creating a second one.
         const opened = !updating && state.adoptSaved(entry, id, snapshot.plan);
         if (!opened) return { status: 'saved-earlier-version', id };
@@ -52,7 +60,7 @@ export function createItineraryActions({
         return { status: opened.unsaved ? 'saved-earlier-version' : 'saved', id };
       }
 
-      if (updating) state.markSaved();
+      if (updating) state.markSaved(entry, snapshot.plan);
       // 초안은 그 자리에서 저장본이 된다. 되돌리기가 남고, 남은 초안을 다시 저장할 수 없다.
       else if (snapshot.source.kind !== 'shared') state.adoptSaved(entry, id, snapshot.plan);
       else {

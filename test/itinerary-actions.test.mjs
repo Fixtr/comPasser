@@ -128,6 +128,39 @@ test('개인 일정 저장 중 다시 편집하면 저장할 변경이 남는다
   assert.equal(notifications, 0);
 });
 
+test('개인 일정 저장 중 되돌리면 방금 저장한 내용과 다르므로 저장할 변경이 남는다', async () => {
+  const write = deferred();
+  const { state, actions } = fixture({ update: () => write.promise });
+  state.open(plan(), { kind: 'private', id: 'mine123' });
+  state.editDayItems(0, [{ title: '첫 편집' }]);
+  const saving = actions.save();
+  state.undoDeletion(0);
+  write.resolve('mine123');
+
+  assert.deepEqual(await saving, { status: 'saved-earlier-version', id: 'mine123' });
+  assert.equal(state.current.unsaved, true, '저장된 것은 첫 편집이고 화면은 그 전 일정이다');
+  state.editDayItems(0, [{ title: '첫 편집' }]);
+  state.undoDeletion(0);
+  assert.equal(state.current.unsaved, true);
+});
+
+test('개인 일정 저장 중 날짜만 골랐다면 저장한 내용 그대로이므로 저장할 변경이 없다', async () => {
+  const write = deferred();
+  const { state, actions } = fixture({ update: () => write.promise });
+  state.open(plan(), { kind: 'private', id: 'mine123' });
+  state.editDayItems(0, [{ title: '첫 편집' }]);
+  let notifications = 0;
+  const saving = actions.save({ onSaved: () => notifications++ });
+  state.selectDay(1);
+  write.resolve('mine123');
+  assert.deepEqual(await saving, { status: 'saved', id: 'mine123' });
+  assert.equal(notifications, 1, '저장 완료 안내와 오프라인 사본 갱신이 돈다');
+  assert.ok(!state.current.unsaved);
+  state.editDayItems(0, [{ title: '둘째 편집' }]);
+  state.undoDeletion(0);
+  assert.ok(!state.current.unsaved, '되돌리면 방금 저장한 첫 편집이다');
+});
+
 test('공유본 저장은 공개 원본을 수정하지 않고 로그인 계정의 개인 사본을 연다', async () => {
   const { state, calls, actions } = fixture();
   const original = plan();

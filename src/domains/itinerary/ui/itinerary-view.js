@@ -207,6 +207,9 @@ export default class ItineraryView extends HTMLElement {
       if (!this.currentItinerary) this.clear();
     };
     window.addEventListener('itinerary-deleted', this._deletedHandler);
+    // Edits left behind on purpose: the page is on its way out, so only the copy goes and the next visit reloads the trip.
+    this._discardedHandler = ({ detail }) => { if (detail?.userId === this.state.userId) this.state.forgetDocument(detail.id); };
+    window.addEventListener('itinerary-edits-discarded', this._discardedHandler);
     this._sharedRecheck = () => {
       if (this.sharedId) this.loadItineraryById(this.sharedId, { sharedOnly: true });
     };
@@ -232,6 +235,7 @@ export default class ItineraryView extends HTMLElement {
     window.removeEventListener('transit-unavailable', this._transitUnavailableHandler);
     window.removeEventListener('places-resolved', this._placesResolvedHandler);
     window.removeEventListener('itinerary-deleted', this._deletedHandler);
+    window.removeEventListener('itinerary-edits-discarded', this._discardedHandler);
   }
 
   updateTexts() {

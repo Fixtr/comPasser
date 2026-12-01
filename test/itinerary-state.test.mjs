@@ -254,3 +254,111 @@ test('되돌리기는 종류와 상관없이 마지막 편집 하나만 되돌�
   state.editDayItems(1, [], { undo: false });
   assert.equal(state.current.undoByDay[1], undefined);
 });
+
+test('되돌려서 저장본과 같아지면 저장할 변경도 수정됨 표시도 없어지고, 저장본과 다르면 남는다', () => {
+  const storage = memoryStorage();
+  const opened = () => { const state = make(storage); state.open(plan(), { kind: 'private', id: 'trip' }); return state; };
+  const edit = (state, day, title = '추가') => state.editDayItems(day, [...state.current.plan.days[day].scheduleItems, { title, time: '12:00' }]);
+  const isClean = (entry, message) => { assert.ok(!entry.unsaved, message); assert.deepEqual(entry.dirtyDays, [], message); };
+  const isEdited = (entry, day, message) => { assert.equal(entry.unsaved, true, message); assert.ok(entry.dirtyDays.includes(day), message); };
+
+  let state = opened();
+  edit(state, 1);
+  state.undoDeletion(1);
+  isClean(state.current, '한 번 편집하고 되돌리면 저장본 그대로다');
+
+  state = opened();
+  edit(state, 1);
+  assert.equal(make(storage).activateDocument('trip', { userId: 'owner' }).unsaved, true);
+  const restored = make(storage);
+  restored.activateDocument('trip', { userId: 'owner' });
+  restored.undoDeletion(1);
+  isClean(restored.current, '새로고침한 사본에서 되돌려도 저장본이다');
+
+  state = opened();
+  edit(state, 1, '첫 편집');
+  edit(state, 1, '둘째 편집');
+  state.undoDeletion(1);
+  isEdited(state.current, 1, '두 번 고치고 한 번 되돌리면 첫 편집이 남는다');
+
+  state = opened();
+  edit(state, 0);
+  edit(state, 1);
+  state.undoDeletion(1);
+  assert.equal(state.current.unsaved, true, '다른 날의 편집이 남는다');
+  assert.deepEqual(state.current.dirtyDays, [0]);
+  state.undoDeletion(0);
+  isClean(state.current, '두 날 모두 되돌리면 저장본이다');
+
+  state = opened();
+  edit(state, 1);
+  // 시간 재계산은 되돌릴 것을 바꾸지 않고 덮어쓴다.
+  state.replaceDayItems(1, state.current.plan.days[1].scheduleItems.map(item => ({ ...item, time: '13:00' })));
+  state.undoDeletion(1);
+  isClean(state.current, '편집 뒤 시간을 다시 맞춰도 되돌리면 저장본이다');
+
+  state = opened();
+  edit(state, 1);
+  state.markSaved();
+  state.undoDeletion(1);
+  assert.equal(state.current.unsaved, true, '저장한 뒤 되돌리면 저장본과 다르다');
+  assert.deepEqual(state.current.editedDays, [1]);
+
+  state = opened();
+  edit(state, 1);
+  state.markDayRecalculated(1);
+  state.markSaved();
+  edit(state, 1, '저장 뒤 편집');
+  state.undoDeletion(1);
+  assert.ok(!state.current.unsaved, '저장본으로 돌아간다');
+  assert.deepEqual(state.current.dirtyDays, [], '저장할 때 시간이 맞던 날은 되돌려도 맞다');
+
+  state = opened();
+  state.selectDay(1);
+  edit(state, 1);
+  state.replaceDayItems(1, state.current.plan.days[1].scheduleItems);
+  state.undoDeletion(1);
+  isClean(state.current, '같은 내용으로 다시 맞춘 것은 편집이 아니다');
+});
+
+test('시간을 다시 맞춰도 바뀐 것이 없으면 저장할 변경이 생기지 않는다', () => {
+  const state = make(memoryStorage());
+  state.open(plan(), { kind: 'private', id: 'trip' });
+  state.replaceDayItems(1, structuredClone(state.current.plan.days[1].scheduleItems));
+  assert.ok(!state.current.unsaved);
+});
+
+test('되돌릴 기록이 없던 예전 사본은 되돌려도 저장할 변경으로 남는다', () => {
+  const storage = memoryStorage();
+  const old = plan();
+  assignStopIds(old, { legacy: true });
+  storage.setItem(ITINERARY_SESSION_KEY, JSON.stringify({ version: 1, userId: 'owner', entries: [{ source: { kind: 'private', id: 'trip', ownerId: 'owner' }, plan: old, dayIndex: 1,
+    dirtyDays: [1], undoByDay: { 1: old.days[1].scheduleItems }, unsaved: true }] }));
+  const state = make(storage);
+  state.activateDocument('trip', { userId: 'owner' });
+  assert.ok(state.undoDeletion(1));
+  assert.equal(state.current.unsaved, true);
+  assert.deepEqual(state.current.dirtyDays, [1]);
+});
+
+test('초안에서 되돌린 날은 시간을 다시 맞출 날로 남아, 자동 맞춤이 되돌린 장소를 다시 빼지 않는다', () => {
+  const state = make(memoryStorage());
+  state.open(plan());
+  state.replaceDayItems(1, [], { undo: true });
+  assert.ok(state.undoDeletion(1));
+  assert.deepEqual(state.current.dirtyDays, [1]);
+});
+
+test('표시가 없던 예전 되돌리기 기록은 저장한 뒤 되돌려도 수정됨으로 남는다', () => {
+  const storage = memoryStorage();
+  const old = plan();
+  assignStopIds(old, { legacy: true });
+  storage.setItem(ITINERARY_SESSION_KEY, JSON.stringify({ version: 1, userId: 'owner', entries: [{ source: { kind: 'private', id: 'trip', ownerId: 'owner' }, plan: old, dayIndex: 1,
+    dirtyDays: [], undoByDay: { 1: [] }, unsaved: false }] }));
+  const state = make(storage);
+  state.activateDocument('trip', { userId: 'owner' });
+  state.markSaved();
+  state.undoDeletion(1);
+  assert.deepEqual(state.current.dirtyDays, [1]);
+  assert.equal(state.current.unsaved, true);
+});
