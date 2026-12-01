@@ -55,6 +55,8 @@
 
 ## 카카오/네이버 소셜 로그인 (Custom Token) 연동 및 권한 관련 이슈
 
+> 카카오·네이버 로그인과 `verifySocialToken`은 2026-12-01에 제거되었습니다. 아래는 당시 기록입니다.
+
 **이슈 발행:** 2026-04-09
 **관련 컴포넌트:** `LoginView` (`src/domains/auth/ui/login-view.js`), `main.js`, `verifySocialToken` (Firebase Functions)
 

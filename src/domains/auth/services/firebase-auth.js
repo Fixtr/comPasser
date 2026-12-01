@@ -9,7 +9,6 @@ import {
     GoogleAuthProvider,
     signInWithPopup,
     signInWithCredential,
-    signInWithCustomToken,
     signOut,
     onAuthStateChanged,
     createUserWithEmailAndPassword,
@@ -161,20 +160,6 @@ export async function logout({ keepLocalData = false } = {}) {
         console.error("Logout failed", error);
         throw error;
     }
-}
-
-/**
- * 서버가 발급한 커스텀 토큰으로 로그인한다(네이버).
- *
- * 예전에는 `login-view.js` 가 `firebase/auth` 를 직접 들여와 모듈 최상단에서
- * `getAuth(app)` 를 부르고 있었다. 그러면 **인증을 어떻게 시작하는지가 모듈
- * 로딩 순서에 달리게 된다** — 위의 `initializeAuth` 가 먼저 돌지 못하면
- * 팝업 해석기가 다시 끼워진다. COMMAND_GUIDE.md 가 "UI 는 firebase/auth 를
- * 직접 들여오지 않는다"고 정해 둔 이유가 이것이다.
- */
-export async function loginWithCustomToken(token) {
-    const result = await signInWithCustomToken(requireAuth(), token);
-    return result.user;
 }
 
 export function subscribeToAuthChanges(callback) {

@@ -7,7 +7,7 @@
  *
  * 색 규칙은 다른 화면과 같다: **UI 는 무채색.** 예외는 소셜 로그인 버튼
  * 하나뿐인데, 각 사의 브랜드 가이드가 색을 못박고 있어 무채색으로 바꾸면
- * 심사에서 막힌다. 그 색도 토큰(`--cp-naver` 등)으로 이름을 줘서, 우연히
+ * 심사에서 막힌다. 그 색도 토큰(`--cp-google-surface` 등)으로 이름을 줘서, 우연히
  * 들어온 색이 아니라 의도된 예외임을 코드에서 읽을 수 있게 했다.
  */
 export const authStyles = `
@@ -274,12 +274,6 @@ export const authStyles = `
           margin: 0 auto;
         }
 
-        /* .social-btn 이 display:flex 라 브라우저 기본 [hidden] 규칙을 이긴다.
-           감추는 일은 여기가 갖는다 — .resolved-place[hidden] 과 같은 어휘. */
-        .social-btn[hidden] {
-          display: none;
-        }
-
         .social-btn {
           width: 100%;
           display: flex;
@@ -308,12 +302,6 @@ export const authStyles = `
           background: var(--cp-google-surface);
           color: var(--cp-google-ink);
           border-color: var(--cp-google-rule);
-        }
-
-        .naver-btn {
-          background: var(--cp-naver);
-          color: var(--cp-naver-ink);
-          border-color: var(--cp-naver);
         }
 
         /* ====== 알림 ====== */

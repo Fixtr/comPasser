@@ -17,7 +17,7 @@
 
 ### 1.2. Scope (MVP)
 - **Included:** 
-  - Google Auth & Email Auth via Firebase. The web app also offers Naver login; the native app offers Google only (`available-logins.mjs`).
+  - Google Auth & Email Auth via Firebase, the same on web and in the native app.
   - Anchor-based itinerary generation using the Gemini models listed in `GEMINI_MODELS` (`functions/index.js`; `gemini-2.5-flash-lite` and `gemini-3.5-flash-lite` as of 2026-11-23).
   - Exact preservation of user-selected departure, destination, day boundary times, and Anchor schedules through deterministic validation.
   - Hybrid Map Strategy (Google Maps as Viewer; the directions button opens a Naver/Kakao link popup for trips in Korea and a Google Maps route directly for trips elsewhere).
@@ -165,16 +165,16 @@ ComPasser는 복잡하고 피곤한 여행 동선 설계와 시간 계산을 AI 
 - **계정 탈퇴 안전장치(서버 측)**: 60초 기준은 서버도 토큰의 `auth_time`으로 다시 확인한다. 탈퇴가 접수된 계정은 Firestore 규칙(`canWriteAccountData`)이 생성과 수정을 막고(자기 문서 삭제는 막지 않는다), 완료된 뒤에는 그 이후에 새로 로그인한 세션만 다시 쓸 수 있다.
 
 ### 5.2. 환경 변수(.env) 기반 설정 관리
-- **설정값 분리**: 프론트엔드 설정(`VITE_` 접두사: Firebase 설정값, Google Maps API 키, GA4 측정 ID, 네이버 키)은 코드에 하드코딩하지 않고 환경 변수로 주입한다. 이 값들은 브라우저 번들에 포함되어 공개되는 것을 전제로 하며, 비밀이 아니다. 로컬에서는 `.env`(`.gitignore`로 제외)를, 운영 배포에서는 GitHub Actions의 secrets(Maps·Firebase)와 저장소 변수(`VITE_GA_MEASUREMENT_ID`)를 쓴다. 번들에 들어가지 않는 서버 전용 키(`GEMINI_API_KEY`, `GOOGLE_MAPS_SERVER_KEY`)는 Secret Manager에 두고 Cloud Functions에서만 읽는다.
-- **템플릿 공유**: `.env.example`에 프론트엔드 변수(`VITE_MAPS_API_KEY`, `VITE_FIREBASE_*` 6개, `VITE_GA_MEASUREMENT_ID`, `VITE_NAVER_CLIENT_ID`, `VITE_PUBLIC_APP_URL`)와 서버 전용 `GEMINI_API_KEY`를 적어 둔다. 측정 ID가 비어 있으면 분석을 시작하지 않는다. 알려진 차이: 서버가 쓰는 `GOOGLE_MAPS_SERVER_KEY`와 `SEOUL_OPEN_API_KEY`는 예시 파일에 없고, 배포 워크플로의 빌드 단계는 네이버 키와 `VITE_PUBLIC_APP_URL`을 주입하지 않는다.
+- **설정값 분리**: 프론트엔드 설정(`VITE_` 접두사: Firebase 설정값, Google Maps API 키, GA4 측정 ID)은 코드에 하드코딩하지 않고 환경 변수로 주입한다. 이 값들은 브라우저 번들에 포함되어 공개되는 것을 전제로 하며, 비밀이 아니다. 로컬에서는 `.env`(`.gitignore`로 제외)를, 운영 배포에서는 GitHub Actions의 secrets(Maps·Firebase)와 저장소 변수(`VITE_GA_MEASUREMENT_ID`)를 쓴다. 번들에 들어가지 않는 서버 전용 키(`GEMINI_API_KEY`, `GOOGLE_MAPS_SERVER_KEY`)는 Secret Manager에 두고 Cloud Functions에서만 읽는다.
+- **템플릿 공유**: `.env.example`에 프론트엔드 변수(`VITE_MAPS_API_KEY`, `VITE_FIREBASE_*` 6개, `VITE_GA_MEASUREMENT_ID`, `VITE_PUBLIC_APP_URL`)와 서버 전용 `GEMINI_API_KEY`를 적어 둔다. 측정 ID가 비어 있으면 분석을 시작하지 않는다. 알려진 차이: 서버가 쓰는 `GOOGLE_MAPS_SERVER_KEY`와 `SEOUL_OPEN_API_KEY`는 예시 파일에 없고, 배포 워크플로의 빌드 단계는 `VITE_PUBLIC_APP_URL`을 주입하지 않는다.
 - **테스트 격리**: 브라우저 테스트 서버(`scripts/test-browser-server.mjs`)는 `VITE_` 환경 변수를 모두 지우고 고정된 테스트 값만 넣으며 `.env` 파일이 없는 폴더를 읽는다. 개발자나 운영의 `.env` 값이 테스트에 섞이지 않고, 측정 ID가 없으므로 테스트 중에는 분석 요청이 나가지 않는다.
 
 ### 5.3. 통합 인증 및 이메일 보안 시스템
 - **통합 인증 에러 핸들링**: Firebase 에러 코드(`auth/invalid-credential`, `auth/user-not-found`, `auth/wrong-password`, `auth/too-many-requests`)와 이메일 미인증 상태를 화면 언어(한국어·영어)에 맞는 토스트 문구로 바꿔 보여준다. 그 밖의 오류는 로그인 화면의 오류 문구 자리에 표시한다.
 - **상태 초기화 보장**: 로그아웃하면 작성 중인 초안, 오프라인 저장 일정, 선호 설정, 일정 목록 캐시를 이 기기에서 지운다. 탈퇴는 서버가 완료를 알린 뒤 같은 로그아웃을 거친다. 예외는 이메일 인증을 마치지 않은 가입 직후의 자동 로그아웃이다. 이때는 비로그인 상태에서 고른 장소와 초안을 남긴다.
-- **소셜 로그인**: 웹은 구글(팝업), 네이버 로그인을 제공한다. 네이버는 서버(`verifySocialToken`)가 토큰을 확인한다. 네이티브 앱은 구글만 제공하며 기기의 계정 선택창으로 로그인한다(`available-logins.mjs`). 네이티브 앱은 로그아웃하면 기기의 구글 계정 선택도 풀어, 다음 로그인 때 계정을 다시 고르게 한다.
+- **소셜 로그인**: 구글 로그인만 제공한다. 웹은 팝업으로, 네이티브 앱은 기기의 계정 선택창으로 로그인한다. 네이티브 앱은 로그아웃하면 기기의 구글 계정 선택도 풀어, 다음 로그인 때 계정을 다시 고르게 한다.
 - **인앱 브라우저 방어**: 카카오톡·라인·인스타그램·페이스북 등 인앱 브라우저에서는 로그인 화면 위에 외부 브라우저 안내 배너를 띄운다. 로그인 버튼을 누르면 안드로이드는 Chrome Intent로 외부 브라우저를 열고, iOS는 다른 브라우저로 여는 방법을 토스트로 안내한다(`src/utils/browser-utils.js`).
-- **이메일 인증 필수**: 이메일로 가입하면 인증 메일을 보내고 바로 로그아웃한다. 인증을 마치기 전에는 로그인할 수 없고, Firestore 생성·수정과 일정 생성도 서버에서 거부한다(구글·네이버 로그인은 해당 없음).
+- **이메일 인증 필수**: 이메일로 가입하면 인증 메일을 보내고 바로 로그아웃한다. 인증을 마치기 전에는 로그인할 수 없고, Firestore 생성·수정과 일정 생성도 서버에서 거부한다(구글 로그인은 해당 없음).
 - **비밀번호 재설정**: 로그인 화면에서 재설정 메일을 보낸다. 계정이 있든 없든 같은 안내를 보여 가입 여부를 드러내지 않는다. 인증 링크와 재설정 링크는 모두 `/verify` 화면에서 처리한다.
 
 ### 5.4. 데이터베이스 보안 규칙 (Firestore Security Rules)
@@ -189,7 +189,7 @@ ComPasser는 복잡하고 피곤한 여행 동선 설계와 시간 계산을 AI 
 - **주요 라이브러리**: `@googlemaps/js-api-loader`, `html2canvas-pro`(일정 이미지 내보내기), `d3-geo`·`topojson-client`(홈 지구본), `qrcode-generator`
 - **품질 도구**: Oxlint, Node 내장 테스트 러너, Playwright, Firebase 에뮬레이터
 - **Design System**: `--cp-*` CSS 토큰 (순수 hex 기반, `oklch`/`color-mix` 금지, 화면 스타일의 `rgba` 금지(스크림 토큰 `--cp-scrim`만 예외), 1px 실선, 8px radius와 알약 예외, 0 shadow, 0 gradient). 채운 주 버튼은 화면마다 하나만 두고, 보라색은 시간이 고정된 예약(`확정` 배지, 출발 안내)에만 글자와 함께 쓴다.
-- **APIs**: Google Maps JS API(maps, marker, routes, places), Google Places API(New), Google Weather API, Google Gemini API, 서울 열린데이터 실시간 인구(혼잡도) API, 네이버 로그인 API
+- **APIs**: Google Maps JS API(maps, marker, routes, places), Google Places API(New), Google Weather API, Google Gemini API, 서울 열린데이터 실시간 인구(혼잡도) API
 - **네비게이션 링크**: 한국 일정은 네이버 지도 / 카카오맵 검색 주소, 한국 밖 일정과 구간 경로 확인은 Google Maps 경로 주소(`/maps/dir/?api=1`). 모두 https 링크이며 앱 전용 URL 스킴은 쓰지 않는다.
 - **Backend/Auth**: Firebase Auth, Firebase Firestore, Cloud Functions(Node.js 24, `firebase-functions` 7). Gemini 키와 서버용 Maps 키는 Secret Manager에만 두고 함수에서만 읽는다.
 - **Analytics**: Google Analytics 4(gtag) 코드는 웹 빌드에만 들어 있다. Capacitor 앱은 스크립트를 불러오지 않고, 저장소 변수 `VITE_GA_MEASUREMENT_ID`를 등록하기 전에는 아무것도 수집하지 않는다(4.5).

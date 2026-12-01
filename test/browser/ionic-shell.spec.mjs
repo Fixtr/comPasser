@@ -15,7 +15,6 @@ const authModule = `
   export function getCurrentUser() { return currentUser; }
   export async function loginWithEmail() { currentUser = { uid: 'test-user', providerData: [], emailVerified: true }; notify(currentUser); }
   export async function loginWithGoogle() { return loginWithEmail(); }
-  export async function loginWithCustomToken() { return loginWithEmail(); }
   export async function signUpWithEmail() {}
   export async function verifyEmailCode() {}
   export async function sendPasswordReset() {}

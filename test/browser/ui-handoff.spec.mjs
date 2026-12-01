@@ -25,7 +25,7 @@ const auth = `export const missingFirebaseConfig=[];export const app=null;
 let user={uid:'owner',email:'owner@example.test',emailVerified:true,displayName:'Traveler',providerData:[]};
 export const getCurrentUser=()=>user;export const subscribeToAuthChanges=callback=>{queueMicrotask(()=>callback(user));return()=>{}};
 export const requireRecentLoginForDeletion=async()=>{};export const logout=async()=>{user=null};
-export const loginWithGoogle=async()=>{};export const loginWithEmail=async()=>{};export const loginWithCustomToken=async()=>{};`;
+export const loginWithGoogle=async()=>{};export const loginWithEmail=async()=>{};`;
 const maps = `class PlaceInput extends HTMLElement {
  constructor(){super();this.attachShadow({mode:'open'}).innerHTML='<input aria-label="Place search" style="box-sizing:border-box;width:100%;font-size:16px;min-height:44px">';this.shadowRoot.querySelector('input').addEventListener('change',()=>this.dispatchEvent(Object.assign(new Event('gmp-select'),{place:{id:this.value,displayName:this.value,formattedAddress:'Paris, France',location:{lat:48.85,lng:2.35}}})));}
  get value(){return this.shadowRoot.querySelector('input').value}set value(value){this.shadowRoot.querySelector('input').value=value||''}

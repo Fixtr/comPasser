@@ -99,7 +99,7 @@ async (page) => {
         window.__smoke.calls.push('confirm-reset:'+code+':'+password);
         if(window.__smoke.resetError) throw Object.assign(new Error('TEST: reset failed'),{code:window.__smoke.resetError});
       }
-      export const loginWithGoogle=unsupported, loginWithCustomToken=unsupported,
+      export const loginWithGoogle=unsupported,
         signUpWithEmail=unsupported, verifyEmailCode=unsupported;
     `,
     '/src/lib/firestore-lazy.mjs': `

@@ -1,8 +1,5 @@
-import { Capacitor } from '@capacitor/core';
-import { loginWithGoogle, loginWithEmail, loginWithCustomToken, sendPasswordReset, app } from '../services/firebase-auth.js';
-import { availableSocialLogins } from '../services/available-logins.mjs';
+import { loginWithGoogle, loginWithEmail, sendPasswordReset } from '../services/firebase-auth.js';
 import { isNoGoogleAccountError, isSignInCancelled } from '../services/native-google-signin.mjs';
-import { getFunctions, httpsCallable } from 'firebase/functions';
 import { t, applyTranslations, getLang } from '../../../utils/i18n.js';
 import { isInAppBrowser, handleInAppBrowserEscape } from '../../../utils/browser-utils.js';
 import { showErrorToast, showSuccessToast } from '../../../utils/toast.js';
@@ -10,19 +7,6 @@ import { authStyles } from './auth-style.js';
 import { getSafeReturnPath } from '../../../app/route-decision.mjs';
 import { PRIVACY_POLICY_URL } from '../../itinerary/services/share-url.mjs';
 
-/**
- * Functions 핸들은 **쓸 때 만든다.**
- *
- * 예전에는 모듈 최상단에서 `getFunctions(app)` 을 불렀다. 그런데 설정이 빠진
- * 빌드에서는 `app` 이 null 이라 그 줄이 그대로 터지고, 이 모듈을 들여오는
- * 화면 전체가 죽는다 — "설정이 없다"고 화면에 적어 주려던 노력이 여기서
- * 다시 무산된다. 늦게 만들면 그런 빌드에서도 화면은 뜬다.
- */
-let _functions = null;
-function fns() {
-  if (!_functions) _functions = getFunctions(app);
-  return _functions;
-}
 export default class LoginView extends HTMLElement {
   constructor() {
     super();
@@ -30,18 +14,6 @@ export default class LoginView extends HTMLElement {
   }
 
   connectedCallback() {
-    // 네이버 로그인 팝업에서 리다이렉트 된 경우 토큰 추출 후 창 닫기
-    if (window.opener && window.location.hash.includes('access_token=')) {
-      const hashParams = new URLSearchParams(window.location.hash.substring(1));
-      const token = hashParams.get('access_token');
-      const state = hashParams.get('state');
-      if (token) {
-        window.opener.postMessage({ type: 'NAVER_OAUTH', token, state }, window.location.origin);
-        window.close();
-        return;
-      }
-    }
-
     this.render();
     this.setupListeners();
     this.updateTexts();
@@ -108,11 +80,6 @@ export default class LoginView extends HTMLElement {
   }
 
   render() {
-    // 되는 것만 보여 준다. 판단은 available-logins.mjs 가 갖는다 —
-    // 여기서 다시 조건을 적으면 고칠 자리가 둘이 된다.
-    const enabled = availableSocialLogins({ isNative: Capacitor.isNativePlatform() });
-    const off = (name) => (enabled.includes(name) ? '' : ' hidden');
-
     this.shadowRoot.innerHTML = `
       <style>${authStyles}</style>
 
@@ -145,10 +112,6 @@ export default class LoginView extends HTMLElement {
           <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.9c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.13-10.36 7.13-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>
           <span data-i18n="loginBtn">${t('loginBtn')}</span>
         </button>
-        <button id="naver-btn" class="social-btn naver-btn"${off('naver')}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16.0355 12.0128L8.12056 2.00843C7.94326 1.78502 7.67376 1.6521 7.39007 1.6521H2.41844C1.94326 1.6521 1.61348 2.11287 1.74468 2.56588L2.09574 3.8279L9.62411 13.9213L16.0355 12.0128Z" fill="white"/><path d="M16.5177 1.6521H21.4894C21.844 1.6521 22.1277 1.9358 22.1277 2.29043V21.7587C22.1277 22.1133 21.844 22.397 21.4894 22.397H16.5177C16.1631 22.397 15.8794 22.1133 15.8794 21.7587V13.8828L15.9362 12.0135L16.5177 1.6521Z" fill="white"/><path d="M7.39007 22.397H2.41844C2.06383 22.397 1.78014 22.1133 1.78014 21.7587V2.29043C1.78014 1.9358 2.06383 1.6521 2.41844 1.6521H7.39007C7.74468 1.6521 8.02837 1.9358 8.02837 2.29043V21.7587C8.02837 22.1133 7.74468 22.397 7.39007 22.397Z" fill="white"/><path d="M7.87234 11.9865L15.8794 22.0945C16.0567 22.3179 16.3262 22.4508 16.6099 22.4508H21.5816C22.0567 22.4508 22.3865 21.99 22.2553 21.537L21.9043 20.275L14.3759 10.1816L7.87234 11.9865Z" fill="white"/></svg>
-          <span data-i18n="loginWithNaver">${t('loginWithNaver')}</span>
-        </button>
       </div>
 
       <div class="join-link">
@@ -165,8 +128,6 @@ export default class LoginView extends HTMLElement {
 
   setupListeners() {
     const googleBtn = this.shadowRoot.getElementById('google-btn');
-    const naverBtn = this.shadowRoot.getElementById('naver-btn');
-    
     const emailLoginBtn = this.shadowRoot.getElementById('email-login-btn');
     const goToJoin = this.shadowRoot.getElementById('go-to-join');
     const emailInput = this.shadowRoot.getElementById('email-input');
@@ -198,85 +159,6 @@ export default class LoginView extends HTMLElement {
       }
     });
 
-    naverBtn.addEventListener('click', () => {
-      if (checkInApp()) return;
-      const targetPath = returnPath() || (sessionStorage.getItem('userPreference') ? '/plan' : '/preference/1');
-
-      const originalHtml = naverBtn.innerHTML;
-      const clientId = import.meta.env.VITE_NAVER_CLIENT_ID;
-      if (!clientId) {
-          errorMsg.textContent = t('naverKeyMissing');
-          errorMsg.style.display = 'block';
-          return;
-      }
-
-      naverBtn.disabled = true;
-      naverBtn.textContent = t('loggingIn');
-      errorMsg.style.display = 'none';
-
-      const state = Math.random().toString(36).substring(2, 15);
-      sessionStorage.setItem('naver_oauth_state', state);
-      
-      const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
-      const authUrl = `https://nid.naver.com/oauth2.0/authorize?response_type=token&client_id=${clientId}&redirect_uri=${redirectUri}&state=${state}`;
-
-      const popup = window.open(authUrl, 'naverLogin', 'width=500,height=600');
-      // 차단되면 null 이다: 닫힘 감시가 영원히 돌고 버튼이 '로그인 중'에 묶인다.
-      if (!popup) {
-          errorMsg.textContent = t('popupBlocked');
-          errorMsg.style.display = 'block';
-          naverBtn.disabled = false;
-          naverBtn.innerHTML = originalHtml;
-          return;
-      }
-      
-      const handlePopupMessage = async (e) => {
-          if (e.origin !== window.location.origin) return;
-          if (e.data && e.data.type === 'NAVER_OAUTH') {
-              window.removeEventListener('message', handlePopupMessage);
-              
-              if (e.data.state !== sessionStorage.getItem('naver_oauth_state')) {
-                  errorMsg.textContent = t('naverVerifyFailed');
-                  errorMsg.style.display = 'block';
-                  naverBtn.disabled = false;
-                  naverBtn.innerHTML = originalHtml;
-                  return;
-              }
-
-              try {
-                  const verifySocialToken = httpsCallable(fns(), 'verifySocialToken');
-                  const result = await verifySocialToken({ provider: 'naver', token: e.data.token });
-                  
-                  await loginWithCustomToken(result.data.customToken);
-                  window.navigate(targetPath);
-              } catch (err) {
-                  console.error('[Naver] Social login failed:', err.message || 'Unknown error');
-                  errorMsg.textContent = t(err?.details?.reason === 'email-already-registered'
-                      ? 'socialEmailAlreadyRegistered'
-                      : 'socialLoginFailed');
-                  errorMsg.style.display = 'block';
-              } finally {
-                  naverBtn.disabled = false;
-                  naverBtn.innerHTML = originalHtml;
-              }
-          }
-      };
-
-      window.addEventListener('message', handlePopupMessage);
-
-      const popupCheckInterval = setInterval(() => {
-          if (popup && popup.closed) {
-              clearInterval(popupCheckInterval);
-              if (naverBtn.disabled && naverBtn.textContent === t('loggingIn')) {
-                  naverBtn.disabled = false;
-                  naverBtn.innerHTML = originalHtml;
-              }
-              window.removeEventListener('message', handlePopupMessage);
-          }
-      }, 500);
-    });
-
-    
     if (goToJoin) {
       goToJoin.addEventListener('click', (e) => {
         e.preventDefault();

@@ -10,7 +10,6 @@ const { randomUUID } = require('node:crypto');
 const { defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const axios = require("axios");
-const cors = require("cors")({ origin: true });
 const { findPlannerRequestIssue } = require('./planner-request-validation.mjs');
 const { getSeoulCrowd } = require('./seoul-crowd');
 const { createDiscoverySaves } = require('./discovery-saves');
@@ -83,119 +82,6 @@ exports.getGenerationCredits = onCall({ timeoutSeconds: 30, maxInstances: 5 }, a
 
 // adMobRewardCallback is paused (2026-10-21): ADMOB_REWARDED_AD_UNITS was never configured, so every callback failed.
 // admob-reward.js and grantAdReward stay; restore the export and its verifier from git history when ad units exist.
-
-// Without a provider id every such caller would share one real account named naver:undefined.
-const SOCIAL_PROFILE_MISSING = '소셜 계정 정보를 확인할 수 없습니다.';
-// Only these validation messages reach the client; provider and SDK errors can carry internal detail.
-const socialError = (message, { status = 'INTERNAL', httpStatus = 500, details } = {}) =>
-    Object.assign(new Error(message), { expose: true, status, httpStatus, details });
-
-exports.verifySocialToken = functions.https.onRequest((req, res) => {
-    // CORS 및 Preflight(OPTIONS) 요청 허용을 위해 전체 로직을 cors로 래핑
-    cors(req, res, async () => {
-        try {
-            // 클라이언트(httpsCallable) 호출 시 데이터는 req.body.data에 담겨서 옵니다.
-            const requestData = req.body.data;
-            if (!requestData) {
-                throw socialError("요청 데이터가 올바르지 않습니다.");
-            }
-
-            const { provider, token } = requestData;
-
-            // 파라미터 검증
-            if (!provider || !token) {
-                throw socialError("제공자(provider)와 액세스 토큰(token)은 필수 항목입니다.");
-            }
-
-            let uid = null;
-            let userInfo = {
-                email: null,
-                displayName: null,
-                photoURL: null,
-            };
-
-            // 1. 소셜 플랫폼 API를 통한 토큰 검증 및 프로필 획득
-            if (provider === "naver") {
-                const response = await axios.get("https://openapi.naver.com/v1/nid/me", {
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-                // A failed Naver lookup still answers 200, with resultcode other than '00' and no response.
-                const data = response.data?.response;
-                if (!data?.id) throw socialError(SOCIAL_PROFILE_MISSING);
-
-                uid = `naver:${data.id}`;
-                userInfo.email = data.email;
-                userInfo.displayName = data.name || data.nickname;
-                userInfo.photoURL = data.profile_image;
-
-            } else {
-                throw socialError("지원하지 않는 소셜 로그인 플랫폼입니다. ('naver' 만 가능)");
-            }
-
-            // 2. Firebase Auth 유저 확인/생성 및 커스텀 토큰 발급
-            await accountDeletion.assertNotDeleting(uid);
-            try {
-                // 가입된 유저인지 확인
-                await admin.auth().getUser(uid);
-            } catch (error) {
-                // 미가입자(user-not-found)인 경우 신규 유저 생성
-                if (error.code === "auth/user-not-found") {
-                    await accountDeletion.assertNotDeleting(uid);
-                    const userRecordData = { uid };
-
-                    // 파싱해온 프로필 데이터 중 존재하는 값만 할당
-                    if (userInfo.email) userRecordData.email = userInfo.email;
-                    if (userInfo.displayName) userRecordData.displayName = userInfo.displayName;
-                    if (userInfo.photoURL) userRecordData.photoURL = userInfo.photoURL;
-
-                    try {
-                        await admin.auth().createUser(userRecordData);
-                    } catch (createError) {
-                        // 기존 계정과 같은 이메일이면 빈 새 계정을 만들지 않고 원래 수단으로 로그인하도록 안내한다.
-                        if (createError.code === "auth/email-already-exists") {
-                            throw socialError(
-                                "이 이메일은 다른 로그인 방법으로 이미 가입되어 있어요. 원래 쓰던 방법으로 로그인해 주세요.",
-                                { status: 'ALREADY_EXISTS', httpStatus: 409, details: { reason: 'email-already-registered' } }
-                            );
-                        }
-                        throw createError;
-                    }
-                    console.log(`New user created: ${uid}`);
-                } else {
-                    throw error; // 다른 Auth 에러는 위로 던짐
-                }
-            }
-
-            // 커스텀 토큰 생성
-            await accountDeletion.assertNotDeleting(uid);
-            const customToken = await admin.auth().createCustomToken(uid);
-
-            // 성공 응답: 클라이언트의 httpsCallable은 응답이 { data: ... } 형태로 오길 기대합니다.
-            return res.status(200).send({ data: { customToken: customToken } });
-
-        } catch (error) {
-            const provider = req.body?.data?.provider || 'UnknownProvider';
-
-            // Axios API 통신 에러인 경우 (error.response 존재)
-            if (error.response) {
-                console.error(`[${provider}] API Error:`, error.response.status, error.message);
-            } else {
-                // 기타 내부 로직 및 검증 에러
-                console.error(`[${provider}] Token Verification Error:`, error.message);
-            }
-
-            // httpsCallable 프로토콜 형식({ error: { status, message, details } })으로 응답해야 클라이언트에서 details를 읽는다.
-            const httpStatus = error.expose && Number.isInteger(error.httpStatus) ? error.httpStatus : 500;
-            return res.status(httpStatus).send({
-                error: {
-                    status: error.expose && error.status ? error.status : 'INTERNAL',
-                    message: error.expose ? error.message : '소셜 로그인을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-                    ...(error.expose && error.details ? { details: error.details } : {}),
-                },
-            });
-        }
-    });
-});
 
 // =====================================================================
 // AI 일정 생성 (Gemini)
