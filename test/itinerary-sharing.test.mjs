@@ -30,15 +30,15 @@ function fakeElement() {
   };
 }
 
-function itineraryView({ user = null, load = async () => null, confirm = true, pathname = '/share/public123', mapEvents = false, storage = null, save, update, exportImage = async () => 'downloaded', copyLink = async () => {}, shareToKakao = async () => {}, realTranslations = false, watch = async () => () => {}, routeMinutes = async () => null } = {}) {
+function itineraryView({ user = null, load = async () => null, confirm = true, pathname = '/share/public123', mapEvents = false, storage = null, save, update, exportImage = async () => 'downloaded', copyLink = async () => {}, realTranslations = false, watch = async () => () => {}, routeMinutes = async () => null } = {}) {
   const controls = new Map([
     'save-itinerary-btn', 'edit-bar-save-btn', 'shared-notice', 'results', 'timeline-container',
-    'actions-primary', 'share-itinerary-btn', 'download-image-btn', 'kakao-share-btn',
+    'actions-primary', 'share-itinerary-btn', 'download-image-btn',
     'end-time-warning', 'transit-notice', 'cost-summary', 'boundary-route-warning',
     'day-tabs-container', 'day-title-header',
   ].map(id => [id, fakeElement()]));
   const editButton = fakeElement();
-  const calls = { loads: [], saves: [], updates: [], shares: [], confirms: [], navigations: [], events: [], renders: [], errors: [], exports: [], toasts: [], copies: [], kakao: [] };
+  const calls = { loads: [], saves: [], updates: [], shares: [], confirms: [], navigations: [], events: [], renders: [], errors: [], exports: [], toasts: [], copies: [] };
   const state = { user, confirm };
   const listeners = new Map();
   const dependencies = {
@@ -78,7 +78,6 @@ function itineraryView({ user = null, load = async () => null, confirm = true, p
     getSharedItineraryUrl: id => `https://app.example/share/${id}`,
     itineraryShareDelivery: {
       copyLink: async url => { calls.copies.push(url); await copyLink(url); },
-      shareToKakao: async url => { calls.kakao.push(url); await shareToKakao(url); },
     },
     showConfirm: async options => { calls.confirms.push(options); return typeof state.confirm === 'function' ? state.confirm() : state.confirm; },
     t: realTranslations ? t : key => key, getLang: realTranslations ? getLang : () => 'ko', applyTranslations,
@@ -95,10 +94,9 @@ function itineraryView({ user = null, load = async () => null, confirm = true, p
   view.showToast = (...args) => calls.toasts.push(args);
   view.setupSaveListener();
   view.setupShareListener();
-  view.setupKakaoShareListener();
   if (mapEvents) {
     // 이벤트 수신과 데이터 보정은 실제 코드를 쓰고 DOM 표시만 대체한다.
-    view.render = view.updateTexts = view.setupShareListener = view.setupKakaoShareListener = view.setupDownloadListener = () => {};
+    view.render = view.updateTexts = view.setupShareListener = view.setupDownloadListener = () => {};
     view.refreshEndTimeWarning = view.refreshTransitNotice = view.refreshCostSummary = () => {};
     calls.transitRenders = [];
     view.renderTransitInfo = routes => calls.transitRenders.push(routes);
@@ -109,7 +107,6 @@ function itineraryView({ user = null, load = async () => null, confirm = true, p
     control: id => controls.get(id),
     save: () => controls.get('save-itinerary-btn').listeners.click(),
     copyShare: () => controls.get('share-itinerary-btn').listeners.click(),
-    kakaoShare: () => controls.get('kakao-share-btn').listeners.click(),
     emit: (type, detail) => listeners.get(type)?.({ detail }),
   };
 }
@@ -743,54 +740,46 @@ for (const [lang, copy] of Object.entries(exportCopy)) {
   });
 }
 
-test('공유 버튼은 같은 공개 확인을 거쳐 각 전달기로 URL을 넘기고 버튼을 복구한다', async () => {
-  for (const [action, buttonId, deliveries] of [
-    ['copyShare', 'share-itinerary-btn', 'copies'],
-    ['kakaoShare', 'kakao-share-btn', 'kakao'],
-  ]) {
-    let finish;
-    const waiting = new Promise(resolve => { finish = resolve; });
-    const app = itineraryView({ user: { uid: 'owner' }, copyLink: () => waiting, shareToKakao: () => waiting });
-    app.view.showResults(samplePlan(), { id: 'mine123' });
-    const button = app.control(buttonId);
-    button.textContent = '공유하기';
-    const pending = app[action]();
-    assert.equal(button.disabled, true);
-    assert.equal(button.textContent, 'creatingLink');
-    finish();
-    await pending;
-    assert.equal(app.calls.confirms.length, 1);
-    assert.equal(app.calls.confirms[0].message, 'sharePublicNotice');
-    assert.equal(app.calls.confirms[0].destructive, false);
-    assert.equal(app.calls.shares.length, 1);
-    assert.deepEqual(app.calls[deliveries], ['https://app.example/share/published123']);
-    assert.equal(button.disabled, false);
-    assert.equal(button.textContent, '공유하기');
-  }
+test('공유 버튼은 공개 확인을 거쳐 전달기로 URL을 넘기고 버튼을 복구한다', async () => {
+  let finish;
+  const waiting = new Promise(resolve => { finish = resolve; });
+  const app = itineraryView({ user: { uid: 'owner' }, copyLink: () => waiting });
+  app.view.showResults(samplePlan(), { id: 'mine123' });
+  const button = app.control('share-itinerary-btn');
+  button.textContent = '공유하기';
+  const pending = app.copyShare();
+  assert.equal(button.disabled, true);
+  assert.equal(button.textContent, 'creatingLink');
+  finish();
+  await pending;
+  assert.equal(app.calls.confirms.length, 1);
+  assert.equal(app.calls.confirms[0].message, 'sharePublicNotice');
+  assert.equal(app.calls.confirms[0].destructive, false);
+  assert.equal(app.calls.shares.length, 1);
+  assert.deepEqual(app.calls.copies, ['https://app.example/share/published123']);
+  assert.equal(button.disabled, false);
+  assert.equal(button.textContent, '공유하기');
 });
 
-test('공개 확인 취소는 두 공유 방식 모두 쓰기·전달 없이 끝나고 버튼을 복구한다', async () => {
-  for (const [action, buttonId] of [['copyShare', 'share-itinerary-btn'], ['kakaoShare', 'kakao-share-btn']]) {
-    const app = itineraryView({ user: { uid: 'owner' }, confirm: false });
-    app.view.showResults(samplePlan(), { id: 'mine123' });
-    const button = app.control(buttonId);
-    button.textContent = '공유하기';
-    await app[action]();
-    assert.deepEqual(app.calls.shares, []);
-    assert.deepEqual(app.calls.copies, []);
-    assert.deepEqual(app.calls.kakao, []);
-    assert.deepEqual(app.calls.toasts, []);
-    assert.equal(button.disabled, false);
-    assert.equal(button.textContent, '공유하기');
-  }
+test('공개 확인 취소는 쓰기·전달 없이 끝나고 버튼을 복구한다', async () => {
+  const app = itineraryView({ user: { uid: 'owner' }, confirm: false });
+  app.view.showResults(samplePlan(), { id: 'mine123' });
+  const button = app.control('share-itinerary-btn');
+  button.textContent = '공유하기';
+  await app.copyShare();
+  assert.deepEqual(app.calls.shares, []);
+  assert.deepEqual(app.calls.copies, []);
+  assert.deepEqual(app.calls.toasts, []);
+  assert.equal(button.disabled, false);
+  assert.equal(button.textContent, '공유하기');
 });
 
 test('저장·공유 전달 실패는 화면에서 알리고 버튼을 다시 사용할 수 있게 한다', async () => {
   const fail = async () => { throw new Error('unavailable'); };
   for (const [action, buttonId] of [
-    ['save', 'save-itinerary-btn'], ['copyShare', 'share-itinerary-btn'], ['kakaoShare', 'kakao-share-btn'],
+    ['save', 'save-itinerary-btn'], ['copyShare', 'share-itinerary-btn'],
   ]) {
-    const app = itineraryView({ user: { uid: 'owner' }, update: fail, copyLink: fail, shareToKakao: fail });
+    const app = itineraryView({ user: { uid: 'owner' }, update: fail, copyLink: fail });
     app.view.showResults(samplePlan(), { id: 'mine123' });
     app.view.state.replaceDayItems(0, samplePlan().days[0].scheduleItems);
     await app[action]();

@@ -40,10 +40,9 @@ test('색은 전부 토큰에서 온다', () => {
 });
 
 test('브랜드 버튼은 브랜드 토큰을 읽는다', () => {
-  for (const name of ['--cp-kakao', '--cp-naver', '--cp-google-surface']) {
+  for (const name of ['--cp-naver', '--cp-google-surface']) {
     assert.ok(tokens.includes(name), `${name} 토큰이 없다`);
   }
-  assert.match(css, /\.kakao-btn[\s\S]{0,200}--cp-kakao/, '카카오 버튼이 브랜드 토큰을 써야 한다');
   assert.match(css, /\.naver-btn[\s\S]{0,200}--cp-naver/, '네이버 버튼이 브랜드 토큰을 써야 한다');
   assert.match(css, /\.google-btn[\s\S]{0,240}--cp-google/, '구글 버튼이 브랜드 토큰을 써야 한다');
 });
@@ -112,7 +111,7 @@ test('쓰이지 않는 규칙을 들고 있지 않다', () => {
 });
 
 /**
- * 네이티브에서 감추는 소셜 버튼(카카오·네이버).
+ * 네이티브에서 감추는 소셜 버튼(네이버).
  *
  * `.social-btn` 이 `display: flex` 라, 브라우저 기본의 `[hidden]` 규칙보다
  * 특이도가 높아 **이긴다.** 즉 `hidden` 만 붙이면 버튼이 그대로 보인다.
@@ -129,14 +128,14 @@ test('감춤은 CSS 가 갖는다 — social-btn 은 display:flex 라 hidden 을
 
 test('로그인 화면은 되는 방법만 그린다', () => {
   // 판단은 available-logins.mjs 한 곳이 갖는다. 화면에서 다시 조건을 적으면
-  // 나중에 카카오를 네이티브로 붙일 때 고칠 자리가 둘이 된다.
+  // 나중에 네이버를 네이티브로 붙일 때 고칠 자리가 둘이 된다.
   assert.match(
     viewSources['login-view.js'],
     /availableSocialLogins\s*\(/,
     '어느 버튼을 보여 줄지는 available-logins.mjs 가 정한다'
   );
   assert.ok(
-    !/isNativePlatform\s*\(\s*\)[^\n]*(kakao|naver)/i.test(viewSources['login-view.js']),
+    !/isNativePlatform\s*\(\s*\)[^\n]*naver/i.test(viewSources['login-view.js']),
     '화면에서 플랫폼 조건을 다시 적지 않는다'
   );
 });

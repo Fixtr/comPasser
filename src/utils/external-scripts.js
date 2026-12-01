@@ -5,9 +5,6 @@
  * 다 받을 때까지 문서 파싱을 멈추므로, 네트워크가 느리거나 CDN 이 막힌
  * 환경에서는 앱이 아예 뜨지 않는다. 게다가 sw.js 는 외부 요청을 캐시하지
  * 않기 때문에 오프라인에서는 매번 실패한다.
- *
- * Kakao 는 로그인 버튼을 누를 때만 불러온다. 로드에 실패해도 그 기능
- * 하나만 막히고 앱 전체는 살아 있다.
  */
 
 /** src 하나당 Promise 를 한 번만 만들어 재사용한다(중복 로드 방지). */
@@ -50,31 +47,6 @@ export function loadScriptOnce(src, options = {}) {
 
   pending.set(src, promise);
   return promise;
-}
-
-const KAKAO_SDK_URL = 'https://t1.kakaocdn.net/kakao_js_sdk/1.43.1/kakao.min.js';
-
-/**
- * Kakao SDK 를 불러오고 초기화까지 끝낸 뒤 window.Kakao 를 돌려준다.
- *
- * 초기화를 여기서 하는 이유: 예전에는 main.js 가 하드코딩된 키로,
- * login-view 가 .env 키로 각각 init 했다. 먼저 실행되는 쪽이 이기므로
- * 공유와 로그인이 서로 다른 앱으로 붙을 수 있었다. 키를 아는 곳은 한 곳이면 된다.
- *
- * @returns {Promise<any>}
- */
-export async function loadKakaoSdk() {
-  await loadScriptOnce(KAKAO_SDK_URL);
-
-  const Kakao = window.Kakao;
-  if (!Kakao) throw new Error('Kakao SDK 를 불러오지 못했습니다.');
-
-  if (!Kakao.isInitialized()) {
-    const appKey = import.meta.env?.VITE_KAKAO_APP_KEY;
-    if (!appKey) throw new Error('카카오 앱 키가 설정되지 않았습니다. (.env 파일을 확인해주세요)');
-    Kakao.init(appKey);
-  }
-  return Kakao;
 }
 
 /**

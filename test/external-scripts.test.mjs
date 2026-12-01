@@ -3,18 +3,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { stripComments } from './helpers/style-contract.mjs';
-import { ITINERARY_VIEW_FILES } from './helpers/itinerary-view-sources.mjs';
 
 /**
  * 외부 SDK 를 언제 불러오는가.
  *
- * 옛 index.html 은 html2canvas·Kakao 를 async 없이 동기 <script> 로
+ * 옛 index.html 은 html2canvas 를 async 없이 동기 <script> 로
  * 걸고 있었다. 브라우저는 CDN 의 응답을 다 받을 때까지 문서 파싱을
  * 멈춘다. 네트워크가 느리거나 CDN 이 막힌 곳에서는 앱이 아예 뜨지 않고,
  * 오프라인에서는 sw.js 가 외부 요청을 캐시하지 않아 매번 실패한다.
  *
- * 둘 다 첫 화면에는 필요 없다 — 이미지 저장이나 카카오 로그인을
- * 누를 때 필요하다.
+ * 첫 화면에는 필요 없다 — 이미지 저장을 누를 때 필요하다.
  */
 const html = readFileSync(new URL('../ionic-shell.html', import.meta.url), 'utf8');
 const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -41,31 +39,6 @@ test('캡처 라이브러리를 CDN 에서 받지 않는다', () => {
   const pkg = JSON.parse(src('../package.json'));
   assert.ok(pkg.dependencies['html2canvas-pro'],
     'package.json 에 없으면 새로 받아 설치할 때 빌드가 깨진다');
-});
-
-test('카카오 앱 키가 한 곳에서만 나온다', () => {
-  // 옛 main.js 는 하드코딩된 키로, login-view 는 .env 키로 각각 init 하고
-  // 있었다. 먼저 실행되는 쪽이 이겨서, 공유와 로그인이 다른 앱으로 붙을 수
-  // 있었다. 지금 앱 층은 Ionic 셸이다.
-  for (const f of ['../src/prototype/ionic-shell.jsx', '../src/prototype/ionic-screens.jsx', '../src/domains/auth/ui/login-view.js',
-                   ...ITINERARY_VIEW_FILES.map(file => `../${file}`),
-                   '../src/domains/itinerary/ui/itinerary-share-delivery.js']) {
-    assert.doesNotMatch(src(f), /Kakao\.init\(/, `${f} 이 직접 init 한다`);
-    assert.doesNotMatch(src(f), /[0-9a-f]{32}/, `${f} 에 키처럼 보이는 값이 박혀 있다`);
-  }
-  const loader = src('../src/utils/external-scripts.js');
-  assert.match(loader, /VITE_KAKAO_APP_KEY/, '로더가 환경변수에서 키를 읽어야 한다');
-  assert.match(loader, /isInitialized\(\)/, '로더가 초기화까지 책임져야 한다');
-});
-
-test('호출부가 전역 대신 로더를 기다린다', () => {
-  const cases = [
-    ['../src/domains/auth/ui/login-view.js', /loadKakaoSdk/],
-    ['../src/domains/itinerary/ui/itinerary-share-delivery.js', /loadKakaoSdk/],
-  ];
-  for (const [file, re] of cases) {
-    assert.match(src(file), re, `${file} 이 로더를 쓰지 않는다`);
-  }
 });
 
 /**

@@ -32,12 +32,6 @@ async (page) => {
   check(page.smokeShareUrl===(page.smokeOrigin || 'http://127.0.0.1:4173')+'/share/smoke1', 'Clipboard must contain correct public link');
   page.smokeResults.push('PASS public-share consent/fake document/real browser clipboard');
 
-  await page.locator('itinerary-view #kakao-share-btn').click();
-  await page.locator('#app-confirm-host .confirm-ok').click();
-  await page.waitForFunction(() => window.__smoke.kakao.length===1);
-  check(await page.evaluate(() => window.__smoke.kakao[0].content.link.webUrl.endsWith('/share/smoke2')), 'Kakao payload must contain newly shared URL');
-  page.smokeResults.push('PASS Kakao SDK loading/payload wiring (delivery SDK is fake)');
-
   // Select unsupported-Web-Share fallback explicitly: do not open an OS share sheet.
   await page.evaluate(() => Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false}));
   const downloading = page.waitForEvent('download');

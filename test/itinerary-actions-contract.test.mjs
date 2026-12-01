@@ -72,7 +72,7 @@ test('주 버튼 상자는 조작 묶음 밖에 있다', () => {
 
 test('조작 버튼도 손가락 크기를 지킨다', () => {
   assertTouchTargets(css, 'itinerary-actions',
-    ['.save-btn', '.share-btn', '.download-btn', '.kakao-share-btn']);
+    ['.save-btn', '.share-btn', '.download-btn']);
 });
 
 test('들어올리기로 상태를 말하지 않는다', () => {

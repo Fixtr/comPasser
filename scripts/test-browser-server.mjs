@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 
 // Never use developer/production .env settings in the isolated browser suite.
 for (const key of Object.keys(process.env)) if (key.startsWith('VITE_')) delete process.env[key];
-process.env.VITE_KAKAO_APP_KEY = 'browser-fixture-only';
 // Vite 5 reads `envDir: false` as "use the project root" and so loaded the developer's .env, while `envFile: false`
 // also drops the fixture values set on process.env here. A folder that holds no .env file gives exactly the fixtures.
 const ENV_DIR = fileURLToPath(new URL('../test/browser/', import.meta.url));

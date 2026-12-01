@@ -43,7 +43,7 @@ async function sharePreview(project, id, language) {
     // A one-day request may store its date as a plain string.
     const date = itineraryPlan?.request?.date;
     const days = Array.isArray(date) ? date.length : date ? 1 : 0;
-    return city && days ? { title: tFor('sharePreviewTitle', language).replace('{0}', city).replace('{1}', days), description: tFor('kakaoShareDescription', language) } : null;
+    return city && days ? { title: tFor('sharePreviewTitle', language).replace('{0}', city).replace('{1}', days), description: tFor('sharePreviewDescription', language) } : null;
   } catch { return null; }
 }
 

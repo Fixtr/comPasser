@@ -15,9 +15,10 @@ const twoDays = () => normalizePlannerRequest({ date: ['2026-10-01', '2026-10-02
 
 // Run the actual exported callback with fake SDK/HTTP boundaries. No credentials,
 // account reads, network, paid AI or production initialization are involved.
-function fixture({ fail, empty = false, responses, user = {}, recommendationError, weatherError, socialProfile } = {}) {
+function fixture({ fail, empty = false, responses, user = {}, recommendationError, weatherError, socialProfile, getUserError, createUser } = {}) {
   const calls = [];
   const modelUrls = [];
+  const createdUsers = [];
   const recovered = new Map();
   let responseIndex = 0;
   class HttpsError extends Error {
@@ -28,7 +29,11 @@ function fixture({ fail, empty = false, responses, user = {}, recommendationErro
     'firebase-functions/v2/https': { onCall: (_, fn) => fn, onRequest: (_, fn) => fn, HttpsError },
     'firebase-functions/v2/scheduler': { onSchedule: (_, fn) => fn },
     'firebase-functions/params': { defineSecret: () => ({ value: () => { calls.push('secret'); return 'test-only-key'; } }) },
-    'firebase-admin': { initializeApp() {}, firestore() {}, auth: () => ({ getUser: async () => { calls.push('user'); return { metadata: { creationTime: '2026-01-01' }, ...user }; }, createCustomToken: async uid => { calls.push(`token:${uid}`); return 'custom-token'; } }) },
+    'firebase-admin': { initializeApp() {}, firestore() {}, auth: () => ({
+      getUser: async () => { calls.push('user'); if (getUserError) throw getUserError; return { metadata: { creationTime: '2026-01-01' }, ...user }; },
+      createUser: async record => { createdUsers.push({ ...record }); if (createUser) return createUser(record); return record; },
+      createCustomToken: async uid => { calls.push(`token:${uid}`); return 'custom-token'; },
+    }) },
     './account-deletion': { createAccountDeletion: () => ({ assertNotDeleting: async () => calls.push('account-check') }) },
     './generation-credits': { generationRecovery: require('./generation-credits').generationRecovery, createGenerationCredits: () => ({
       balance: async (_uid, _createdAt, unlimited) => ({ balance: 1, generating: false, ...(unlimited ? { unlimited: true } : {}) }),
@@ -48,7 +53,10 @@ function fixture({ fail, empty = false, responses, user = {}, recommendationErro
     './place-recommendations': {validateRecommendationInput:require('./place-recommendations').validateRecommendationInput,createRecommendationLimiter:()=>()=>{},createPlaceRecommendations:()=>async request=>{calls.push('recommendation');if(recommendationError)throw recommendationError;return {cityId:request.data.cityId};}},
     './trip-weather': { validateTripWeatherInput: require('./trip-weather').validateTripWeatherInput,
       createTripWeather: () => async (uid, input) => { calls.push(`weather:${uid}:${input.lat}`); if (weatherError) throw weatherError; return { status: 'unavailable' }; } },
-    axios: { get: async () => { if (socialProfile instanceof Error) throw socialProfile; return { data: socialProfile }; }, post: async url => {
+    axios: { get: async () => {
+      if (socialProfile instanceof Error) throw socialProfile;
+      return { data: socialProfile };
+    }, post: async url => {
       calls.push('ai');
       modelUrls.push(url);
       if (fail) throw fail;
@@ -59,7 +67,7 @@ function fixture({ fail, empty = false, responses, user = {}, recommendationErro
   };
   const exports = {};
   vm.runInNewContext(source, { exports, console, Buffer, process: { env: {} }, require: id => Object.hasOwn(modules, id) ? modules[id] : require(id) }, { filename: 'functions/index.js' });
-  return { calls, modelUrls,
+  return { calls, modelUrls, createdUsers,
     recover: (request, requestId) => exports.generateItinerary({ data: { recoverableRequest: request, requestId },
       auth: { uid: 'test-user', token: { auth_time: 1800000000 } } }),
     run: (request, auth = { uid: 'test-user', token: { auth_time: 1800000000 } }) => exports.generateItinerary({ data: { request }, auth }), getCredits: () => exports.getGenerationCredits({ auth: { uid: 'test-user', token: { auth_time: 1800000000 } } }), recommend:(auth,data={cityId:'seoul',country:'KOR',date:'2099-10-01',lang:'ko'})=>exports.recommendPlaces({data,auth,rawRequest:{ip:'fixture'}}),
@@ -192,27 +200,42 @@ test('only the verified administrator email bypasses empty credits', async () =>
 });
 
 test('social login issues a token only for a provider profile with an id', async () => {
-  const kakao = fixture({ socialProfile: { id: 42, properties: { nickname: 'traveler' } } });
-  const ok = await kakao.social('kakao');
+  const naver = fixture({ socialProfile: { resultcode: '00', response: { id: '42', name: 'traveler' } } });
+  const ok = await naver.social('naver');
   assert.equal(ok.code, 200);
   assert.equal(ok.body.data.customToken, 'custom-token');
-  assert.ok(kakao.calls.includes('token:kakao:42'));
+  assert.ok(naver.calls.includes('token:naver:42'));
 
-  // Without an id every such caller would share one real account named kakao:undefined.
-  for (const [provider, socialProfile] of [['kakao', {}], ['naver', { resultcode: '024', message: 'Authentication failed' }], ['naver', { resultcode: '00', response: {} }]]) {
+  // Without an id every such caller would share one real account named naver:undefined.
+  for (const socialProfile of [{ resultcode: '024', message: 'Authentication failed' }, { resultcode: '00', response: {} }]) {
     const app = fixture({ socialProfile });
-    const { code, body } = await app.social(provider);
-    assert.equal(code, 500, provider);
-    assert.equal(body.data.error, '소셜 계정 정보를 확인할 수 없습니다.', provider);
-    assert.ok(!app.calls.some(call => call.startsWith('token:')), provider);
+    const { code, body } = await app.social('naver');
+    assert.equal(code, 500);
+    assert.equal(body.data.error, '소셜 계정 정보를 확인할 수 없습니다.');
+    assert.ok(!app.calls.some(call => call.startsWith('token:')));
   }
 
   // Provider/library errors carry internal detail (URLs, status text); the client gets a fixed message.
-  const down = await fixture({ socialProfile: new Error('connect ECONNREFUSED 10.0.0.1:443 kapi.kakao.com') }).social('kakao');
+  const down = await fixture({ socialProfile: new Error('connect ECONNREFUSED 10.0.0.1:443 openapi.naver.com') }).social('naver');
   assert.equal(down.code, 500);
   assert.equal(down.body.data.error, '소셜 로그인을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
-  const unsupported = await fixture().social('google');
-  assert.equal(unsupported.body.data.error, "지원하지 않는 소셜 로그인 플랫폼입니다. ('kakao' 또는 'naver' 만 가능)");
+  for (const provider of ['google', 'kakao']) {
+    const unsupported = await fixture().social(provider);
+    assert.equal(unsupported.code, 500, provider);
+    assert.equal(unsupported.body.data.error, "지원하지 않는 소셜 로그인 플랫폼입니다. ('naver' 만 가능)", provider);
+  }
+
+  // Existing email on another login method must not create an empty account or reveal the original provider.
+  const collision = fixture({
+    socialProfile: { resultcode: '00', response: { id: '99', email: 'taken@example.com', name: 'traveler' } },
+    getUserError: Object.assign(new Error('missing'), { code: 'auth/user-not-found' }),
+    createUser: () => { throw Object.assign(new Error('email exists'), { code: 'auth/email-already-exists' }); },
+  });
+  const rejected = await collision.social('naver');
+  assert.equal(rejected.code, 500);
+  assert.equal(rejected.body.data.error, '이 이메일은 다른 로그인 방법으로 이미 가입되어 있어요. 원래 쓰던 방법으로 로그인해 주세요.');
+  assert.equal(collision.createdUsers.length, 1);
+  assert.ok(!collision.calls.some(call => call.startsWith('token:')));
 });
 
 

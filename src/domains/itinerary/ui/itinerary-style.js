@@ -1205,8 +1205,7 @@ export const itineraryStyles = `
 
           .save-btn,
           .share-btn,
-          .download-btn,
-          .kakao-share-btn {
+          .download-btn {
             min-height: 44px;
           }
 
@@ -1306,8 +1305,7 @@ export const itineraryStyles = `
            한 곳만 고쳐지는 날이 오게 돼 있었다. */
         .save-btn,
         .share-btn,
-        .download-btn,
-        .kakao-share-btn {
+        .download-btn {
           width: 100%;
           padding: 1rem 2rem;
           font-family: inherit;
@@ -1365,26 +1363,4 @@ export const itineraryStyles = `
           border-color: var(--cp-rule);
           cursor: not-allowed;
         }
-
-        /* 카카오만 색이 남는다 — 브랜드 가이드가 값을 못박고 있어서
-           무채색으로 바꾸면 심사에서 막힌다. 로그인 화면의 .social-btn 과
-           같은 처리(밝기를 건드리지 않고 테두리 한 겹을 더 두른다). */
-        .kakao-share-btn {
-          background: var(--cp-kakao);
-          color: var(--cp-kakao-ink);
-          border: var(--cp-hair) solid var(--cp-kakao);
-          display: none;
-          outline: 2px solid transparent;
-          outline-offset: 2px;
-          transition: outline-color 0.12s linear;
-        }
-
-        .kakao-share-btn:hover,
-        .kakao-share-btn:focus-visible {
-          outline-color: var(--cp-ink);
-        }
-
-
-
-      
 `;

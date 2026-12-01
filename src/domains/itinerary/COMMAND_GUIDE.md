@@ -59,7 +59,7 @@
 - Public sharing requires confirmation before creating a shared copy. After confirmation, verify that the same account and plan are still active, then snapshot the latest edits. Re-sharing an existing shared copy requires neither confirmation nor a new write.
 - New sharing requires a saved private source. Atomically create an immutable `shared_itineraries` snapshot with `sourceId`/`ownerId` and a content-free `shared_itinerary_status` receipt. Security rules deny snapshot reads when that source no longer exists with the same owner; only then may clients read the receipt. Never label network/permission errors as deletion without the server receipt.
 - Shared loads always read the server, not persistent or in-memory cached content. While open, recheck server access every 15 seconds (8-second request deadline), without overlapping requests; focus/offline events also recheck. Do not rely on shared-document listeners to detect private-source deletion. Clear dates, places, map and actions before displaying a deletion/error state. Cancel checks and ignore late responses when leaving. Independent recipient copies remain private and unaffected. Legacy unlinked snapshots cannot be safely mapped to their source and remain compatible.
-- `ui/itinerary-share-delivery.js` only delivers a prepared URL to the clipboard or Kakao. Keep SDK loading lazy and propagate errors so the view can restore its buttons and show an error.
+- `ui/itinerary-share-delivery.js` only delivers a prepared URL to the clipboard and propagates errors so the view can restore its buttons and show an error.
 
 ## Home upcoming trip
 

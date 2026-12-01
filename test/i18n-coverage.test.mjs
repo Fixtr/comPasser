@@ -177,7 +177,7 @@ const lineAt = (text, index) => text.slice(0, index).split('\n').length;
  * 섞여 있을 때 부모에 키를 달면, 번역이 `textContent` 를 통째로 갈아 **아이콘을
  * 지운다.** 글자에는 글자만 감싸는 태그를 주라는 뜻이다:
  *
- *     <button><svg …/><span data-i18n="loginWithKakao">카카오로 시작하기</span></button>
+ *     <button><svg …/><span data-i18n="loginWithNaver">네이버로 시작하기</span></button>
  */
 function untranslated(source, isHtml) {
   const clean = stripComments(source);

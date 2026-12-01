@@ -160,34 +160,6 @@ export function setupShareListener(view) {
   }
 }
 
-export function setupKakaoShareListener(view) {
-  const kakaoBtn = view.shadowRoot.getElementById('kakao-share-btn');
-  if (kakaoBtn) {
-    kakaoBtn.addEventListener('click', async () => {
-      trackEvent('share_kakao_click');
-      if (!view.currentItinerary) return;
-
-      const originalText = kakaoBtn.textContent;
-      try {
-        kakaoBtn.textContent = t('creatingLink');
-        kakaoBtn.disabled = true;
-
-        const shareUrl = await view.getShareUrl();
-        if (!shareUrl) return;
-
-        await itineraryShareDelivery.shareToKakao(shareUrl);
-        if (!await view.actions.linkDelivered(shareUrl)) throw new Error('The shared trip no longer opens');
-      } catch (error) {
-        console.error("Kakao Share error:", error);
-        view.showToast(t('kakaoShareFailed'), true);
-      } finally {
-        kakaoBtn.textContent = originalText;
-        kakaoBtn.disabled = false;
-      }
-    });
-  }
-}
-
 export function setupDownloadListener(view) {
   const downloadBtn = view.shadowRoot.getElementById('download-image-btn');
   if (downloadBtn) {

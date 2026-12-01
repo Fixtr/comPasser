@@ -226,8 +226,7 @@ async (page) => {
     const requestUrl = route.request().url();
     const pathname = requestUrl.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
     if (!requestUrl.startsWith(origin+'/')) {
-      // No analytics, real auth, AI, Maps, or Kakao requests leave this harness.
-      if(pathname.includes('kakao.min.js')) return route.fulfill({contentType:'text/javascript',body:`window.Kakao={isInitialized:()=>true,Share:{sendDefault:payload=>window.__smoke.kakao.push(payload)}};`});
+      // No analytics, real auth, AI, or Maps requests leave this harness.
       if(route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:''});
       if(route.request().resourceType()==='image') return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'});
       return route.fulfill({status:200,body:''});
@@ -240,7 +239,7 @@ async (page) => {
     window.__smoke = {
       user:stored ? JSON.parse(stored):{uid:'smokeOwner',displayName:'검증 계정',email:'smoke@example.invalid',emailVerified:true,providerData:[]},
       creditBalance:Number(sessionStorage.getItem('__smoke_credits') ?? 3),
-      calls:[], requests:[], pending:[], kakao:[],
+      calls:[], requests:[], pending:[],
     };
     // The Ionic shell mounts <itinerary-view> only on /view, which shows the session draft or bounces to /plan.
     window.__smoke.openPlan = async (plan, { path = '/view' } = {}) => {

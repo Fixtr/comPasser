@@ -84,7 +84,7 @@ exports.getGenerationCredits = onCall({ timeoutSeconds: 30, maxInstances: 5 }, a
 // adMobRewardCallback is paused (2026-10-21): ADMOB_REWARDED_AD_UNITS was never configured, so every callback failed.
 // admob-reward.js and grantAdReward stay; restore the export and its verifier from git history when ad units exist.
 
-// Without a provider id every such caller would share one real account named kakao:undefined.
+// Without a provider id every such caller would share one real account named naver:undefined.
 const SOCIAL_PROFILE_MISSING = '소셜 계정 정보를 확인할 수 없습니다.';
 // Only these validation messages reach the client; provider and SDK errors can carry internal detail.
 const socialError = message => Object.assign(new Error(message), { expose: true });
@@ -114,19 +114,7 @@ exports.verifySocialToken = functions.https.onRequest((req, res) => {
             };
 
             // 1. 소셜 플랫폼 API를 통한 토큰 검증 및 프로필 획득
-            if (provider === "kakao") {
-                const response = await axios.get("https://kapi.kakao.com/v2/user/me", {
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-                const data = response.data;
-                if (!data?.id) throw socialError(SOCIAL_PROFILE_MISSING);
-
-                uid = `kakao:${data.id}`;
-                userInfo.email = data.kakao_account?.email;
-                userInfo.displayName = data.properties?.nickname;
-                userInfo.photoURL = data.properties?.profile_image;
-
-            } else if (provider === "naver") {
+            if (provider === "naver") {
                 const response = await axios.get("https://openapi.naver.com/v1/nid/me", {
                     headers: { Authorization: `Bearer ${token}` },
                 });
@@ -140,7 +128,7 @@ exports.verifySocialToken = functions.https.onRequest((req, res) => {
                 userInfo.photoURL = data.profile_image;
 
             } else {
-                throw socialError("지원하지 않는 소셜 로그인 플랫폼입니다. ('kakao' 또는 'naver' 만 가능)");
+                throw socialError("지원하지 않는 소셜 로그인 플랫폼입니다. ('naver' 만 가능)");
             }
 
             // 2. Firebase Auth 유저 확인/생성 및 커스텀 토큰 발급
@@ -159,7 +147,15 @@ exports.verifySocialToken = functions.https.onRequest((req, res) => {
                     if (userInfo.displayName) userRecordData.displayName = userInfo.displayName;
                     if (userInfo.photoURL) userRecordData.photoURL = userInfo.photoURL;
 
-                    await admin.auth().createUser(userRecordData);
+                    try {
+                        await admin.auth().createUser(userRecordData);
+                    } catch (createError) {
+                        // 기존 계정과 같은 이메일이면 빈 새 계정을 만들지 않고 원래 수단으로 로그인하도록 안내한다.
+                        if (createError.code === "auth/email-already-exists") {
+                            throw socialError("이 이메일은 다른 로그인 방법으로 이미 가입되어 있어요. 원래 쓰던 방법으로 로그인해 주세요.");
+                        }
+                        throw createError;
+                    }
                     console.log(`New user created: ${uid}`);
                 } else {
                     throw error; // 다른 Auth 에러는 위로 던짐

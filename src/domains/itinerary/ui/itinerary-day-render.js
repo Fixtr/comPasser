@@ -48,9 +48,6 @@ export function renderCurrentState(view) {
   const shareBtn = view.shadowRoot.getElementById('share-itinerary-btn');
   if (shareBtn) shareBtn.style.display = 'block';
 
-  const kakaoBtn = view.shadowRoot.getElementById('kakao-share-btn');
-  if (kakaoBtn) kakaoBtn.style.display = 'block';
-
   const downloadBtn = view.shadowRoot.getElementById('download-image-btn');
   if (downloadBtn) downloadBtn.style.display = 'block';
 

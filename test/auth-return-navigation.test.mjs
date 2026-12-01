@@ -43,7 +43,6 @@ function authView(file, className, search = '', { authError, popup = { closed: f
     environment: { VITE_NAVER_CLIENT_ID: 'test-client' },
     app: {}, getFunctions: () => ({}),
     httpsCallable: () => async () => ({ data: { customToken: 'test-token' } }),
-    loadKakaoSdk: async () => ({ Auth: { login: ({ success }) => success({ access_token: 'test-token' }) } }),
     // 인증 성공 직후 전역 구독이 URL을 바꾼 상황을 재현한다.
     loginWithCustomToken: async () => { location.search = ''; },
     signUpWithEmail: async (...args) => { if (authError) throw authError; signups.push(args); location.search = ''; },
@@ -102,17 +101,7 @@ test('가입 메일에 외부 목적지를 전달하지 않는다', async () => 
   assert.deepEqual(join.signups, [['traveler@example.com', 'test-password', null]]);
 });
 
-test('카카오 인증 구독이 URL을 먼저 바꾸어도 일정으로 복귀한다', async () => {
-  const login = authView('login-view.js', 'LoginView', '?next=%2Fshare%2Fabc123');
-  await login.click('kakao-btn');
-  assert.equal(login.location.search, '');
-  assert.deepEqual(login.navigations, ['/share/abc123']);
-});
-
-test('카카오·네이버 재로그인도 삭제 실행 없이 계정 관리 화면으로 복귀한다', async () => {
-  const kakao=authView('login-view.js','LoginView','?next=%2Fprofile%2Fsecurity');
-  await kakao.click('kakao-btn');
-  assert.deepEqual(kakao.navigations,['/profile/security']);
+test('네이버 재로그인도 삭제 실행 없이 계정 관리 화면으로 복귀한다', async () => {
   const naver=authView('login-view.js','LoginView','?next=%2Fprofile%2Fsecurity');
   await naver.click('naver-btn');
   await naver.messages.get('message')({origin:naver.location.origin,data:{type:'NAVER_OAUTH',token:'test-token',state:naver.session.get('naver_oauth_state')}});

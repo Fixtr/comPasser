@@ -27,7 +27,7 @@ import { showToast as showGlobalToast } from '../../../utils/toast.js';
 import { verifyRouteImprovement, startRouteImprovement, applyTransitDelaysToActiveDay } from './itinerary-transit-adjust.js';
 import { renderPageHeading, renderCurrentState, renderDayTabs, renderActiveDay } from './itinerary-day-render.js';
 import { setupCardCarousel, refreshNextLegs, sheetListChanged, isPhoneCards, openCardDetail } from './card-carousel.js';
-import { setupSaveListener, saveButtons, getShareUrl, setupShareListener, setupKakaoShareListener, setupDownloadListener, downloadCalendar, downloadAsImage } from './itinerary-share-save.js';
+import { setupSaveListener, saveButtons, getShareUrl, setupShareListener, setupDownloadListener, downloadCalendar, downloadAsImage } from './itinerary-share-save.js';
 import { loadItineraryById, retryFailedLoad } from './itinerary-loading.js';
 import { buildInsertSlot, openReplacement, openInsertForm, insertPlaceAt, improveRouteOrder, handleItemEdit, trimActiveDayToEndTime } from './itinerary-editing.js';
 import { refreshEndTimeWarning, updateAnchorWarning, refreshCostSummary, refreshTransitNotice, renderEndTimeWarning } from './itinerary-notices.js';
@@ -98,7 +98,6 @@ export default class ItineraryView extends HTMLElement {
 
     this.setupSaveListener();
     this.setupShareListener();
-    this.setupKakaoShareListener();
     this.setupDownloadListener();
     this.setupDayControls();
     setupCardCarousel(this);
@@ -432,8 +431,6 @@ export default class ItineraryView extends HTMLElement {
 
   setupShareListener() { return setupShareListener(this); }
 
-  setupKakaoShareListener() { return setupKakaoShareListener(this); }
-
   setupDownloadListener() { return setupDownloadListener(this); }
 
   downloadCalendar() { return downloadCalendar(this); }
@@ -616,7 +613,6 @@ export default class ItineraryView extends HTMLElement {
           <button id="download-image-btn" class="download-btn" data-i18n="downloadTicketBtn">${t('downloadTicketBtn')}</button>
           <button id="calendar-export-btn" class="download-btn" data-i18n="calendarExportBtn">${t('calendarExportBtn')}</button>
           <button id="share-itinerary-btn" class="share-btn" data-i18n="shareItineraryBtn">일정 공유하기</button>
-          <button id="kakao-share-btn" class="kakao-share-btn" data-i18n="kakaoShareBtn">카카오톡 공유하기</button>
         </div>
         <!-- 주 버튼은 .itinerary-actions **밖**에 있어야 한다.
 
@@ -706,8 +702,6 @@ export default class ItineraryView extends HTMLElement {
     if (downloadBtn) downloadBtn.style.display = 'none';
     const calendarBtn = this.shadowRoot.getElementById('calendar-export-btn');
     if (calendarBtn) calendarBtn.style.display = 'none';
-    const kakaoBtn = this.shadowRoot.getElementById('kakao-share-btn');
-    if (kakaoBtn) kakaoBtn.style.display = 'none';
     this.renderEndTimeWarning(0);
     this.lastTransitRoutes = [];
     this.transitUnavailable = false;
