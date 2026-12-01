@@ -251,7 +251,9 @@ export default class LoginView extends HTMLElement {
                   window.navigate(targetPath);
               } catch (err) {
                   console.error('[Naver] Social login failed:', err.message || 'Unknown error');
-                  errorMsg.textContent = t('socialLoginFailed');
+                  errorMsg.textContent = t(err?.details?.reason === 'email-already-registered'
+                      ? 'socialEmailAlreadyRegistered'
+                      : 'socialLoginFailed');
                   errorMsg.style.display = 'block';
               } finally {
                   naverBtn.disabled = false;

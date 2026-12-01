@@ -59,13 +59,20 @@ test('normal owner writes are allowed; active job blocks profile, private and sh
         const uid = `owner-${state}`;
         assert.equal((await request(`users/${uid}`, { method: 'PATCH', user: uid, data: { birthday: '2000-01-01' } })).status, 200);
         await seed(`itineraries/${uid}`, { userId: uid, title: 'old' });
+        await seed(`discovery_saves/${uid}`, { places: {} });
+        await seed(`public_courses/${uid}`, { ownerId: uid, sourceId: uid, title: 'course' });
+        await seed(`course_reviews/private_${uid}`, { userId: uid, courseId: 'private', comment: 'mine' });
         await seed(`account_deletions/${uid}`, { state });
         for (const [path, data] of [[`users/${uid}`, { birthday: '2001-01-01' }], [`itineraries/${uid}-new`, { userId: uid, title: 'new' }], [`itineraries/${uid}`, { userId: uid, title: 'rename' }], [`shared_itineraries/${uid}`, { title: 'new' }]]) {
             assert.equal((await request(path, { method: 'PATCH', user: uid, data })).status, 403, path);
         }
         assert.equal((await request(`users/${uid}`, { user: uid })).status, 200);
         assert.equal((await request(`itineraries/${uid}`, { user: uid })).status, 200);
+        assert.equal((await request(`discovery_saves/${uid}`, { user: uid })).status, 200);
+        assert.equal((await request(`course_reviews/private_${uid}`, { user: uid })).status, 200);
         assert.equal((await request(`itineraries/${uid}`, { method: 'DELETE', user: uid })).status, 403);
+        assert.equal((await request(`public_courses/${uid}`, { method: 'DELETE', user: uid })).status, 403);
+        assert.equal((await request(`course_reviews/private_${uid}`, { method: 'DELETE', user: uid })).status, 403);
     }
 });
 test('job is owner-readable but never client-writable; receipt is never client-readable', async () => {
@@ -82,14 +89,19 @@ test('completed job fences old tokens on read, write and delete but permits a fr
     await seed('users/reenrolled', { birthday: '2000-01-01' });
     await seed('itineraries/reenrolledTrip', { userId: 'reenrolled', title: 'fresh' });
     await seed('discovery_saves/reenrolled', { places: {} });
+    await seed('public_courses/reenrolledCourse', { ownerId: 'reenrolled', sourceId: 'reenrolledTrip', title: 'course' });
+    await seed('course_reviews/privateCourse_reenrolled', { userId: 'reenrolled', courseId: 'privateCourse', comment: 'mine' });
     for (const [authTime, expected] of [[1999, 403], [2000, 403], [2001, 200]]) {
         assert.equal((await request('users/reenrolled', { method: 'PATCH', user: 'reenrolled', authTime, data: { birthday: '2000-01-01' } })).status, expected);
         assert.equal((await request('users/reenrolled', { user: 'reenrolled', authTime })).status, expected);
         assert.equal((await request('discovery_saves/reenrolled', { user: 'reenrolled', authTime })).status, expected);
         assert.equal((await request('itineraries/reenrolledTrip', { user: 'reenrolled', authTime })).status, expected);
+        assert.equal((await request('course_reviews/privateCourse_reenrolled', { user: 'reenrolled', authTime })).status, expected);
     }
-    assert.equal((await request('itineraries/reenrolledTrip', { method: 'DELETE', user: 'reenrolled', authTime: 2000 })).status, 403);
-    assert.equal((await request('itineraries/reenrolledTrip', { method: 'DELETE', user: 'reenrolled', authTime: 2001 })).status, 200);
+    for (const path of ['itineraries/reenrolledTrip', 'public_courses/reenrolledCourse', 'course_reviews/privateCourse_reenrolled']) {
+        assert.equal((await request(path, { method: 'DELETE', user: 'reenrolled', authTime: 2000 })).status, 403, path);
+        assert.equal((await request(path, { method: 'DELETE', user: 'reenrolled', authTime: 2001 })).status, 200, path);
+    }
 });
 test('other owners retain access and existing public shares remain guest-readable and immutable', async () => {
     assert.equal((await request('users/unaffected', { method: 'PATCH', user: 'unaffected', data: { birthday: '2000-01-01' } })).status, 200);

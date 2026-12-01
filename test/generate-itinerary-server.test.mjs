@@ -211,18 +211,20 @@ test('social login issues a token only for a provider profile with an id', async
     const app = fixture({ socialProfile });
     const { code, body } = await app.social('naver');
     assert.equal(code, 500);
-    assert.equal(body.data.error, '소셜 계정 정보를 확인할 수 없습니다.');
+    assert.equal(body.error.status, 'INTERNAL');
+    assert.equal(body.error.message, '소셜 계정 정보를 확인할 수 없습니다.');
     assert.ok(!app.calls.some(call => call.startsWith('token:')));
   }
 
   // Provider/library errors carry internal detail (URLs, status text); the client gets a fixed message.
   const down = await fixture({ socialProfile: new Error('connect ECONNREFUSED 10.0.0.1:443 openapi.naver.com') }).social('naver');
   assert.equal(down.code, 500);
-  assert.equal(down.body.data.error, '소셜 로그인을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  assert.equal(down.body.error.status, 'INTERNAL');
+  assert.equal(down.body.error.message, '소셜 로그인을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
   for (const provider of ['google', 'kakao']) {
     const unsupported = await fixture().social(provider);
     assert.equal(unsupported.code, 500, provider);
-    assert.equal(unsupported.body.data.error, "지원하지 않는 소셜 로그인 플랫폼입니다. ('naver' 만 가능)", provider);
+    assert.equal(unsupported.body.error.message, "지원하지 않는 소셜 로그인 플랫폼입니다. ('naver' 만 가능)", provider);
   }
 
   // Existing email on another login method must not create an empty account or reveal the original provider.
@@ -232,8 +234,14 @@ test('social login issues a token only for a provider profile with an id', async
     createUser: () => { throw Object.assign(new Error('email exists'), { code: 'auth/email-already-exists' }); },
   });
   const rejected = await collision.social('naver');
-  assert.equal(rejected.code, 500);
-  assert.equal(rejected.body.data.error, '이 이메일은 다른 로그인 방법으로 이미 가입되어 있어요. 원래 쓰던 방법으로 로그인해 주세요.');
+  assert.equal(rejected.code, 409);
+  assert.deepEqual(JSON.parse(JSON.stringify(rejected.body)), {
+    error: {
+      status: 'ALREADY_EXISTS',
+      message: '이 이메일은 다른 로그인 방법으로 이미 가입되어 있어요. 원래 쓰던 방법으로 로그인해 주세요.',
+      details: { reason: 'email-already-registered' },
+    },
+  });
   assert.equal(collision.createdUsers.length, 1);
   assert.ok(!collision.calls.some(call => call.startsWith('token:')));
 });

@@ -164,7 +164,7 @@ export async function logout({ keepLocalData = false } = {}) {
 }
 
 /**
- * 서버가 발급한 커스텀 토큰으로 로그인한다(카카오·네이버).
+ * 서버가 발급한 커스텀 토큰으로 로그인한다(네이버).
  *
  * 예전에는 `login-view.js` 가 `firebase/auth` 를 직접 들여와 모듈 최상단에서
  * `getAuth(app)` 를 부르고 있었다. 그러면 **인증을 어떻게 시작하는지가 모듈

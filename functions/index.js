@@ -87,7 +87,8 @@ exports.getGenerationCredits = onCall({ timeoutSeconds: 30, maxInstances: 5 }, a
 // Without a provider id every such caller would share one real account named naver:undefined.
 const SOCIAL_PROFILE_MISSING = '소셜 계정 정보를 확인할 수 없습니다.';
 // Only these validation messages reach the client; provider and SDK errors can carry internal detail.
-const socialError = message => Object.assign(new Error(message), { expose: true });
+const socialError = (message, { status = 'INTERNAL', httpStatus = 500, details } = {}) =>
+    Object.assign(new Error(message), { expose: true, status, httpStatus, details });
 
 exports.verifySocialToken = functions.https.onRequest((req, res) => {
     // CORS 및 Preflight(OPTIONS) 요청 허용을 위해 전체 로직을 cors로 래핑
@@ -152,7 +153,10 @@ exports.verifySocialToken = functions.https.onRequest((req, res) => {
                     } catch (createError) {
                         // 기존 계정과 같은 이메일이면 빈 새 계정을 만들지 않고 원래 수단으로 로그인하도록 안내한다.
                         if (createError.code === "auth/email-already-exists") {
-                            throw socialError("이 이메일은 다른 로그인 방법으로 이미 가입되어 있어요. 원래 쓰던 방법으로 로그인해 주세요.");
+                            throw socialError(
+                                "이 이메일은 다른 로그인 방법으로 이미 가입되어 있어요. 원래 쓰던 방법으로 로그인해 주세요.",
+                                { status: 'ALREADY_EXISTS', httpStatus: 409, details: { reason: 'email-already-registered' } }
+                            );
                         }
                         throw createError;
                     }
@@ -180,8 +184,15 @@ exports.verifySocialToken = functions.https.onRequest((req, res) => {
                 console.error(`[${provider}] Token Verification Error:`, error.message);
             }
 
-            // 클라이언트에게는 500 에러와 함께 구조화된 에러 메시지 전송
-            return res.status(500).send({ data: { error: error.expose ? error.message : '소셜 로그인을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.' } });
+            // httpsCallable 프로토콜 형식({ error: { status, message, details } })으로 응답해야 클라이언트에서 details를 읽는다.
+            const httpStatus = error.expose && Number.isInteger(error.httpStatus) ? error.httpStatus : 500;
+            return res.status(httpStatus).send({
+                error: {
+                    status: error.expose && error.status ? error.status : 'INTERNAL',
+                    message: error.expose ? error.message : '소셜 로그인을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                    ...(error.expose && error.details ? { details: error.details } : {}),
+                },
+            });
         }
     });
 });

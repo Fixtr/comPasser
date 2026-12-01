@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { getSafeReturnPath } from '../src/app/route-decision.mjs';
 
 // 실제 화면의 이벤트 핸들러를 실행하되 DOM과 외부 인증만 작은 가짜로 대체한다.
-function authView(file, className, search = '', { authError, popup = { closed: false } } = {}) {
+function authView(file, className, search = '', { authError, callableError, popup = { closed: false } } = {}) {
   const elements = new Map();
   const element = (id) => {
     if (!elements.has(id)) elements.set(id, {
@@ -42,7 +42,7 @@ function authView(file, className, search = '', { authError, popup = { closed: f
     isInAppBrowser: () => false,
     environment: { VITE_NAVER_CLIENT_ID: 'test-client' },
     app: {}, getFunctions: () => ({}),
-    httpsCallable: () => async () => ({ data: { customToken: 'test-token' } }),
+    httpsCallable: () => async () => { if (callableError) throw callableError; return { data: { customToken: 'test-token' } }; },
     // 인증 성공 직후 전역 구독이 URL을 바꾼 상황을 재현한다.
     loginWithCustomToken: async () => { location.search = ''; },
     signUpWithEmail: async (...args) => { if (authError) throw authError; signups.push(args); location.search = ''; },
@@ -167,6 +167,31 @@ test('팝업이 차단되면 네이버 버튼을 되돌리고 기다리지 않�
   assert.equal(login.element('naver-btn').innerHTML, 'NAVER');
   assert.equal(login.element('error-msg').textContent, 'popupBlocked');
   assert.equal(login.messages.has('message'), false);
+});
+
+test('네이버 로그인에서 중복 이메일 오류는 전용 안내를, 그 외 오류는 일반 실패 문구를 보여 준다', async () => {
+  const duplicate = authView('login-view.js', 'LoginView', '', {
+    callableError: Object.assign(new Error('already exists'), { details: { reason: 'email-already-registered' } }),
+  });
+  await duplicate.click('naver-btn');
+  await duplicate.messages.get('message')({
+    origin: duplicate.location.origin,
+    data: { type: 'NAVER_OAUTH', token: 'test-token', state: duplicate.session.get('naver_oauth_state') },
+  });
+  assert.equal(duplicate.element('error-msg').textContent, 'socialEmailAlreadyRegistered');
+  assert.equal(duplicate.element('error-msg').style.display, 'block');
+  assert.deepEqual(duplicate.navigations, []);
+
+  const other = authView('login-view.js', 'LoginView', '', {
+    callableError: new Error('network error'),
+  });
+  await other.click('naver-btn');
+  await other.messages.get('message')({
+    origin: other.location.origin,
+    data: { type: 'NAVER_OAUTH', token: 'test-token', state: other.session.get('naver_oauth_state') },
+  });
+  assert.equal(other.element('error-msg').textContent, 'socialLoginFailed');
+  assert.equal(other.element('error-msg').style.display, 'block');
 });
 
 test('로그인·가입 화면은 떠날 때 언어 변경 구독을 해제한다', () => {

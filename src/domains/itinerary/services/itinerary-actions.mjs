@@ -81,7 +81,7 @@ export function createItineraryActions({
       }
       const userId = getCurrentUser()?.uid;
       if (!userId) return { status: 'login-required' };
-      // 복사나 카카오 전달이 실패한 링크는 이미 동의받은 같은 내용이므로 공개 문서를 또 만들지 않는다.
+      // 복사가 실패한 링크는 이미 동의받은 같은 내용이므로 공개 문서를 또 만들지 않는다.
       const kept = state.undeliveredLink;
       if (kept && kept.userId === userId && kept.sourceId === entry.source.id && kept.plan === publishedContent(entry.plan)) {
         state.keepUndeliveredLink({ ...kept, reused: true });
