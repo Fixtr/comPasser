@@ -11,6 +11,7 @@ playwright-report/
 # --- Local env files (절대 커밋 금지) ---
 .env
 .env.local
+.env.development
 .env.*.local
 functions/.env
 functions/.env.local

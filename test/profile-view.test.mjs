@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readProfileViewSource } from './helpers/profile-view-sources.mjs';
 import { createEmptyProfile, createProfileService } from '../src/domains/profile/services/profile-service.mjs';
+import { escapeHtml } from '../src/utils/html-safety.mjs';
 import { shiftItineraryDates, itineraryStartDate, copyTitle } from '../src/domains/itinerary/services/itinerary-duplicate.mjs';
 
 // 실제 화면 핸들러와 서비스를 함께 실행한다. DOM 표시와 외부 SDK만 대체한다.
@@ -86,6 +87,7 @@ function fixture({ user = { uid: 'owner' }, data, hooks = {} } = {}) {
     },
     showErrorToast: (...args) => calls.toasts.push(args),
     showToast: (...args) => calls.notices.push(args),
+    escapeHtml,
     navigator: hooks.navigator || { onLine: true },
     shiftItineraryDates, itineraryStartDate, copyTitle, todayString: () => '2026-11-10',
     async saveItinerary(...args) { calls.saves.push(structuredClone(args)); await hooks.save?.(); return 'copy'; },
@@ -408,4 +410,32 @@ test('프로필 화면의 문구는 코드에 한국어로 박혀 있지 않고 
   const code = readProfileViewSource()
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(code, /[가-힣]/);
+});
+
+test('생년월일 필드는 저장된 HTML/스크립트 문자열을 innerHTML에 삽입하지 않고 텍스트·속성 값으로만 렌더링한다', () => {
+  const payload = '"><img src=x onerror=alert(1)>';
+  const inputEl = element();
+  const valueTextEl = element();
+  const btnEl = element();
+  const fieldContainer = {
+    innerHTML: '',
+    querySelector(selector) {
+      if (selector === 'input') return inputEl;
+      if (selector === '.value-text') return valueTextEl;
+      return btnEl;
+    },
+  };
+  const app = fixture();
+  const origGetById = app.view.shadowRoot.getElementById;
+  app.view.shadowRoot.getElementById = id => (id === 'field-birthday' ? fieldContainer : origGetById(id));
+
+  app.view.editingField = null;
+  app.view.renderField('birthday', 'Birthday', payload, 'date');
+  assert.ok(!fieldContainer.innerHTML.includes(payload));
+  assert.equal(valueTextEl.textContent, payload);
+
+  app.view.editingField = 'birthday';
+  app.view.renderField('birthday', 'Birthday', payload, 'date');
+  assert.ok(!fieldContainer.innerHTML.includes(payload));
+  assert.equal(inputEl.value, payload);
 });

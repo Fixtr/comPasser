@@ -8,6 +8,7 @@ import { openDuplicate, closeDuplicate, confirmDuplicate, setupDuplicateListener
 import { setupSecurityListeners, setupAccountDeletionListeners } from './profile-security.js';
 import { editPublicCourse } from './profile-public-course.js';
 import { showErrorToast } from '../../../utils/toast.js';
+import { escapeHtml } from '../../../utils/html-safety.mjs';
 import { t, getLang, applyTranslations } from '../../../utils/i18n.js';
 
 class ProfileView extends HTMLElement {
@@ -205,24 +206,27 @@ class ProfileView extends HTMLElement {
         if (isEditing) {
             container.innerHTML = `
                 <div class="edit-mode-container">
-                    <input type="${inputType}" id="input-${field}" class="inline-input" value="${value || ''}" placeholder="${t('fieldInputPlaceholder').replace('{0}', label)}">
+                    <input type="${escapeHtml(inputType)}" id="input-${escapeHtml(field)}" class="inline-input">
                     <div class="edit-actions">
-                        <button class="btn-save" data-field="${field}" data-i18n="saveBtn">${t('saveBtn')}</button>
-                        <button class="btn-cancel" data-field="${field}" data-i18n="cancelBtn">${t('cancelBtn')}</button>
+                        <button class="btn-save" data-field="${escapeHtml(field)}" data-i18n="saveBtn">${escapeHtml(t('saveBtn'))}</button>
+                        <button class="btn-cancel" data-field="${escapeHtml(field)}" data-i18n="cancelBtn">${escapeHtml(t('cancelBtn'))}</button>
                     </div>
                 </div>
             `;
             const input = container.querySelector('input');
+            input.value = value || '';
+            input.placeholder = t('fieldInputPlaceholder').replace('{0}', label);
             input.focus();
             container.querySelector('.btn-save').onclick = () => this.handleSave(field);
             container.querySelector('.btn-cancel').onclick = () => this.handleCancel();
         } else {
             container.innerHTML = `
                 <div class="value-wrapper">
-                    <span class="value-text ${!hasValue ? 'not-set' : ''}">${displayValue}</span>
+                    <span class="value-text ${!hasValue ? 'not-set' : ''}"></span>
                 </div>
-                <button class="btn-edit-inline" data-field="${field}" data-i18n="editFieldBtn">${t('editFieldBtn')}</button>
+                <button class="btn-edit-inline" data-field="${escapeHtml(field)}" data-i18n="editFieldBtn">${escapeHtml(t('editFieldBtn'))}</button>
             `;
+            container.querySelector('.value-text').textContent = displayValue;
             container.querySelector('.btn-edit-inline').onclick = () => this.handleEdit(field);
         }
     }

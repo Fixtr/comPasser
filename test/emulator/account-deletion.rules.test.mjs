@@ -36,10 +36,13 @@ test('password account writes require verified email without blocking social acc
 
 test('profile writes allow only birthday and cannot restore retired identity fields', async () => {
     assert.equal((await request('users/new-profile', { method: 'PATCH', user: 'new-profile', data: { birthday: '2000-01-01' } })).status, 200);
+    assert.equal((await request('users/empty-birthday', { method: 'PATCH', user: 'empty-birthday', data: { birthday: '' } })).status, 200);
     for (const data of [
         { phoneNumber: '01000000000' },
         { isVerified: 'true' },
         { birthday: '2000-01-01', phoneNumber: '01000000000' },
+        { birthday: '2000' },
+        { birthday: '"><img src=x onerror=alert(1)>' },
     ]) assert.equal((await request('users/rejected-profile', { method: 'PATCH', user: 'rejected-profile', data })).status, 403);
 
     await seed('users/legacy-profile', { birthday: '1990-01-01', phoneNumber: 'legacy', isVerified: 'true' });
@@ -54,13 +57,15 @@ test('profile writes allow only birthday and cannot restore retired identity fie
 test('normal owner writes are allowed; active job blocks profile, private and shared creation', async () => {
     for (const state of ['pending', 'blocked']) {
         const uid = `owner-${state}`;
-        assert.equal((await request(`users/${uid}`, { method: 'PATCH', user: uid, data: { birthday: '2000' } })).status, 200);
+        assert.equal((await request(`users/${uid}`, { method: 'PATCH', user: uid, data: { birthday: '2000-01-01' } })).status, 200);
         await seed(`itineraries/${uid}`, { userId: uid, title: 'old' });
         await seed(`account_deletions/${uid}`, { state });
-        for (const [path, data] of [[`users/${uid}`, { birthday: '2001' }], [`itineraries/${uid}-new`, { userId: uid, title: 'new' }], [`itineraries/${uid}`, { userId: uid, title: 'rename' }], [`shared_itineraries/${uid}`, { title: 'new' }]]) {
+        for (const [path, data] of [[`users/${uid}`, { birthday: '2001-01-01' }], [`itineraries/${uid}-new`, { userId: uid, title: 'new' }], [`itineraries/${uid}`, { userId: uid, title: 'rename' }], [`shared_itineraries/${uid}`, { title: 'new' }]]) {
             assert.equal((await request(path, { method: 'PATCH', user: uid, data })).status, 403, path);
         }
         assert.equal((await request(`users/${uid}`, { user: uid })).status, 200);
+        assert.equal((await request(`itineraries/${uid}`, { user: uid })).status, 200);
+        assert.equal((await request(`itineraries/${uid}`, { method: 'DELETE', user: uid })).status, 403);
     }
 });
 test('job is owner-readable but never client-writable; receipt is never client-readable', async () => {
@@ -72,15 +77,22 @@ test('job is owner-readable but never client-writable; receipt is never client-r
     assert.equal((await request('account_deletion_receipts/receipt', { user: 'owner' })).status, 403);
     assert.equal((await request('account_deletions/owner', { user: 'owner', method: 'DELETE' })).status, 403);
 });
-test('completed job fences old tokens but permits a fresh identity sign-in after completion', async () => {
+test('completed job fences old tokens on read, write and delete but permits a fresh identity sign-in after completion', async () => {
     await seed('account_deletions/reenrolled', { state: 'completed', completedAt: 2_000_000 });
+    await seed('users/reenrolled', { birthday: '2000-01-01' });
+    await seed('itineraries/reenrolledTrip', { userId: 'reenrolled', title: 'fresh' });
+    await seed('discovery_saves/reenrolled', { places: {} });
     for (const [authTime, expected] of [[1999, 403], [2000, 403], [2001, 200]]) {
-        const response = await request('users/reenrolled', { method: 'PATCH', user: 'reenrolled', authTime, data: { birthday: '2000' } });
-        assert.equal(response.status, expected);
+        assert.equal((await request('users/reenrolled', { method: 'PATCH', user: 'reenrolled', authTime, data: { birthday: '2000-01-01' } })).status, expected);
+        assert.equal((await request('users/reenrolled', { user: 'reenrolled', authTime })).status, expected);
+        assert.equal((await request('discovery_saves/reenrolled', { user: 'reenrolled', authTime })).status, expected);
+        assert.equal((await request('itineraries/reenrolledTrip', { user: 'reenrolled', authTime })).status, expected);
     }
+    assert.equal((await request('itineraries/reenrolledTrip', { method: 'DELETE', user: 'reenrolled', authTime: 2000 })).status, 403);
+    assert.equal((await request('itineraries/reenrolledTrip', { method: 'DELETE', user: 'reenrolled', authTime: 2001 })).status, 200);
 });
 test('other owners retain access and existing public shares remain guest-readable and immutable', async () => {
-    assert.equal((await request('users/unaffected', { method: 'PATCH', user: 'unaffected', data: { birthday: '2000' } })).status, 200);
+    assert.equal((await request('users/unaffected', { method: 'PATCH', user: 'unaffected', data: { birthday: '2000-01-01' } })).status, 200);
     await seed('shared_itineraries/public', { title: 'public' });
     assert.equal((await request('shared_itineraries/public')).status, 200);
     assert.equal((await request('shared_itineraries/public', { method: 'PATCH', user: 'unaffected', data: { title: 'changed' } })).status, 403);
