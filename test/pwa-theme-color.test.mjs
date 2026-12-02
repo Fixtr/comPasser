@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -43,7 +44,7 @@ test('첫 화면(.boot) 배경이 앱 지면색과 같다', () => {
 
 test('네이티브 앱의 창 바탕도 앱 지면색과 같다', () => {
   // 웹뷰가 첫 화면을 그리기 전에는 창과 웹뷰의 바탕이 보인다. 흰색이면 앱이 희게 떴다가 회색이 된다.
-  // 스플래시 그림(PNG)은 여기서 보지 않는다. 다시 그리는 스크립트가 없어 흰 채로 남아 있다.
+  // iOS 스플래시 그림(PNG)은 아래 테스트가 따로 본다.
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
   const paper = token('paper');
   assert.equal(JSON.parse(read('../capacitor.config.json')).backgroundColor.toLowerCase(), paper);
@@ -109,4 +110,53 @@ test('핀치 줌을 막지 않는다', () => {
 test('노치 아래로 내용이 숨지 않는다', () => {
   // viewport-fit=cover 를 쓰면 상태 표시줄 아래까지 내용이 들어간다.
   assert.match(css, /env\(safe-area-inset-top\)/, '위쪽 안전 영역을 비켜 주지 않는다');
+});
+
+/** 8비트 RGB/RGBA, 비인터레이스 PNG 의 한 픽셀을 #rrggbb 로 읽는다. 스플래시 검사에만 쓴다. */
+function pngPixel(buffer, x, y) {
+  const width = buffer.readUInt32BE(16);
+  const [depth, colourType, interlace] = [buffer[24], buffer[25], buffer[28]];
+  assert.ok(depth === 8 && (colourType === 2 || colourType === 6) && interlace === 0, 'RGB/RGBA 8비트 PNG 만 읽는다');
+  const channels = colourType === 6 ? 4 : 3;
+  const chunks = [];
+  for (let at = 8; at < buffer.length;) {
+    const length = buffer.readUInt32BE(at);
+    if (buffer.toString('latin1', at + 4, at + 8) === 'IDAT') chunks.push(buffer.subarray(at + 8, at + 8 + length));
+    at += length + 12;
+  }
+  const raw = inflateSync(Buffer.concat(chunks));
+  const stride = width * channels;
+  let previous = Buffer.alloc(stride);
+  let row;
+  for (let line = 0; line <= y; line++) {
+    const start = line * (stride + 1);
+    const filter = raw[start];
+    row = Buffer.from(raw.subarray(start + 1, start + 1 + stride));
+    for (let i = 0; i < stride; i++) {
+      const left = i >= channels ? row[i - channels] : 0;
+      const up = previous[i];
+      const upLeft = i >= channels ? previous[i - channels] : 0;
+      const p = left + up - upLeft;
+      const paeth = Math.abs(p - left) <= Math.abs(p - up) && Math.abs(p - left) <= Math.abs(p - upLeft) ? left
+        : Math.abs(p - up) <= Math.abs(p - upLeft) ? up : upLeft;
+      row[i] = (row[i] + [0, left, up, (left + up) >> 1, paeth][filter]) & 0xff;
+    }
+    previous = row;
+  }
+  return `#${[...row.subarray(x * channels, x * channels + 3)].map(v => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+test('iOS 스플래시 이미지는 지면색 바탕에 나침반 로고다 (Capacitor 기본 이미지가 아니다)', () => {
+  const paper = token('paper');
+  const dir = '../ios/App/App/Assets.xcassets/Splash.imageset/';
+  const { images } = JSON.parse(readFileSync(new URL(`${dir}Contents.json`, import.meta.url), 'utf8'));
+  assert.equal(images.length, 3);
+  for (const { filename } of images) {
+    const png = readFileSync(new URL(dir + filename, import.meta.url));
+    const size = png.readUInt32BE(16);
+    assert.equal(pngPixel(png, 0, 0), paper, `${filename} 모서리`);
+    assert.equal(pngPixel(png, size - 1, size - 1), paper, `${filename} 반대쪽 모서리`);
+    // 나침반 원의 남색 몸통(favicon.svg #1e3a8a). 바늘 왼쪽, 원 안쪽 한 점.
+    assert.equal(pngPixel(png, Math.round(size / 2 - size * 0.04), Math.round(size / 2)), '#1e3a8a', `${filename} 로고`);
+  }
 });
