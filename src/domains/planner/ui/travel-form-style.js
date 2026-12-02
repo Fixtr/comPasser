@@ -6,7 +6,8 @@
  * 결과 화면의 고정 일정 카드가 쓰는 --cp-anchor 와 같은 값이라, 입력할 때
  * 본 보라 띠가 결과 타임라인과 지도 핀에서 그대로 다시 나온다.
  *
- * 형태(radius 0, 1px 실선, 그림자 없음)는 세 가지를 동시에 산다 —
+ * 형태(회색 지면 위 선 없는 흰 카드, 버튼·입력칸은 3:1 테두리와 14px 모서리, 카드 안의 판은 눌린 회색, 그림자 없음)는
+ * 세 가지를 동시에 산다 —
  * 야외 가독성, 저사양 안드로이드 렌더 비용, html2canvas 캡처 호환.
  */
 export const travelFormStyles = `
@@ -15,8 +16,7 @@ export const travelFormStyles = `
           background: var(--cp-surface);
           color: var(--cp-ink);
           font-family: var(--cp-font);
-          border: var(--cp-hair) solid var(--cp-rule);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-card);
           padding: 2rem;
           container-type: inline-size;
         }
@@ -110,8 +110,11 @@ export const travelFormStyles = `
         .location-heading label { margin-bottom: 0; }
         .location-heading h2 { margin: 0; }
         .form-group > .location-heading { min-height: 44px; margin-bottom: 0.4rem; }
-        #discovery-dialog, #stay-dialog { width: min(960px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1.5rem; border: var(--cp-hair) solid var(--cp-rule); background: var(--cp-surface); color: var(--cp-ink); }
-        #discovery-dialog::backdrop, #stay-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+        /* 안에 흰 카드가 놓이므로 지면색이다. 그림자가 없으니 테두리가 상자의 윤곽이다. */
+        #discovery-dialog, #stay-dialog { width: min(960px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1.5rem; border: var(--cp-hair) solid var(--cp-rule); border-radius: var(--cp-radius-card); background: var(--cp-paper); color: var(--cp-ink); }
+        /* 폴백은 --cp-scrim 과 같은 값이다(계약 테스트가 묶는다). ::backdrop 은 Safari 17.4·Chrome 122 전에는
+           변수를 상속하지 못해, 폴백이 없으면 가림막이 투명해지고 지면색 상자가 뒤 화면에 묻힌다. */
+        #discovery-dialog::backdrop, #stay-dialog::backdrop { background: var(--cp-scrim, rgba(20, 20, 20, 0.55)); }
         #stay-booking-link { color: var(--cp-ink); text-underline-offset: 3px; }
         #stay-dialog .secondary-btn { min-height: 44px; }
         .discovery-modes { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
@@ -124,7 +127,7 @@ export const travelFormStyles = `
           margin-bottom: 0.9rem;
         }
 
-        /* 라벨은 결과 화면의 .info-label 과 같은 표기(모노·대문자·자간)를 쓴다.
+        /* 라벨은 작고 굵은 대문자 표기다.
            영문이 한글보다 1.6배 길어지는 문자열이 60% 라, 라벨을 작게 눌러
            입력 칸이 먼저 보이게 한다. */
         label {
@@ -141,7 +144,7 @@ export const travelFormStyles = `
           /* 자간을 주지 않는다. 대문자 라틴 라벨에는 어울리는 장식이지만
              한글에는 **음절 사이가 벌어지고 띄어쓰기가 두 칸처럼** 보인다
              ("시작 시간" 이 "시작  시간" 으로 읽혔다). 이 앱의 기본 언어가
-             한국어라 여기서는 자간을 빼는 쪽이 맞다. 모노·대문자 표기는
+             한국어라 여기서는 자간을 빼는 쪽이 맞다. 대문자 표기는
              그대로 두어 "라벨"이라는 성격은 유지한다. */
           letter-spacing: normal;
           text-transform: uppercase;
@@ -153,7 +156,7 @@ export const travelFormStyles = `
           width: 100%;
           padding: 0.75rem 0.9rem;
           border: var(--cp-hair) solid var(--cp-rule);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           font-family: inherit;
           font-size: 0.95rem;
           background: var(--cp-surface);
@@ -225,7 +228,7 @@ export const travelFormStyles = `
           --gmp-place-autocomplete-icon-padding: 0px;
 
           border: var(--cp-hair) solid var(--cp-rule);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           min-height: 48px;
           background-color: var(--cp-surface);
           transition: border-color 0.12s linear;
@@ -255,7 +258,7 @@ export const travelFormStyles = `
           background: var(--cp-ink);
           color: var(--cp-surface);
           border: var(--cp-hair) solid var(--cp-ink);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           padding: 0.9rem 2rem;
           font-family: inherit;
           font-size: 1rem;
@@ -303,7 +306,7 @@ export const travelFormStyles = `
           background: transparent;
           color: var(--cp-ink-2);
           border: var(--cp-hair) dashed var(--cp-rule);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           padding: 0.8rem 1rem;
           font-family: inherit;
           font-size: 0.9rem;
@@ -361,29 +364,21 @@ export const travelFormStyles = `
         /* 고정 일정. 왼쪽 보라 띠는 결과 화면의 카드·지도 핀과 같은 토큰이다. */
         .anchor-item {
           background: var(--cp-sunken);
-          border: var(--cp-hair) solid var(--cp-rule);
           border-left: 3px solid var(--cp-anchor);
           border-radius: var(--cp-radius);
           padding: 1.15rem 1.25rem;
           margin-bottom: 0.75rem;
           position: relative;
-          transition: border-color 0.12s linear;
         }
 
         .flight-entry {
           background: var(--cp-sunken);
-          border: var(--cp-hair) solid var(--cp-rule);
           border-radius: var(--cp-radius);
           padding: 1.15rem 1.25rem;
           margin-bottom: 0.75rem;
         }
         .flight-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
         .form-group[inert] gmp-place-autocomplete { opacity: 0.6; }
-
-        .anchor-item:hover {
-          border-color: var(--cp-ink);
-          border-left-color: var(--cp-anchor);
-        }
 
         .anchor-flexible-option, .overnight-option { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; cursor: pointer; }
         .anchor-flexible-option input, .overnight-option input { width: 20px; height: 20px; padding: 0; flex: none; }
@@ -400,7 +395,7 @@ export const travelFormStyles = `
           right: 0.5rem;
           background: none;
           border: none;
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           color: var(--cp-muted);
           font-size: 1.3rem;
           font-family: inherit;
@@ -487,7 +482,7 @@ export const travelFormStyles = `
           transform: translateX(20px);
         }
 
-        /* label 규칙(모노·대문자)이 여기까지 상속되면 문장이 읽기 어려워진다. */
+        /* label 규칙(대문자)이 여기까지 상속되면 문장이 읽기 어려워진다. */
         .toggle-label {
           font-family: var(--cp-font);
           font-size: 0.92rem;
@@ -557,7 +552,6 @@ export const travelFormStyles = `
 
         .daily-time-row {
           background: var(--cp-sunken);
-          border: var(--cp-hair) solid var(--cp-rule);
           border-radius: var(--cp-radius);
           padding: 1rem;
           margin-bottom: 0.6rem;

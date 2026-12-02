@@ -66,11 +66,11 @@ class CourseReviews extends HTMLElement {
       section { padding:12px 0; border-bottom:1px solid var(--cp-rule); }
       .comment { white-space:pre-wrap; overflow-wrap:anywhere; }
       form, label { display:grid; gap:8px; } form { margin-top:20px; }
-      input, textarea { box-sizing:border-box; width:100%; padding:10px; min-height:44px; font:inherit; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); }
+      input, textarea { box-sizing:border-box; width:100%; padding:10px; min-height:44px; font:inherit; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); }
       textarea { min-height:100px; resize:vertical; }
       a { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:13px; color:var(--cp-ink); text-underline-offset:3px; word-break:keep-all; }
       a:focus-visible { outline:2px solid var(--cp-ink); outline-offset:2px; }
-      button { min-height:44px; padding:10px; font:inherit; cursor:pointer; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); }
+      button { min-height:44px; padding:10px; font:inherit; cursor:pointer; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); }
       button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--cp-ink); outline-offset:2px; }
       button:disabled { opacity:.5; cursor:wait; }
     </style>`;

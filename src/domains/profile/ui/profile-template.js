@@ -133,17 +133,16 @@ export function profileMarkup() {
             <style>
                 ${profileStyles}
                 .profile-wrapper { max-width: 700px; margin: 0 auto; display: block; }
-                .sidebar { display:flex; gap:4px; flex-wrap:wrap; padding:4px; background:var(--cp-sunken); border-radius:8px; }
+                .sidebar { display:flex; gap:4px; flex-wrap:wrap; padding:4px; background:var(--cp-sunken); border-radius:var(--cp-radius-card); }
                 .sidebar .nav-item { flex:1; min-width:0; font-size:12px; min-height:44px; }
                 .sidebar #btn-back-home { display:none; }
                 .standalone-trips .sidebar, .standalone-trips .header-banner { display:none; }
                 .main-content { padding:16px 0; min-width:0; }
-                .card { border-radius:10px; border-color:var(--cp-rule); }
                 .list-label { font-size:12px; }
-                #profile-language { font-size:12px; min-height:32px; padding:5px 8px; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); border-radius:6px; }
-                .trip-card { border-radius:10px; display:block; }
+                #profile-language { font-size:12px; min-height:32px; padding:5px 8px; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); }
+                .trip-card { display:block; }
                 .trip-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
-                .trip-actions button { min-height:44px; font-size:12px; border:1px solid var(--cp-rule); border-radius:6px; color:var(--cp-ink); background:var(--cp-surface); padding:8px 12px; }
+                .trip-actions button { min-height:44px; font-size:12px; border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); color:var(--cp-ink); background:var(--cp-surface); padding:8px 12px; }
                 .offline-badge { font-size:11px; color:var(--cp-muted); }
                 :is(button,select,input):focus-visible { outline:3px solid var(--cp-ink); outline-offset:3px; }
                 @media(pointer:coarse) { #profile-language { min-height:44px; } }

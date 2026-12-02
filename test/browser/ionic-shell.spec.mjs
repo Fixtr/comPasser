@@ -2120,6 +2120,11 @@ test('휴대폰 결과 시트는 이름이 있고 손잡이를 한국어로 말�
   await expect(page.getByRole('dialog', { name: '일정 보기' })).toHaveAttribute('aria-modal', 'false');
   const back = page.locator('.ionic-result-back:visible');
   expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  // Glass over the map: the tint and the blur must reach the button Ionic paints inside its shadow root.
+  expect(await back.evaluate(button => {
+    const style = getComputedStyle(button.shadowRoot.querySelector('.button-native'));
+    return [style.backgroundColor, style.backdropFilter];
+  })).toEqual(['rgba(255, 255, 255, 0.8)', 'blur(12px)']);
   await page.getByRole('button', { name: 'English' }).last().click();
   await expect(page.getByRole('dialog', { name: 'Itinerary' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Resize itinerary sheet' })).toBeVisible();
@@ -2586,6 +2591,8 @@ test('휴대폰에서는 저장한 뒤 저장 줄이 물러나고, 고치면 다
   // 저장 전에는 주 버튼이 엄지 자리에 있다.
   await expect(bar).toBeVisible();
   await expect(save).toHaveText('이 일정 저장하기');
+  // 저장 줄은 유리다: 틴트는 흐림과 함께만 쓴다.
+  expect(await bar.evaluate(row => [getComputedStyle(row).backgroundColor, getComputedStyle(row).backdropFilter])).toEqual(['rgba(255, 255, 255, 0.8)', 'blur(12px)']);
   await save.click();
   await expect(page).toHaveURL(/\/view\/saved1$/);
   // 저장한 뒤에는 할 일이 없는 줄이 자리를 차지하지 않는다. 버튼은 남아 상태를 말한다.

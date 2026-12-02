@@ -48,7 +48,7 @@ class AccountDeletionStatusView extends HTMLElement {
         this.shadowRoot.innerHTML = `
             <style>
                 :host { display: block; max-width: 36rem; margin: 3rem auto; padding: 1.5rem; color: var(--cp-ink); font-family: var(--cp-font); }
-                .card { padding: 1.5rem; background: var(--cp-surface); border: var(--cp-hair) solid var(--cp-rule); border-radius: var(--cp-radius); }
+                .card { padding: 1.5rem; background: var(--cp-surface); border-radius: var(--cp-radius-card); }
                 h1 { margin: 0 0 0.75rem; font-size: 1.5rem; }
                 p { line-height: 1.6; }
                 ol { padding-left: 1.5rem; }

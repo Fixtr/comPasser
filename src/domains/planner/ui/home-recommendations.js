@@ -75,7 +75,7 @@ class HomeRecommendations extends HTMLElement {
         h2 { margin: 0; font-size: clamp(1.4rem, 4vw, 1.8rem); line-height: 1.3; letter-spacing: -.035em; }
         .intro { margin: 12px 0 24px; max-width: 42rem; color: var(--cp-ink-2); font-size: 15px; line-height: 1.65; }
         .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
-        article { display: flex; flex-direction: column; min-width: 0; padding: 24px; border: 1px solid var(--cp-rule); background: var(--cp-surface); }
+        article { display: flex; flex-direction: column; min-width: 0; padding: 24px; border-radius: var(--cp-radius-card); background: var(--cp-surface); }
         .photo { margin: -24px -24px 20px; }
         .photo img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: var(--cp-rule); }
         .photo figcaption { padding: 6px 24px 0; color: var(--cp-muted); font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -89,23 +89,25 @@ class HomeRecommendations extends HTMLElement {
         .tag { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: var(--cp-ink-2); }
         .evidence { margin: 0 0 12px; color: var(--cp-ink-2); font-size: 12px; line-height: 1.5; }
         .provenance { margin: 6px 0; color: var(--cp-muted); font-size: 12px; line-height: 1.5; }
-        .criteria-details { margin: 0 0 16px; font-size: 12px; color: var(--cp-muted); border: 1px solid var(--cp-rule); padding: 10px 14px; background: var(--cp-surface); }
+        .criteria-details { margin: 0 0 16px; font-size: 12px; color: var(--cp-muted); border-radius: var(--cp-radius-card); padding: 10px 14px; background: var(--cp-surface); }
         .criteria-details summary { cursor: pointer; font-weight: 600; color: var(--cp-ink-2); user-select: none; }
         .criteria-details[open] summary { margin-bottom: 8px; }
-        .crowd { margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--cp-rule); background: var(--cp-surface); font-size: 12px; line-height: 1.6; }
+        .crowd { margin: 0 0 18px; padding: 14px 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); font-size: 12px; line-height: 1.6; }
         .crowd p { margin: 0 0 4px; }
         .crowd a { color: inherit; text-underline-offset: 3px; }
-        .kind { margin: 0; padding: 4px 8px; border: 1px solid var(--cp-rule); color: var(--cp-ink-2); font: 600 11px/1.5 var(--cp-mono); }
+        .kind { margin: 0; padding: 4px 8px; border: 1px solid var(--cp-rule); border-radius: var(--cp-pill); color: var(--cp-ink-2); font: 600 11px/1.5 var(--cp-mono); }
         h3 { margin: 0 0 6px; font-size: 23px; line-height: 1.25; letter-spacing: -.03em; overflow-wrap: anywhere; }
         .area { margin: 0; font-size: 12px; line-height: 1.5; color: var(--cp-muted); }
         .description { flex: 1; margin: 20px 0; font-size: 14px; line-height: 1.7; color: var(--cp-ink-2); word-break: keep-all; overflow-wrap: anywhere; }
         .stay { margin: 0 0 14px; color: var(--cp-muted); font-size: 12px; line-height: 1.5; }
-        button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 12px; border: 1px solid var(--cp-ink); border-radius: 0; background: var(--cp-ink); color: var(--cp-surface); cursor: pointer; font: 600 14px/1.5 var(--cp-font); text-align: left; }
+        button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 12px; border: 1px solid var(--cp-ink); border-radius: var(--cp-radius-control); background: var(--cp-ink); color: var(--cp-surface); cursor: pointer; font: 600 14px/1.5 var(--cp-font); text-align: left; }
         button:hover { background: var(--cp-surface); color: var(--cp-ink); }
-        button[aria-pressed="true"] { background: var(--cp-surface); color: var(--cp-ink); box-shadow: inset 0 0 0 2px var(--cp-ink); }
+        article button[aria-pressed="true"] { background: var(--cp-surface); color: var(--cp-ink); }
+        /* 고른 버튼의 굵은 안쪽 테. 그림자를 쓰지 않으므로 outline 으로 그린다. 키보드 초점이 있는 동안에는 초점 링이 그 자리를 쓴다. */
+        article button[aria-pressed="true"]:not(:focus-visible) { outline: 2px solid var(--cp-ink); outline-offset: -3px; }
         button:disabled { opacity: .5; cursor: not-allowed; }
         button svg { flex: none; }
-        .selection { position: sticky; bottom: 16px; background: var(--cp-surface); border: 1px solid var(--cp-rule); padding: 20px 24px; margin-top: 24px; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+        .selection { position: sticky; bottom: 16px; background: var(--cp-surface); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-card); padding: 20px 24px; margin-top: 24px; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
         .selection p { flex: 1; min-width: min(100%, 180px); margin: 0; color: var(--cp-ink-2); font-size: 14px; }
         .selection button { width: auto; min-width: min(100%, 160px); justify-content: center; }
         .selected-list:empty { display: none; }
@@ -114,12 +116,12 @@ class HomeRecommendations extends HTMLElement {
           .selection button { width: 100%; }
         }
         .cities { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
-        .cities button { width: auto; min-width: 88px; justify-content: center; background: var(--cp-surface); color: var(--cp-ink); border-color: var(--cp-rule); }
+        .cities button { width: auto; min-width: 88px; justify-content: center; border-radius: var(--cp-pill); background: var(--cp-surface); color: var(--cp-ink); border-color: var(--cp-rule); }
         .cities button:hover { background: var(--cp-paper); }
-        .cities button[aria-pressed="true"] { background: var(--cp-ink); color: var(--cp-surface); border-color: var(--cp-ink); box-shadow: none; }
+        .cities button[aria-pressed="true"] { background: var(--cp-ink); color: var(--cp-surface); border-color: var(--cp-ink); }
         .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
-        .filters button { width: auto; min-width: 0; min-height: 44px; padding: 8px 12px; border-color: var(--cp-rule); background: var(--cp-surface); color: var(--cp-ink); }
-        .filters button[aria-pressed="true"] { border-color: var(--cp-ink); background: var(--cp-ink); color: var(--cp-surface); box-shadow: none; }
+        .filters button { width: auto; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: var(--cp-pill); border-color: var(--cp-rule); background: var(--cp-surface); color: var(--cp-ink); }
+        .filters button[aria-pressed="true"] { border-color: var(--cp-ink); background: var(--cp-ink); color: var(--cp-surface); }
         .cards.is-filtered { grid-template-columns: repeat(2, minmax(0, 360px)); }
         @media (max-width: 600px) {
           .cards.is-filtered { gap: 10px; }
@@ -130,7 +132,7 @@ class HomeRecommendations extends HTMLElement {
         }
         button[data-save] { margin-top: 8px; background: var(--cp-surface); color: var(--cp-ink); justify-content: center; }
         .selected-list { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
-        .selected-list button { width: auto; min-height: 44px; padding: 8px 12px; background: var(--cp-surface); color: var(--cp-ink); }
+        .selected-list button { width: auto; min-height: 44px; padding: 8px 12px; border-radius: var(--cp-pill); background: var(--cp-surface); color: var(--cp-ink); }
         .guide { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; margin-top: 8px; font-size: 12px; color: var(--cp-ink-2); text-underline-offset: 3px; }
         :is(button, a, summary):focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 4px; }
       </style>

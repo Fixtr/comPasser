@@ -2,6 +2,7 @@
   "appId": "com.compasser.app",
   "appName": "ComPasser",
   "webDir": "dist",
+  "backgroundColor": "#F2F4F6",
   "plugins": {
     "FirebaseAuthentication": {
       "providers": ["google.com"]

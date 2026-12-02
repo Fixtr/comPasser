@@ -32,6 +32,12 @@ test('예약 보라는 글자 4.5:1, 테두리 3:1 을 넘는다 (WCAG 1.4.3, 1.
   }
 });
 
+test('구글 지도 출처 표기의 글자색은 흰 카드와 지면에서 4.5:1 을 넘는다 (WCAG 1.4.3)', () => {
+  for (const background of ['surface', 'paper']) {
+    assert.ok(contrast(token('google-attribution'), token(background)) >= 4.5, background);
+  }
+});
+
 test('카드·지면·눌린 영역은 선 없이도 명도 차로 갈린다', () => {
   // 카드는 테두리 대신 지면과의 명도 차로 구분한다. 두 층이 같은 값으로 돌아가면 카드가 사라진다.
   assert.ok(contrast(token('surface'), token('paper')) >= 1.1, 'surface/paper');
@@ -63,6 +69,18 @@ const tokenOf = (css, property) => token(css.match(new RegExp(`(?:^|[;\\s])${pro
 const faded = (foreground, background, opacity) => '#' + [1, 3, 5].map(at =>
   Math.round(opacity * parseInt(foreground.slice(at, at + 2), 16) + (1 - opacity) * parseInt(background.slice(at, at + 2), 16))
     .toString(16).padStart(2, '0')).join('');
+
+test('유리 위의 글자와 테두리는 뒤가 검정이어도 4.5:1, 3:1 을 넘는다', () => {
+  // 틴트 뒤에 무엇이 오는지는 정할 수 없다: 지도 타일(남의 것이라 검정까지), 잉크 글자, 예약 보라, 지면.
+  // 흐림은 뒤를 평균낼 뿐 밝히지 않으므로 틴트를 그 색 위에 겹친 값이 최악이다.
+  const [r, g, b, alpha] = tokens.match(/--cp-glass:\s*rgba\(([^)]+)\)/)[1].split(',').map(Number);
+  const tint = '#' + [r, g, b].map(channel => channel.toString(16).padStart(2, '0')).join('');
+  for (const behind of ['#000000', token('ink'), token('anchor'), token('paper')]) {
+    const fill = faded(tint, behind, alpha);
+    assert.ok(contrast(token('ink'), fill) >= 4.5, `ink on glass over ${behind}`);
+    assert.ok(contrast(token('rule-hard'), fill) >= 3, `rule-hard on glass over ${behind}`);
+  }
+});
 
 test('첫 장소 번호는 초록 바탕에서도 4.5:1, 테두리는 카드 위에서 3:1 을 넘는다', () => {
   const node = block('.timeline-item:first-child .schedule-card::before');

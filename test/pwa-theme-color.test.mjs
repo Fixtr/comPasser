@@ -41,6 +41,27 @@ test('첫 화면(.boot) 배경이 앱 지면색과 같다', () => {
   assert.equal(boot[1].toLowerCase(), token('paper'));
 });
 
+test('네이티브 앱의 창 바탕도 앱 지면색과 같다', () => {
+  // 웹뷰가 첫 화면을 그리기 전에는 창과 웹뷰의 바탕이 보인다. 흰색이면 앱이 희게 떴다가 회색이 된다.
+  // 스플래시 그림(PNG)은 여기서 보지 않는다. 다시 그리는 스크립트가 없어 흰 채로 남아 있다.
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const paper = token('paper');
+  assert.equal(JSON.parse(read('../capacitor.config.json')).backgroundColor.toLowerCase(), paper);
+
+  const colors = /<color name="cp_paper">(#[0-9a-fA-F]{6})<\/color>/.exec(read('../android/app/src/main/res/values/colors.xml'));
+  assert.ok(colors, 'colors.xml 에 cp_paper 가 없다');
+  assert.equal(colors[1].toLowerCase(), paper);
+  const styles = read('../android/app/src/main/res/values/styles.xml');
+  assert.match(styles, /<item name="android:windowBackground">@color\/cp_paper<\/item>/);
+  assert.match(styles, /<item name="windowSplashScreenBackground">@color\/cp_paper<\/item>/);
+
+  const launch = /<color key="backgroundColor" red="([\d.]+)" green="([\d.]+)" blue="([\d.]+)" alpha="1" colorSpace="custom" customColorSpace="sRGB"\/>/
+    .exec(read('../ios/App/App/Base.lproj/LaunchScreen.storyboard'));
+  assert.ok(launch, '실행 화면의 배경이 sRGB 색으로 적혀 있지 않다');
+  const hex = `#${launch.slice(1).map(v => Math.round(Number(v) * 255).toString(16).padStart(2, '0')).join('')}`;
+  assert.equal(hex, paper);
+});
+
 test('meta theme-color 는 지면색 하나로 고정이다', () => {
   const metas = [...html.matchAll(/<meta\s+name="theme-color"[^>]*>/g)].map(m => m[0]);
   assert.equal(metas.length, 1);

@@ -72,7 +72,7 @@ export const itineraryStyles = `
             margin-inline: -0.75rem;
             /* 위쪽 여백은 붙어 있을 때 시트 손잡이를 비킨다. 375px 에서 네 칸이 한 줄에 들어가게 버튼은 좁게 둔다. */
             padding: 0.75rem 0.375rem 0.25rem;
-            /* 반투명이면 밑으로 지나가는 일정이 버튼 글자와 겹친다. */
+            /* 유리가 아니다(유리는 아래 저장 줄 하나). 불투명해야 밑으로 지나가는 일정이 버튼 글자와 겹치지 않는다. */
             background: var(--cp-paper);
             border-bottom: var(--cp-hair) solid var(--cp-rule);
           }
@@ -1277,11 +1277,18 @@ export const itineraryStyles = `
           bottom: 0;
           margin-top: 0.5rem;
           z-index: 2;
-          padding: 0.6rem 0 calc(0.6rem + env(safe-area-inset-bottom, 0px));
-          /* 반투명이면 밑으로 지나가는 일정이 글자와 겹쳐 둘 다 안 읽힌다. */
-          background: var(--cp-paper);
+          /* #edit-bar 처럼 호스트의 좌우 여백만큼 밖으로 낸다. 안 그러면 틴트가 회색 지면 위에 12px 들여 쓴 네모로 보인다. */
+          margin-inline: -0.75rem;
+          padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+          /* 유리다(tokens.css --cp-glass). 틴트만으로는 밑으로 지나가는 글자가 비쳐 버튼과 겹치므로 흐림과 함께만 쓴다.
+             이 줄에는 글자를 직접 올리지 않는다. 버튼이 제 불투명한 채움을 갖는다. */
+          background: var(--cp-glass);
+          -webkit-backdrop-filter: blur(12px);
+          backdrop-filter: blur(12px);
           border-top: var(--cp-hair) solid var(--cp-rule);
         }
+        /* 흐림을 못 쓰는 브라우저에서는 틴트만 남아 글자가 비친다. 예전처럼 불투명한 지면색으로 돌아간다. */
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .actions-primary { background: var(--cp-paper); } }
 
         .actions-primary[hidden] {
           display: none;

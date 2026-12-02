@@ -200,8 +200,8 @@ export class MapView extends HTMLElement {
           background: var(--cp-sunken);
         }
 
-        /* 지도 위를 덮는 막. 색은 토큰에서 온다.
-           backdrop-filter 는 저사양 안드로이드에서 비싸 쓰지 않는다. */
+        /* 지도 위를 덮는 막. 색은 토큰에서 온다. 지도를 가리는 막이라 불투명하다 — backdrop-filter 는
+           결과 화면의 두 자리(지도 위 뒤로·다시 만들기 버튼, 일정 저장 줄)에만 쓴다(tokens.css --cp-glass). */
         .loading-overlay {
           position: absolute;
           inset: 0;

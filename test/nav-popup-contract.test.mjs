@@ -44,6 +44,18 @@ test('라운드는 값이 못박힌 토큰에서 온다', () => {
   assert.deepEqual(bad, [], `JS 에서 준 라운드: ${bad.join(', ')}`);
 });
 
+test('상자는 테두리를 남기고, 안의 버튼은 14px 모서리다', () => {
+  // 흰 카드 위에 뜨는 흰 상자다. 그림자가 없으니 테두리가 유일한 경계이고, 화살표도 테두리 삼각형 둘로 그린다.
+  // 상자의 모서리는 8px 로 둔다: 더 둥글면 화살표가 곡선 위에 놓이지 않게 위치 계산까지 바꿔야 한다.
+  const rule = (selector) => src.slice(src.indexOf(`${selector} {`)).match(/\{([^}]*)\}/)[1];
+  const box = rule('#nav-popup-global');
+  assert.match(box, /border:\s*var\(--cp-hair\) solid var\(--cp-rule\)/);
+  assert.match(box, /border-radius:\s*var\(--cp-radius\)/);
+  for (const selector of ['#nav-popup-global .popup-close', '#nav-popup-global .pop-opt']) {
+    assert.match(rule(selector), /border-radius:\s*var\(--cp-radius-control\)/, selector);
+  }
+});
+
 test('상자를 JS 로 칠하지 않는다', () => {
   // Object.assign(popup.style, {...}) 안에 흰 배경·테두리·그림자가 들어 있었다.
   // 위치(top/left)만 JS 가 정하고 모양은 CSS 가 맡아야 한다.

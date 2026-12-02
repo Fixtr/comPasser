@@ -9,7 +9,8 @@
  * 그라디언트였는데, 보라는 지도에서 "고정 일정"을 뜻하는 색이다. 선택에
  * 그 색을 쓰면 앱 안에서 보라가 두 가지를 뜻하게 된다.
  *
- * 형태(radius 0, 1px 실선, 그림자 없음)의 근거는 다른 화면과 같다 —
+ * 형태(회색 지면 위 선 없는 흰 카드, 버튼·입력칸은 3:1 테두리와 14px 모서리, 카드 안의 판은 눌린 회색, 그림자 없음)의
+ * 근거는 다른 화면과 같다 —
  * 야외 가독성, 저사양 안드로이드 렌더 비용, html2canvas 캡처 호환.
  */
 export const preferenceStyles = `
@@ -53,7 +54,7 @@ export const preferenceStyles = `
           word-break: keep-all;
         }
 
-        /* 결과 화면 .info-label · 폼 label 과 같은 표기(모노·대문자·자간). */
+        /* 결과 화면 .info-label · 폼 label 과 같은 표기(작고 굵은 대문자, 자간 없음). */
         .section-title {
           font-family: inherit;
           font-size: 0.7rem;
@@ -77,7 +78,7 @@ export const preferenceStyles = `
           color: var(--cp-ink);
           background: var(--cp-surface);
           border: var(--cp-hair) solid var(--cp-rule);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
         }
 
         .section-title + .section-title {
@@ -187,7 +188,7 @@ export const preferenceStyles = `
           position: relative;
           background: var(--cp-surface);
           border: var(--cp-hair) solid var(--cp-rule);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           padding: 1.35rem 1rem;
           cursor: pointer;
           text-align: center;
@@ -303,7 +304,7 @@ export const preferenceStyles = `
           background: var(--cp-ink);
           color: var(--cp-surface);
           border: var(--cp-hair) solid var(--cp-ink);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           padding: 0.9rem 2rem;
           font-family: inherit;
           font-size: 1rem;
@@ -338,7 +339,7 @@ export const preferenceStyles = `
           background: transparent;
           color: var(--cp-ink-2);
           border: var(--cp-hair) solid var(--cp-rule);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           padding: 0.9rem 1rem;
           font-family: inherit;
           font-size: 1rem;

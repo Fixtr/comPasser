@@ -39,6 +39,37 @@ test('색은 전부 토큰에서 온다', () => {
   assertNoHardcodedColors(css, LABEL);
 });
 
+/** 셀렉터가 정확히 그것인 첫 규칙의 본문. 같은 이름이 @media 안에 다시 나와도 모양을 정하는 첫 규칙을 본다. */
+const rule = selector => {
+  const found = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(m => m[1].trim().replace(/\s+/g, ' ') === selector);
+  assert.ok(found, `${selector} 규칙을 찾지 못했다`);
+  return found[2];
+};
+
+test('카드는 선 없는 흰 카드, 입력과 버튼은 테두리와 14px 모서리다', () => {
+  // 회색 지면 위에서 카드는 면의 대비로 구분된다. 입력과 버튼은 흰 카드 위의 흰 칸이라
+  // 테두리가 없으면 어디를 눌러야 하는지 보이지 않는다(3:1).
+  const host = rule(':host');
+  assert.match(host, /background:\s*var\(--cp-surface\)/);
+  assert.match(host, /border-radius:\s*var\(--cp-radius-card\)/);
+  assert.doesNotMatch(host, /\bborder(?:-width|-style)?\s*:/, '카드에 테두리가 남아 있다');
+
+  assert.match(rule('.auth-input'), /\bborder:\s*var\(--cp-hair\) solid var\(--cp-rule\)/);
+  assert.match(rule('.auth-btn'), /\bborder:\s*var\(--cp-hair\) solid var\(--cp-ink\)/);
+  for (const selector of ['.auth-input', '.toggle-password', '.auth-btn', '.social-btn']) {
+    assert.match(rule(selector), /border-radius:\s*var\(--cp-radius-control\)/, `${selector} 의 모서리`);
+  }
+});
+
+test('상태 상자는 상태색 테두리와 작은 모서리를 지킨다', () => {
+  // 경고와 오류는 카드가 아니라 카드 안의 알림이다. 테두리 색이 곧 뜻이다.
+  for (const [selector, tone] of [['.inapp-warning', 'warn'], ['#error-msg', 'danger']]) {
+    const body = rule(selector);
+    assert.match(body, new RegExp(`\\bborder:\\s*var\\(--cp-hair\\) solid var\\(--cp-${tone}\\)`), `${selector} 의 테두리`);
+    assert.match(body, /border-radius:\s*var\(--cp-radius\)/, `${selector} 의 모서리`);
+  }
+});
+
 test('브랜드 버튼은 브랜드 토큰을 읽는다', () => {
   for (const name of ['--cp-google-surface']) {
     assert.ok(tokens.includes(name), `${name} 토큰이 없다`);

@@ -53,12 +53,12 @@ class UpcomingTrip extends HTMLElement {
     root.innerHTML = `<style>
       :host { display:block; margin-top:20px; color:var(--cp-ink); font-family:var(--cp-font); }
       :host([hidden]) { display:none; }
-      section { display:flex; flex-direction:column; gap:12px; padding:16px; border:1px solid var(--cp-rule); border-radius:var(--cp-radius); background:var(--cp-surface); text-align:left; }
+      section { display:flex; flex-direction:column; gap:12px; padding:16px; border-radius:var(--cp-radius-card); background:var(--cp-surface); text-align:left; }
       p { margin:0; font-size:13px; color:var(--cp-ink-2); }
       p + p { margin-top:2px; }
       .status { font-weight:700; color:var(--cp-ink); }
       h2 { margin:4px 0; font-size:18px; overflow-wrap:anywhere; word-break:keep-all; }
-      button { width:100%; min-height:44px; padding:8px 14px; border:1px solid var(--cp-ink); border-radius:var(--cp-radius); background:var(--cp-ink); color:var(--cp-surface); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+      button { width:100%; min-height:44px; padding:8px 14px; border:1px solid var(--cp-ink); border-radius:var(--cp-radius-control); background:var(--cp-ink); color:var(--cp-surface); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
       button:focus-visible { outline:3px solid var(--cp-ink); outline-offset:3px; }
     </style>
     <section aria-labelledby="trip-title"><div><p class="status"></p><h2 id="trip-title"></h2><p class="dates"></p><p class="first" hidden></p></div><button type="button"></button></section>`;

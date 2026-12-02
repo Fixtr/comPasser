@@ -54,7 +54,7 @@ function ensureStyle() {
       box-sizing: border-box;
       color: var(--cp-surface);
       padding: 0.8rem 1.05rem;
-      border-radius: var(--cp-radius);
+      border-radius: var(--cp-radius-control);
       border: var(--cp-hair) solid transparent;
       font-size: 0.92rem;
       font-weight: 600;

@@ -7,8 +7,8 @@
  *     "고정 일정" 색이라 다른 뜻으로 쓰면 안 된다.
  *  2) 삭제·탈퇴는 되돌릴 수 없다. 상태색(`--cp-danger`)은 여기서 유지한다 —
  *     무채색으로 눌러 버리면 위험이 안 읽힌다.
- *  3) 모달 가림막은 `--cp-scrim` 토큰. `backdrop-filter: blur()` 는 저사양
- *     안드로이드에서 비싸고 캡처가 못 읽어(PRD 3.7) 빼냈다.
+ *  3) 모달 가림막은 `--cp-scrim` 토큰이고 흐리지 않는다. `backdrop-filter` 는 결과 화면의
+ *     두 자리에만 쓴다 — 저사양 안드로이드에서 비싸다(PRD 4.7).
  */
 export const profileStyles = `
                 *,
@@ -49,7 +49,7 @@ export const profileStyles = `
                     gap: 0.7rem;
                     padding: 0.8rem 1rem;
                     margin-bottom: 1rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     background: var(--cp-surface);
                     border: var(--cp-hair) solid var(--cp-rule);
                     color: var(--cp-ink);
@@ -79,7 +79,7 @@ export const profileStyles = `
                     align-items: center;
                     gap: 0.8rem;
                     padding: 0.8rem 1rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     cursor: pointer;
                     font-size: 0.95rem;
                     font-weight: 600;
@@ -151,8 +151,7 @@ export const profileStyles = `
 
                 .card {
                     background: var(--cp-surface);
-                    border: var(--cp-hair) solid var(--cp-rule);
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-card);
                     overflow: hidden;
                     margin-bottom: 1.5rem;
                 }
@@ -185,7 +184,7 @@ export const profileStyles = `
                     /* 자간을 주지 않는다. 대문자 라틴 라벨에는 어울리는 장식이지만
              한글에는 **음절 사이가 벌어지고 띄어쓰기가 두 칸처럼** 보인다
              ("시작 시간" 이 "시작  시간" 으로 읽혔다). 이 앱의 기본 언어가
-             한국어라 여기서는 자간을 빼는 쪽이 맞다. 모노·대문자 표기는
+             한국어라 여기서는 자간을 빼는 쪽이 맞다. 대문자 표기는
              그대로 두어 "라벨"이라는 성격은 유지한다. */
           letter-spacing: normal;
                 }
@@ -222,7 +221,7 @@ export const profileStyles = `
                     flex-grow: 1;
                     min-width: 0;
                     padding: 0.6rem 0.85rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     border: var(--cp-hair) solid var(--cp-ink);
                     font-family: inherit;
                     font-size: 1rem;
@@ -242,7 +241,7 @@ export const profileStyles = `
                 .btn-cancel,
                 .btn-edit-inline {
                     padding: 0.5rem 0.8rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     font-family: inherit;
                     font-size: 0.85rem;
                     font-weight: 600;
@@ -301,12 +300,8 @@ export const profileStyles = `
                     gap: 1rem;
                     padding: 1.15rem 1.25rem;
                     background: var(--cp-sunken);
-                    border: var(--cp-hair) solid var(--cp-rule);
                     border-radius: var(--cp-radius);
-                    transition: border-color 0.12s linear;
                 }
-
-                .trip-card:hover { border-color: var(--cp-ink); }
 
                 .trip-title-row {
                     display: flex;
@@ -322,13 +317,13 @@ export const profileStyles = `
                 .trip-date { font-size: 0.82rem; color: var(--cp-muted); font-family: var(--cp-mono); }
                 .trip-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; flex-shrink: 0; }
                 .public-course-editor { flex: 0 0 100%; display: grid; gap: 0.8rem; padding-top: 1rem; border-top: 1px solid var(--cp-rule); }
-                .public-course-editor input[type="text"], .public-course-editor input[type="url"], .public-course-editor textarea { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0.7rem; font: inherit; color: var(--cp-ink); background: var(--cp-surface); border: 1px solid var(--cp-rule); }
+                .public-course-editor input[type="text"], .public-course-editor input[type="url"], .public-course-editor textarea { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0.7rem; font: inherit; color: var(--cp-ink); background: var(--cp-surface); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); }
                 .public-course-editor textarea { min-height: 90px; resize: vertical; }
                 .public-course-options { display: grid; gap: 0.45rem; }
                 .public-course-options label { display: flex; align-items: flex-start; gap: 0.5rem; overflow-wrap: anywhere; }
                 .public-course-options details { margin: 0 0 1rem; }
                 .public-course-options details label { display: grid; margin-top: 0.65rem; }
-                .public-course-options select, .public-course-options input[type=date] { min-height: 44px; padding: 0.6rem; font: inherit; color: var(--cp-ink); background: var(--cp-surface); border: 1px solid var(--cp-rule); }
+                .public-course-options select, .public-course-options input[type=date] { min-height: 44px; padding: 0.6rem; font: inherit; color: var(--cp-ink); background: var(--cp-surface); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); }
                 .public-course-options input { min-width: 20px; min-height: 20px; }
                 .public-course-editor button, .btn-public-course { min-height: 44px; cursor: pointer; font: inherit; }
 
@@ -340,7 +335,7 @@ export const profileStyles = `
                     border: var(--cp-hair) solid transparent;
                     cursor: pointer;
                     padding: 0.25rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     color: var(--cp-muted);
                     transition: color 0.12s linear, border-color 0.12s linear;
                 }
@@ -356,7 +351,7 @@ export const profileStyles = `
                     min-width: 10rem;
                     padding: 0.4rem 0.6rem;
                     border: var(--cp-hair) solid var(--cp-ink);
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     font-family: inherit;
                     font-size: 0.95rem;
                     font-weight: 600;
@@ -369,7 +364,7 @@ export const profileStyles = `
                     color: var(--cp-surface);
                     border: var(--cp-hair) solid var(--cp-ink);
                     padding: 0.4rem 0.8rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     font-family: inherit;
                     font-weight: 700;
                     cursor: pointer;
@@ -387,7 +382,7 @@ export const profileStyles = `
                     color: var(--cp-ink-2);
                     border: var(--cp-hair) solid var(--cp-rule);
                     padding: 0.4rem 0.8rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     font-family: inherit;
                     font-weight: 600;
                     cursor: pointer;
@@ -398,7 +393,7 @@ export const profileStyles = `
                     color: var(--cp-surface);
                     border: var(--cp-hair) solid var(--cp-ink);
                     padding: 0.5rem 1.1rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     font-family: inherit;
                     font-weight: 700;
                     cursor: pointer;
@@ -419,7 +414,7 @@ export const profileStyles = `
                     color: var(--cp-danger);
                     border: var(--cp-hair) solid var(--cp-danger);
                     padding: 0.5rem 0.9rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     font-family: inherit;
                     font-weight: 600;
                     cursor: pointer;
@@ -436,7 +431,7 @@ export const profileStyles = `
                     color: var(--cp-ink);
                     border: var(--cp-hair) solid var(--cp-rule);
                     padding: 0.5rem 0.9rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     font-family: inherit;
                     font-weight: 600;
                     cursor: pointer;
@@ -448,7 +443,6 @@ export const profileStyles = `
                 #btn-duplicate-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
 
                 /* ====== 위험 구역 ====== */
-                .danger-section { border-color: var(--cp-danger); }
                 .danger-header {
                     background-color: var(--cp-danger-bg);
                     border-bottom-color: var(--cp-danger);
@@ -460,7 +454,7 @@ export const profileStyles = `
                     color: var(--cp-danger);
                     border: var(--cp-hair) solid var(--cp-danger);
                     padding: 0.75rem 1.5rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     font-family: inherit;
                     font-weight: 700;
                     cursor: pointer;
@@ -521,7 +515,7 @@ export const profileStyles = `
                     min-height: 44px;
                     padding: 0 0.75rem;
                     border: var(--cp-hair) solid var(--cp-rule);
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     background: var(--cp-surface);
                     color: var(--cp-ink);
                     font: inherit;
@@ -535,9 +529,8 @@ export const profileStyles = `
                     color: var(--cp-ink);
                     width: 100%;
                     max-width: 460px;
-                    border: var(--cp-hair) solid var(--cp-rule);
                     border-top: 3px solid var(--cp-danger);
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-card);
                     padding: 1.75rem;
                     position: relative;
                 }
@@ -573,7 +566,7 @@ export const profileStyles = `
                     color: var(--cp-ink-2);
                     border: var(--cp-hair) solid var(--cp-rule);
                     padding: 0.7rem 1.35rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     font-family: inherit;
                     font-weight: 700;
                     cursor: pointer;
@@ -587,7 +580,7 @@ export const profileStyles = `
                     color: var(--cp-surface);
                     border: var(--cp-hair) solid var(--cp-danger);
                     padding: 0.7rem 1.35rem;
-                    border-radius: var(--cp-radius);
+                    border-radius: var(--cp-radius-control);
                     font-family: inherit;
                     font-weight: 700;
                     cursor: pointer;

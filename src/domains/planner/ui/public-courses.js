@@ -108,18 +108,18 @@ class PublicCourses extends HTMLElement {
       /* The list is never wider than 700px, so a card with its reviews open takes the whole row at any screen size. */
       .cards article.reviewing { grid-column:1 / -1; }
       @media (max-width:600px) { .cards { grid-template-columns:1fr; gap:10px; } .cards article { padding:12px; overflow-wrap:anywhere; } }
-      article { display:flex; flex-direction:column; border:1px solid var(--cp-rule); background:var(--cp-surface); padding:14px; min-width:0; overflow-wrap:anywhere; }
+      article { display:flex; flex-direction:column; border-radius:var(--cp-radius-card); background:var(--cp-surface); padding:14px; min-width:0; overflow-wrap:anywhere; }
       article > button { display:block; box-sizing:border-box; width:100%; min-width:0; padding:8px; white-space:normal; overflow-wrap:anywhere; font-size:13px; }
       article > button[data-course] { margin-top:auto; }
       article > button + button { margin-top:8px; }
       h3 { margin:8px 0; font-size:1.15rem; overflow-wrap:anywhere; }
       .stops, .review { overflow-wrap:anywhere; }
       .duration { margin-top:0; font-size:13px; }
-      button { min-height:44px; padding:10px 14px; border:1px solid var(--cp-ink); background:var(--cp-ink); color:var(--cp-paper); cursor:pointer; font:inherit; font-weight:700; }
+      button { min-height:44px; padding:10px 14px; border:1px solid var(--cp-ink); border-radius:var(--cp-radius-control); background:var(--cp-ink); color:var(--cp-paper); cursor:pointer; font:inherit; font-weight:700; }
       button:focus-visible { outline:3px solid var(--cp-ink); outline-offset:3px; }
       .filters { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
       label { display:grid; gap:6px; flex:1 1 150px; }
-      input,select { width:100%; box-sizing:border-box; min-height:44px; padding:10px; font:inherit; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); }
+      input,select { width:100%; box-sizing:border-box; min-height:44px; padding:10px; font:inherit; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); }
       .more { margin-top:16px; }
       .result-status { margin:0 0 12px; word-break:keep-all; }
       .result-status + button { margin:-4px 0 12px; }

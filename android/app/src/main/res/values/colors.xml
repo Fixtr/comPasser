@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 앱 지면색. src/styles/tokens.css 의 cp-paper 토큰과 같아야 한다(test/pwa-theme-color.test.mjs). -->
+    <color name="cp_paper">#F2F4F6</color>
+</resources>

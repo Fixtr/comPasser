@@ -27,6 +27,19 @@ test('캡처가 못 읽는 색 함수를 쓰지 않는다', () => assertNoModern
 test('라운드는 값이 못박힌 토큰에서 온다', () => assertSquareRadius(css, LABEL, tokens));
 test('옛 토큰을 더 이상 읽지 않는다', () => assertNoLegacyTokens(css, LABEL));
 
+test('고르는 것과 버튼은 테두리와 14px 모서리를 갖는다', () => {
+  // 선택 카드는 내용 카드가 아니라 누르는 조작 요소다. 지면 위에서 테두리가 "누를 수 있다"를 알린다.
+  for (const selector of ['#pace-select', '.preference-card', '.next-btn', '.prev-btn']) {
+    // 줄 맨 앞에서 시작하는 규칙만 본다. `.destination-summary .prev-btn` 나 미디어 쿼리 안의 같은 이름은 크기만 고친다.
+    const rule = new RegExp(`\\n {8}${selector} \\{([^}]*)\\}`).exec(css)?.[1];
+    assert.ok(rule, `${selector} 규칙이 있어야 한다`);
+    assert.match(rule, /border:\s*var\(--cp-hair\) solid var\(--cp-(?:rule|ink)\)/, selector);
+    assert.match(rule, /border-radius:\s*var\(--cp-radius-control\)/, selector);
+  }
+  // 이 화면에는 카드 안의 작은 판이 없다. 8px 가 다시 나오면 조작 요소가 옛 모양으로 돌아간 것이다.
+  assert.doesNotMatch(css, /var\(--cp-radius\)/);
+});
+
 test('호스트가 여백만큼 화면 밖으로 나가지 않는다', () => assertHostBoxSizing(css, LABEL));
 
 test('터치 기기에서 고르는 대상이 44px 이상이다', () => {
@@ -69,4 +82,10 @@ test('선택 카드의 그림은 이모지가 아니라 인라인 SVG 다', () =
   const emoji = view.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu) || [];
   assert.deepEqual(emoji, [], `이모지가 남아 있다: ${[...new Set(emoji)].join(' ')}`);
   assert.match(view, /icons\.\w+/, '공용 아이콘 세트를 써야 한다');
+});
+
+test('날짜 칩은 알약이다', () => {
+  const chip = /\n {8}\.date-chip \{([^}]*)\}/.exec(css);
+  assert.ok(chip, '.date-chip 규칙을 찾지 못했다');
+  assert.match(chip[1], /border-radius:\s*var\(--cp-pill\)/);
 });

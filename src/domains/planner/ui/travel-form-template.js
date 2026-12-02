@@ -10,15 +10,16 @@ export function travelFormTemplate(view) {
         ${travelFormStyles}
         ${stepProgressStyles}
         [hidden] { display: none !important; }
-        :host([handoff-flow]) { max-width: 700px; margin: 0 auto; padding: 0; border: 0; background: transparent; }
-        :host([handoff-flow]) .form-section, #review-panel section { padding: 18px; border: 1px solid var(--cp-rule); border-radius: 10px; background: var(--cp-surface); margin-bottom: 16px; }
+        :host([handoff-flow]) { max-width: 700px; margin: 0 auto; padding: 0; background: transparent; }
+        :host([handoff-flow]) .form-section, #review-panel section { padding: 18px; border-radius: var(--cp-radius-card); background: var(--cp-surface); margin-bottom: 16px; }
         :host([handoff-flow]) #same-overnight-toggle, :host([handoff-flow]) .overnight-option:has(#same-overnight-toggle), :host([handoff-flow]) #overnight-locations, :host([handoff-flow]) #overnight-notice { display: none; }
         :host(:not([handoff-flow])) #trip-stays, :host(:not([handoff-flow])) .handoff-field { display: none; }
-        .trip-stay { position: relative; margin: 12px 0; padding: 14px; border: 1px solid var(--cp-rule); border-radius: 8px; }
+        /* Inside the white card: the sunken fill is the panel's only edge. */
+        .trip-stay { position: relative; margin: 12px 0; padding: 14px; background: var(--cp-sunken); border-radius: var(--cp-radius); }
         .trip-stay .location-heading { margin-bottom: 0.4rem; }
         #review-panel { color: var(--cp-ink); }
         #review-panel p { color: var(--cp-ink-2); overflow-wrap: anywhere; }
-        #review-panel button { min-height: 44px; font: inherit; padding: 8px 12px; border: 1px solid var(--cp-rule); border-radius: 6px; background: var(--cp-surface); color: var(--cp-ink); cursor: pointer; }
+        #review-panel button { min-height: 44px; font: inherit; padding: 8px 12px; border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); background: var(--cp-surface); color: var(--cp-ink); cursor: pointer; }
         #review-panel #final-generate { display: block; width: 100%; color: var(--cp-surface); background: var(--cp-ink); }
         #review-panel #final-generate:disabled { color: var(--cp-muted); background: var(--cp-sunken); cursor: not-allowed; }
         .credit-empty { display: block; margin-top: 4px; color: var(--cp-ink); }
@@ -27,7 +28,7 @@ export function travelFormTemplate(view) {
         :host([handoff-flow]) .link-btn { white-space: normal; min-height: 44px; }
         /* A label beside a link (destination, stays) keeps its line; the link wraps instead. */
         :host([handoff-flow]) .location-heading label { flex-shrink: 0; }
-        :host([handoff-flow]) input, :host([handoff-flow]) select { min-height: 44px; font-size: 16px; border-radius: 6px; }
+        :host([handoff-flow]) input, :host([handoff-flow]) select { min-height: 44px; font-size: 16px; }
         :is(button,input,select,summary):focus-visible { outline: 3px solid var(--cp-ink); outline-offset: 3px; }
         /* Each group folds to one line; open, the fields speak for themselves and the line hides. No overflow clip: place lists drop below their field. */
         .plan-group > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 44px; margin-bottom: 0.75rem; cursor: pointer; list-style: none; }

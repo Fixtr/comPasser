@@ -24,7 +24,7 @@ function ensureStyle() {
       background: var(--cp-scrim); padding: 1.25rem;
     }
     #${HOST_ID} .confirm-box {
-      background: var(--cp-surface); border: var(--cp-hair) solid var(--cp-rule); border-radius: var(--cp-radius); padding: 1.4rem;
+      background: var(--cp-surface); border-radius: var(--cp-radius-card); padding: 1.4rem;
       width: min(92vw, 26rem);
       max-height: 85dvh; overflow-y: auto;
       font-family: inherit;
@@ -38,7 +38,7 @@ function ensureStyle() {
     }
     #${HOST_ID} .confirm-actions { display: flex; gap: 0.6rem; justify-content: flex-end; }
     #${HOST_ID} button {
-      border-radius: var(--cp-radius); padding: 0.55rem 1.1rem; font-size: 0.9rem;
+      border-radius: var(--cp-radius-control); padding: 0.55rem 1.1rem; font-size: 0.9rem;
       font-weight: 700; cursor: pointer; font-family: inherit;
     }
     #${HOST_ID} .confirm-cancel { background: var(--cp-surface); color: var(--cp-ink); border: var(--cp-hair) solid var(--cp-rule); }

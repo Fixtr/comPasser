@@ -43,11 +43,15 @@ test('홈 인디케이터 아래로 버튼이 숨지 않는다', () => {
     'iPhone 홈 인디케이터·안드로이드 제스처 바 자리를 비켜 줘야 한다');
 });
 
-test('머무는 막대는 뒤가 비치지 않는다', () => {
-  // 반투명이면 밑으로 지나가는 일정이 글자와 겹쳐 둘 다 읽히지 않는다.
+test('머무는 막대는 유리다: 틴트는 흐림과 함께만, 못 흐리면 불투명', () => {
+  // 틴트만으로는 밑으로 지나가는 일정이 비쳐 버튼과 겹친다. 흐림이 함께 있어야 한다.
   const body = block('.actions-primary');
-  assert.match(body, /background\s*:\s*var\(--cp-[a-z-]+\)/, '불투명한 지면색이 필요하다');
+  assert.match(body, /background\s*:\s*var\(--cp-glass\)/, '유리 틴트 토큰을 읽어야 한다');
+  assert.match(body, /-webkit-backdrop-filter\s*:\s*blur\(12px\)/, 'Safari·WKWebView 15~17 은 접두사 꼴만 안다');
+  assert.match(body, /[;\s]backdrop-filter\s*:\s*blur\(12px\)/, '틴트는 흐림과 함께만 쓴다');
   assert.match(body, /border-top\s*:/, '아래로 지나가는 내용과 경계가 필요하다');
+  // 흐림을 못 쓰는 브라우저는 예전의 불투명한 지면색으로 돌아간다.
+  assert.match(css, /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)\s*\{\s*\.actions-primary\s*\{\s*background\s*:\s*var\(--cp-paper\)/);
 });
 
 test('조작 묶음의 배치는 CSS 에 있다', () => {
@@ -101,7 +105,8 @@ test('편집 줄은 휴대폰 편집 모드에서만 위에 붙고, 그때는 �
   assert.ok(pinned, '휴대폰 편집 모드의 #edit-bar 규칙이 없다');
   assert.match(pinned[1], /position\s*:\s*sticky/);
   assert.match(pinned[1], /top\s*:\s*0/);
-  assert.match(pinned[1], /background\s*:\s*var\(--cp-[a-z-]+\)/, '밑으로 지나가는 일정이 비치지 않는다');
+  // 아무 토큰이나 받으면 유리 틴트도 통과한다. 유리는 아래 저장 줄 하나다.
+  assert.match(pinned[1], /background\s*:\s*var\(--cp-paper\)/, '밑으로 지나가는 일정이 비치지 않는다');
   assert.match(phone, /:host\(\[mobile-summary\]\[edit-mode\]\) #actions-primary\s*\{\s*display\s*:\s*none/);
   // 저장할 것이 없거나 일정이 없으면 위 저장 버튼도 아래 줄처럼 보이지 않는다.
   // :has() 없이 보여야 한다. 지원하지 않는 WebView 에서는 아래 줄만 숨고 위 저장이 나오지 않는다.

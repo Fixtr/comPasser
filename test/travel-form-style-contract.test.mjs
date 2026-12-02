@@ -6,7 +6,7 @@ import { travelFormStyles } from '../src/domains/planner/ui/travel-form-style.js
 import {
   stripComments, stripSourceComments, assertNoShadows, assertNoGradients, assertNoHardcodedColors,
   assertNoModernColorFunctions, assertSquareRadius, assertNoLegacyTokens, assertTouchTargets,
-  assertNativeControlScheme,
+  assertNativeControlScheme, assertNoRgbaColors, assertNoNamedColors,
   extractInlineStyles,
 } from './helpers/style-contract.mjs';
 
@@ -22,8 +22,10 @@ test('그림자를 쓰지 않는다', () => assertNoShadows(css, LABEL));
 test('그라디언트를 쓰지 않는다', () => assertNoGradients(css, LABEL));
 test('색은 전부 토큰에서 온다', () => assertNoHardcodedColors(css, LABEL));
 test('캡처가 못 읽는 색 함수를 쓰지 않는다', () => assertNoModernColorFunctions(css, LABEL));
-// 아직 옮기지 않은 화면이라 옛 리터럴을 허용한다. 옮길 때 이 인자를 지운다.
-test('라운드는 라운드 토큰이거나 옮기기 전의 리터럴이다', () => assertSquareRadius(css, LABEL, tokens, { legacyLiterals: true }));
+test('라운드는 값이 못박힌 토큰에서 온다', () => assertSquareRadius(css, LABEL, tokens));
+// 가림막의 폴백 한 곳만 rgba 를 적는다. 아래 대화상자 테스트가 그 값을 토큰과 묶는다.
+const SCRIM = /--cp-scrim:\s*(rgba\([^)]*\));/.exec(tokens)[1];
+test('반투명 색도 토큰에서 온다', () => assertNoRgbaColors(css.replace(`var(--cp-scrim, ${SCRIM})`, ''), LABEL));
 test('옛 토큰을 더 이상 읽지 않는다', () => assertNoLegacyTokens(css, LABEL));
 
 test('터치 기기에서 입력과 버튼이 44px 이상이다', () => {
@@ -55,12 +57,80 @@ const logic = stripSourceComments(
     .map(name => readFileSync(new URL(`../src/domains/planner/ui/${name}`, import.meta.url), 'utf8')).join('\n')
 );
 const inlineStyles = extractInlineStyles(logic);
+const logicStyles = [...logic.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
 
 test('폼 로직 파일의 인라인 스타일에도 옛 색이 없다', () => {
   assertNoModernColorFunctions(inlineStyles, `${LABEL}(inline)`);
   assertNoHardcodedColors(inlineStyles, `${LABEL}(inline)`);
   assertNoGradients(inlineStyles, `${LABEL}(inline)`);
   assertNoLegacyTokens(inlineStyles, `${LABEL}(inline)`);
+});
+
+test('폼 로직 파일의 <style> 도 라운드 토큰과 색 토큰만 쓴다', () => {
+  // 템플릿의 <style> 에 10px·8px·6px 가 남아 있었다. 스타일 파일만 보던 동안에는 걸리지 않았다.
+  assertSquareRadius(logic, `${LABEL}(logic)`, tokens);
+  assertNoRgbaColors(logic, `${LABEL}(logic)`);
+  // 인라인 style 검사는 <style> 본문을 보지 않는다. 옮긴 규칙(handoff 카드, 검토 버튼)이 여기 있다.
+  assert.ok(logicStyles.includes('#review-panel button'), '템플릿의 <style> 을 읽지 못했다');
+  assertNoHardcodedColors(logicStyles, `${LABEL}(<style>)`);
+  assertNoNamedColors(logicStyles, `${LABEL}(<style>)`);
+  assertNoShadows(logicStyles, `${LABEL}(<style>)`);
+});
+
+/**
+ * 줄 맨 앞에서 그 선택자로 시작하는 첫 규칙의 본문. 선택자는 정규식 조각으로 받는다(줄바꿈이 낀 목록 때문).
+ * 줄 맨 앞만 보는 이유: `#stay-dialog .secondary-btn` 처럼 크기만 고치는 규칙이 먼저 나온다.
+ */
+const body = (source, selector) => {
+  const m = new RegExp(`(?:^|\\n)[ \\t]*${selector}\\s*\\{([^}]*)\\}`).exec(source);
+  assert.ok(m, `${selector} 규칙이 있어야 한다`);
+  return m[1];
+};
+/** `border:` 단축 속성만 본다. border-left·border-radius·border-color 는 따로다. */
+const BORDER = /(?:^|[;\s])border\s*:/;
+
+test('카드는 회색 지면 위의 선 없는 흰 카드다', () => {
+  // 선이 없으니 지면과의 명도 차와 모서리가 카드의 윤곽이다. 색이나 모서리가 빠지면 카드가 사라진다.
+  for (const [source, selector] of [[css, ':host'], [logic, ':host\\(\\[handoff-flow\\]\\) \\.form-section, #review-panel section']]) {
+    const rule = body(source, selector);
+    assert.match(rule, /background:\s*var\(--cp-surface\)/, selector);
+    assert.match(rule, /border-radius:\s*var\(--cp-radius-card\)/, selector);
+    assert.doesNotMatch(rule, BORDER, selector);
+  }
+});
+
+test('버튼과 입력칸은 테두리와 14px 모서리를 갖는다', () => {
+  // 흰 카드 위의 흰 입력칸은 테두리가 유일한 경계다(3:1, test/rule-contrast.test.mjs).
+  for (const [source, selector] of [[css, 'input,\\s*select'], [css, '\\.primary-btn'], [css, '\\.secondary-btn'],
+    [css, 'gmp-place-autocomplete,\\s*gmp-basic-place-autocomplete'], [logic, '#review-panel button']]) {
+    const rule = body(source, selector);
+    assert.match(rule, /border:\s*(?:var\(--cp-hair\)|1px) (?:solid|dashed) var\(--cp-(?:rule|ink)\)/, selector);
+    assert.match(rule, /border-radius:\s*var\(--cp-radius-control\)/, selector);
+  }
+  // 템플릿의 <style> 은 공용 스타일 뒤에 온다. 여기서 8px 를 다시 주면 위의 14px 가 조용히 덮인다.
+  // 8px 를 쓰는 곳은 카드 안의 판(.trip-stay) 하나다.
+  assert.equal(logicStyles.split('var(--cp-radius)').length - 1, 1);
+});
+
+test('카드 안의 판은 선 없는 눌린 회색이다', () => {
+  // 흰 카드 안에 있어 눌린 회색이 경계다. 채움이 빠지면 판이 카드에 묻힌다.
+  for (const [source, selector] of [[css, '\\.anchor-item'], [css, '\\.flight-entry'], [css, '\\.daily-time-row'], [logic, '\\.trip-stay']]) {
+    const rule = body(source, selector);
+    assert.match(rule, /background:\s*var\(--cp-sunken\)/, selector);
+    assert.match(rule, /border-radius:\s*var\(--cp-radius\)/, selector);
+    assert.doesNotMatch(rule, BORDER, selector);
+  }
+});
+
+test('카드를 담는 대화상자는 지면색이고, 뜬 상자라 테두리를 남긴다', () => {
+  // 안에 흰 카드가 놓이므로 지면색이다. 그림자가 없으니 테두리가 상자의 윤곽이다.
+  const dialog = body(css, '#discovery-dialog, #stay-dialog');
+  assert.match(dialog, /background:\s*var\(--cp-paper\)/);
+  assert.match(dialog, /border:\s*var\(--cp-hair\) solid var\(--cp-rule\)/);
+  assert.match(dialog, /border-radius:\s*var\(--cp-radius-card\)/);
+  // ::backdrop 은 옛 엔진(Safari 17.4·Chrome 122 전)에서 변수를 상속하지 못한다. 폴백이 없으면 가림막이
+  // 투명해져 같은 지면색인 상자가 뒤 화면에 묻힌다. 폴백은 토큰과 같은 값이어야 한다.
+  assert.ok(body(css, '#discovery-dialog::backdrop, #stay-dialog::backdrop').includes(`background: var(--cp-scrim, ${SCRIM});`));
 });
 
 test('스크롤할 때 입력창이 상단 메뉴 위로 올라오지 않는다', () => {

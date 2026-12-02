@@ -161,7 +161,7 @@ export function openNavPopup(locationName, googleMapsUrl, anchorEl, shadowRoot, 
         #nav-popup-global .popup-close {
           background: transparent;
           border: var(--cp-hair) solid transparent;
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           width: 28px; height: 28px;
           font-family: inherit;
           font-size: 1.1rem; line-height: 1; cursor: pointer;
@@ -192,7 +192,7 @@ export function openNavPopup(locationName, googleMapsUrl, anchorEl, shadowRoot, 
         #nav-popup-global .pop-opt {
           display: flex; align-items: center; gap: 0.7rem;
           padding: 0.65rem 0.8rem;
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           text-decoration: none;
           background: var(--cp-surface);
           border: var(--cp-hair) solid var(--cp-rule);
