@@ -160,3 +160,31 @@ test('iOS 스플래시 이미지는 지면색 바탕에 나침반 로고다 (Cap
     assert.equal(pngPixel(png, Math.round(size / 2 - size * 0.04), Math.round(size / 2)), '#1e3a8a', `${filename} 로고`);
   }
 });
+
+test('Android 12 미만용 스플래시 그림도 지면색 바탕에 나침반 로고다', () => {
+  const res = new URL('../android/app/src/main/res/', import.meta.url);
+  const files = readdirSync(res).filter(dir => dir.startsWith('drawable')).map(dir => `${dir}/splash.png`)
+    .filter(file => { try { readFileSync(new URL(file, res)); return true; } catch { return false; } });
+  assert.equal(files.length, 11);
+  for (const file of files) {
+    const png = readFileSync(new URL(file, res));
+    const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    assert.equal(pngPixel(png, 0, 0), token('paper'), `${file} 모서리`);
+    assert.equal(pngPixel(png, width - 1, height - 1), token('paper'), `${file} 반대쪽 모서리`);
+    // 로고 지름은 짧은 변의 32%. 중심에서 지름의 30% 왼쪽은 바늘 밖, 원 안쪽 남색이다.
+    const logo = Math.round(Math.min(width, height) * 0.32);
+    assert.equal(pngPixel(png, Math.floor(width / 2) - Math.round(logo * 0.3), Math.floor(height / 2)), '#1e3a8a', `${file} 로고`);
+  }
+});
+
+test('iOS 앱 아이콘은 스토어 아이콘과 같은 남색 바탕 나침반 바늘이다 (Capacitor 기본 이미지가 아니다)', () => {
+  const png = readFileSync(new URL('../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', import.meta.url));
+  assert.equal(png.readUInt32BE(16), 1024);
+  // App Store 는 투명 채널이 있는 아이콘을 거부한다.
+  assert.equal(png[25], 2, '알파 없는 RGB 여야 한다');
+  assert.equal(pngPixel(png, 0, 0), '#1e3a8a');
+  assert.equal(pngPixel(png, 1023, 1023), '#1e3a8a');
+  // 바늘 위쪽 오른편(밝은 빨강)과 아래쪽 오른편(흰색).
+  assert.equal(pngPixel(png, 516, 349), '#ef4444');
+  assert.equal(pngPixel(png, 516, 675), '#ffffff');
+});
