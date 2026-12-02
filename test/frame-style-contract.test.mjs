@@ -177,3 +177,11 @@ test('일정 화면을 감싸는 시트와 열도 지면색이다', () => {
 test('홈 검색 버튼의 테두리를 뒤 규칙이 지우지 않는다', () => {
   assert.doesNotMatch(css, /ionic-home-search[^{]*\{[^}]*\bborder\s*:\s*(?:none|0)\b/);
 });
+
+test('여행지 단계의 Google 장소 검색 칸도 다른 입력칸처럼 테두리와 14px 모서리를 갖는다', () => {
+  const found = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(m => m[1].trim() === '.flow-page gmp-place-autocomplete');
+  assert.ok(found, '.flow-page gmp-place-autocomplete 규칙을 찾지 못했다');
+  assert.match(found[2], /\bborder:\s*var\(--cp-hair\) solid var\(--cp-rule\)/);
+  assert.match(found[2], /border-radius:\s*var\(--cp-radius-control\)/);
+  assert.match(found[2], /--gmpx-color-surface:\s*var\(--cp-surface\)/);
+});

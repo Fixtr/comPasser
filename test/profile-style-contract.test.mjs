@@ -176,3 +176,7 @@ test('프로필 카드 규칙은 하나뿐이라 뒤 규칙이 테두리나 8px 
   const cards = [...css.matchAll(/([^{}]+)\{/g)].filter(m => m[1].trim() === '.card');
   assert.equal(cards.length, 1);
 });
+
+test('저장일은 본문 글꼴이다 (고정폭 글꼴은 탑승권에만 남는다)', () => {
+  assert.doesNotMatch(rule(css, '.trip-date'), /font-family/);
+});

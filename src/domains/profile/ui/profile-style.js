@@ -314,7 +314,7 @@ export const profileStyles = `
 
                 .trip-title { font-weight: 700; color: var(--cp-ink); word-break: keep-all; }
                 .trip-anchor-suffix { font-size: 0.85rem; color: var(--cp-muted); }
-                .trip-date { font-size: 0.82rem; color: var(--cp-muted); font-family: var(--cp-mono); }
+                .trip-date { font-size: 0.82rem; color: var(--cp-muted); }
                 .trip-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; flex-shrink: 0; }
                 .public-course-editor { flex: 0 0 100%; display: grid; gap: 0.8rem; padding-top: 1rem; border-top: 1px solid var(--cp-rule); }
                 .public-course-editor input[type="text"], .public-course-editor input[type="url"], .public-course-editor textarea { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0.7rem; font: inherit; color: var(--cp-ink); background: var(--cp-surface); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); }
