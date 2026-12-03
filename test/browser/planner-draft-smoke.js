@@ -31,12 +31,12 @@ async (page) => {
   await page.waitForFunction(() => document.querySelector('itinerary-view')?.currentItinerary?.request?.date?.length === 2);
   await page.locator('.ionic-result-edit').click();
   await page.openPlanGroups();
-  await page.locator('travel-form #schedule-date').waitFor({ state: 'visible' });
+  await page.locator('travel-form #preference-chips-container').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('travel-form').shadowRoot.getElementById('schedule-date').readOnly);
   const read = () => page.evaluate(() => {
     const view = document.querySelector('travel-form'), root = view.shadowRoot;
-    // The Ionic planner shows the start date and end date in two read-only fields.
-    return { request: view.getFormData(), date: root.getElementById('schedule-date').value + ' ' + root.getElementById('trip-end-date').value,
+    // The Ionic planner shows the trip dates only in the date chip above the form.
+    return { request: view.getFormData(), date: root.getElementById('preference-chips-container').textContent,
       badges: root.getElementById('preference-chips-container').textContent,
       days: [...root.querySelectorAll('.anchor-day option')].map(option => option.value),
       daily: [...root.querySelectorAll('.daily-start-time')].map(input => input.value) };
@@ -114,7 +114,7 @@ async (page) => {
   check(await preference.locator('#budget-grid [data-value="budget"]').evaluate(el => el.classList.contains('selected')), 'Budget edit must restore the current selection');
   await preference.locator('#skip-btn').click();
   await page.openPlanGroups();
-  await page.locator('travel-form #schedule-date').waitFor({ state: 'visible' });
+  await page.locator('travel-form #preference-chips-container').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('travel-form').draft.theme === null);
   actual = await read();
   check(actual.request.theme === null && actual.request.budget === null && actual.request.companion === null, 'Skip must clear all preferences');

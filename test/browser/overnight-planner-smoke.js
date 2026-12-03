@@ -44,7 +44,7 @@ async (page) => {
   check(await page.locator('travel-form #start-time').isHidden(), 'Hide shared times in daily mode');
   await timeToggle.press('Space');
   check(await page.locator('travel-form #start-time').isVisible(), 'Restore shared times when daily mode is off');
-  for (const width of [390, 1280]) {
+  for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForFunction(() => document.querySelector('travel-form').shadowRoot.querySelector('.time-settings').getAnimations({ subtree: true }).length === 0);
     const positions = await page.locator('travel-form').evaluate(form => {
@@ -52,17 +52,18 @@ async (page) => {
       const toggle = root.querySelector('.toggle-container').getBoundingClientRect();
       const times = root.querySelector('#start-time').getBoundingClientRect();
       const end = root.querySelector('#end-time').getBoundingClientRect();
-      const date = root.querySelector('#schedule-date').getBoundingClientRect();
       const location = root.querySelector('#start-location').getBoundingClientRect();
       return { toggle: { top: toggle.top, bottom: toggle.bottom, left: toggle.left, right: toggle.right },
         timesTop: times.top, locationTop: location.top, startWidth: times.width, endWidth: end.width,
-        endTop: end.top, endLeft: end.left, dateRight: date.right, dateTop: date.top, dateBottom: date.bottom };
+        endTop: end.top, endLeft: end.left, timesBottom: times.bottom, endBottom: end.bottom };
     });
-    // The Ionic planner lays out dates, then the two shared times, then the toggle on its own row (travel-form-style handoff-flow).
-    check(positions.dateBottom <= positions.timesTop && positions.timesTop < positions.toggle.top && positions.toggle.bottom <= positions.locationTop,
+    // The Ionic planner lays out the two shared times, then the toggle on its own row (travel-form-style handoff-flow).
+    check(positions.endBottom <= positions.toggle.top && positions.toggle.bottom <= positions.locationTop,
       'Time toggle must sit below the shared times, separate from locations: ' + JSON.stringify(positions));
-    check(Math.abs(positions.timesTop - positions.endTop) < 1 && Math.abs(positions.startWidth - positions.endWidth) < 1,
-      'Shared times must be two equal columns below the date');
+    // At 320px two columns clipped AM/PM ('09:00 A'), so the times stack there.
+    check(width === 320 ? positions.timesBottom <= positions.endTop : Math.abs(positions.timesTop - positions.endTop) < 1,
+      'Shared times must be two columns on wider phones and stacked at 320px: ' + JSON.stringify(positions));
+    check(Math.abs(positions.startWidth - positions.endWidth) < 1, 'Shared times must be equally wide');
     check(positions.toggle.left >= 0 && positions.toggle.right <= width, 'Time toggle must fit the viewport');
     await page.screenshot({ path: page.smokeOutputDir + `/time-toggle-${width}.png`, fullPage: true });
     await timeToggle.press('Space');

@@ -178,9 +178,16 @@ async page => {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('transit-unavailable', { detail: { context: document.querySelector('ion-modal itinerary-view')._mapRequest } })));
   const noticeLine = root.locator('#notice-line');
   await waitFor(async () => await noticeLine.isVisible(), 'No notice line');
-  if (!(await noticeLine.textContent()).startsWith('실제 대중교통 소요시간을 확인하지 못했습니다') || await root.locator('#transit-notice').isVisible()) throw Error('The notice is not folded into one line');
-  const lineBox = await noticeLine.boundingBox();
-  if (lineBox.height < 44 || lineBox.height > 60 || lineBox.y > (await root.locator('#card-nav').boundingBox()).y) throw Error('The notice line is not one line above the card: ' + JSON.stringify(lineBox));
+  // The conclusion comes first, so the folded line still says it; it starts with ⓘ like the desktop notice, not a select's ▾.
+  if (!(await noticeLine.textContent()).startsWith('ⓘ대중교통 시간은 AI 추정치예요.') || await root.locator('#transit-notice').isVisible()) throw Error('The notice is not folded into one line: ' + await noticeLine.textContent());
+  if (await noticeLine.evaluate(line => getComputedStyle(line, '::after').content) !== 'none') throw Error('The notice line still ends in a select arrow');
+  const [lineBox, navBox, tabsBox, rowBox] = await Promise.all(['#notice-line', '#card-nav', '#day-tabs-container', '#timeline-container'].map(part => root.locator(part).boundingBox()));
+  if (lineBox.height < 44 || lineBox.height > 60 || lineBox.y + lineBox.height > rowBox.y) throw Error('The notice line is not one line above the card: ' + JSON.stringify(lineBox));
+  // The pager sits at the right of the day tabs (no row of its own), and the shown card's time is inside the card, above its title.
+  if (navBox.y + navBox.height > lineBox.y || Math.abs((navBox.y + navBox.height / 2) - (tabsBox.y + tabsBox.height / 2)) > 4 || navBox.x < tabsBox.x + tabsBox.width) throw Error('The pager is not beside the day tabs: ' + JSON.stringify({ navBox, tabsBox }));
+  const shownItem = cards.nth(1);
+  const [timeBox, cardBox, titleBox] = await Promise.all(['.time-badge', '.schedule-card', '.schedule-title'].map(part => shownItem.locator(part).boundingBox()));
+  if (timeBox.y < cardBox.y || timeBox.x < cardBox.x || timeBox.y + timeBox.height > titleBox.y) throw Error('The time is not inside the card above the title: ' + JSON.stringify({ timeBox, cardBox, titleBox }));
   await noticeLine.click();
   if (await noticeLine.getAttribute('aria-expanded') !== 'true' || !await root.locator('#transit-notice').isVisible()) throw Error('The notice line does not open the notices');
   await noticeLine.click();

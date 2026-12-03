@@ -1,9 +1,8 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  IonApp, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon,
-  IonLabel, IonPage, IonRouterOutlet, IonTabBar, IonTabButton,
-  IonTabs, IonTitle, IonToolbar, isPlatform, setupIonicReact,
+  IonApp, IonContent, IonIcon, IonLabel, IonPage, IonRouterOutlet,
+  IonTabBar, IonTabButton, IonTabs, isPlatform, setupIonicReact,
 } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { Link, matchPath, Navigate, Route, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -65,6 +64,13 @@ function SettingsControls({ lang }) {
   </div>;
 }
 
+// The bottom tab bar's three places as text links, on the same screens as the tab bar; CSS shows them only where the tab bar is hidden (web, 900px and up).
+function DesktopTabs({ selectedTab, labels }) {
+  return <nav className="ionic-desktop-tabs" aria-label={t('tabBarLabel')}>
+    {TABS.map((tab, index) => <Link key={tab.id} to={tab.path} aria-current={selectedTab === tab.id ? 'page' : undefined}>{labels[index]}</Link>)}
+  </nav>;
+}
+
 function ShellPage({ titleKey, routePath, user, authSettled, settings }) {
   const location = useLocation();
   const params = useParams();
@@ -102,11 +108,14 @@ function ShellPage({ titleKey, routePath, user, authSettled, settings }) {
   // Not an IonPage: it sits under the old page, which Ionic hides after 300 ms while the screen's code arrives.
   if (screen) return <Suspense fallback={<div className="boot" role="status"><strong>ComPasser</strong><p>{t('loadingModal')}</p></div>}>{screen}</Suspense>;
   return <IonPage>
-    <IonHeader><IonToolbar>
-      {!isHomePath(path) && <IonButtons slot="start"><IonBackButton defaultHref="/" text={t('shellBack')} /></IonButtons>}
-      <IonTitle>ComPasser</IonTitle>
-    </IonToolbar></IonHeader>
-    <IonContent className="ion-padding shell-content"><div className="ionic-page-nav"><Link to="/">{t('profileGoHome')}</Link>{settings}</div><h1>{t('shellNotFound')}</h1><p>{t('shellCheckAddress')}</p></IonContent>
+    <IonContent className="ion-padding shell-content">
+      <div className="ionic-page-nav"><Link to="/">ComPasser</Link>{settings}</div>
+      <section className="ionic-not-found">
+        <h1>{t('shellNotFound')}</h1><p>{t('shellCheckAddress')}</p>
+        <Link className="flow-primary" to="/">{t('shellGoHomeAction')}</Link>
+        <Link to="/profile/trips">{t('shellViewTrips')}</Link>
+      </section>
+    </IonContent>
   </IonPage>;
 }
 
@@ -143,7 +152,7 @@ function ShellRoutes({ user, authSettled, lang }) {
   const selectedTab = activeTabId(location.pathname + location.search);
   const icons = [homeOutline, listOutline, personOutline];
   const labels = [t('tabHome'), t('tabTrips'), t('tabProfile')];
-  const settings = <SettingsControls lang={lang} />;
+  const settings = <div className="ionic-top-actions">{showTabs && <DesktopTabs selectedTab={selectedTab} labels={labels} />}<SettingsControls lang={lang} /></div>;
   return <IonTabs>
     <IonRouterOutlet animated={false}>
       {pages.map(([path, titleKey]) => <Route key={path} path={path} element={<ShellPage titleKey={titleKey} routePath={path} user={user} authSettled={authSettled} settings={settings} />} />)}

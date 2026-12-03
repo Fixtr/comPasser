@@ -17,6 +17,9 @@ export const profileStyles = `
                     box-sizing: border-box;
                 }
 
+                /* Screen changes focus the new heading (screen-transition.js); a heading is not a control, so it gets no ring. */
+                :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
+
                 :host {
                     display: block;
                     width: 100%;

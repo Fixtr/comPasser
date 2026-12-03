@@ -50,6 +50,7 @@ class AccountDeletionStatusView extends HTMLElement {
                 :host { display: block; max-width: 36rem; margin: 3rem auto; padding: 1.5rem; color: var(--cp-ink); font-family: var(--cp-font); }
                 .card { padding: 1.5rem; background: var(--cp-surface); border-radius: var(--cp-radius-card); }
                 h1 { margin: 0 0 0.75rem; font-size: 1.5rem; }
+                :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
                 p { line-height: 1.6; }
                 ol { padding-left: 1.5rem; }
                 li { margin: 1rem 0; line-height: 1.6; }

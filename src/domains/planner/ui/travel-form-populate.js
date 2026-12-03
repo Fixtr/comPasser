@@ -143,8 +143,6 @@ function fillDates(view, requestData) {
   if (view.hasAttribute('handoff-flow')) {
     const dateInput = view.shadowRoot.getElementById('schedule-date');
     dateInput.type = 'text'; dateInput.readOnly = true; dateInput.value = requestData.date[0] || '';
-    view.shadowRoot.querySelector('label[for="schedule-date"]').dataset.i18n = 'flowStartDate';
-    view.shadowRoot.getElementById('trip-end-date').value = requestData.date.at(-1) || '';
     view.renderTripStays();
   }
   view.syncDateFloor();

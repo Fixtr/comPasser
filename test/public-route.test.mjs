@@ -157,8 +157,11 @@ test('the route directory groups routes by city with jump links, distinct titles
   const html = renderRouteDirectory([...curated, ...travelers], origin);
   assert.doesNotMatch(html, /Korea/);
   assert.match(html, /<a href="#city-tokyo">Tokyo<\/a>/);
-  assert.match(html, /<h3><a href="\/en\/routes\/curated-tokyo">/); assert.doesNotMatch(html, /<h3><a href="https:/); assert.match(html, /<section id="city-tokyo"><h2>Tokyo<\/h2>/);
-  assert.match(html, /<section id="travelers"><h2>Shared by travelers<\/h2>/);
+  assert.match(html, /<h3><a href="\/en\/routes\/curated-tokyo">/); assert.doesNotMatch(html, /<h3><a href="https:/); assert.match(html, /<section id="city-tokyo"><details open><summary><h2>Tokyo<\/h2><\/summary>/);
+  assert.match(html, /<section id="travelers"><details open><summary><h2>Shared by travelers<\/h2><\/summary>/);
+  // The directory is long, so every city folds away under its own name.
+  assert.equal(html.match(/<details open>/g).length, html.match(/<section id=/g).length);
+  assert.equal(html.match(/<\/details><\/section>/g).length, html.match(/<section id=/g).length);
   const titles = [...html.matchAll(/<h3><a [^>]+>([^<]+)<\/a><\/h3>/g)].map(match => match[1]);
   assert.equal(titles.length, curated.length + 1);
   assert.equal(new Set(titles).size, titles.length, 'every card has its own title');
@@ -184,6 +187,12 @@ test('route pages link every stop to maps and directions, jump to planning from 
   assert.match(seoul, /:root\{color-scheme:only light;/);
   assert.doesNotMatch(seoul, /prefers-color-scheme|data-theme|route-theme\.js|color-scheme:dark/);
   assert.match(seoul, /outline:3px solid var\(--focus\)/);
+  // Same paper, ink and corners as the app (src/styles/tokens.css), so 'Build your trip' does not land in a different-looking app.
+  assert.match(seoul, /--ink:#101010;--paper:#F2F4F6;--card:#FFFFFF;/);
+  assert.match(seoul, /article,\.share\{[^}]*border-radius:18px/);
+  assert.match(seoul, /button,\.action\{[^}]*border-radius:14px/);
+  assert.match(seoul, /\.cities a\{[^}]*border-radius:14px/);
+  assert.doesNotMatch(seoul, /box-shadow|gradient/);
   assert.match(seoul, /id="download-qr"[^>]+data-qr="\/en\/routes\/curated-seoul\/qr\.svg"/);
   assert.match(seoul, /class="action" href="\/en\/routes\/curated-seoul\/qr\.svg\?download=1">Download QR \(SVG\)/);
   // Traveler names are escaped inside the directions link text.

@@ -608,7 +608,7 @@ test('320px wizard restores destination, shifts stays, preserves overrides, revi
  await page.setViewportSize({width:320,height:760});await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto('/');
  const languageButton=page.getByRole('button',{name:'English',exact:true});await expect(languageButton).toBeVisible();
- const languageBox=await languageButton.boundingBox();expect(languageBox.height).toBe(32);expect(languageBox.x).toBeGreaterThan(200);
+ const languageBox=await languageButton.boundingBox();expect(languageBox.height).toBeGreaterThanOrEqual(44);expect(languageBox.x).toBeGreaterThan(200);
  const createBox=await page.getByRole('button',{name:'일정 만들기',exact:true}).boundingBox();const tabBox=await page.locator('ion-tab-bar').boundingBox();expect(createBox.y+createBox.height).toBeLessThanOrEqual(tabBox.y);
  await page.screenshot({path:testInfo.outputPath('home-ko-light-320.png'),fullPage:true});
  await page.goto('/destination');
@@ -619,7 +619,7 @@ test('320px wizard restores destination, shifts stays, preserves overrides, revi
  await preference.locator('#custom-date-input').fill('2030-10-17');await preference.locator('#custom-date-input').dispatchEvent('change');await preference.locator('[data-duration="4"]').click();
  await expect(page).toHaveURL(/preference\/1$/);await preference.locator('#next-step-btn').click();
  const style=page.locator('preference-view').filter({has:page.locator('#step2-container:visible')});await style.locator('#theme-grid [data-value=food]').click();await style.locator('#budget-grid [data-value=standard]').click();await style.locator('#submit-btn').click();
- const form=page.locator('travel-form:visible');await expect(form.locator('#trip-end-date')).toHaveValue('2030-10-20');await openPlanGroups(page);
+ const form=page.locator('travel-form:visible');await expect.poll(()=>form.evaluate(element=>element.getFormData().date.at(-1))).toBe('2030-10-20');await openPlanGroups(page);
  await selectPlace(form.locator('#start-location'),'Paris Airport');await selectPlace(form.locator('#end-location'),'Paris Airport');
  await form.locator('#start-time').fill('09:00');await form.locator('#end-time').fill('18:00');
  await form.locator('#add-trip-stay').click();await selectPlace(form.locator('.stay-location').first(),'Hotel A');await form.locator('#add-trip-stay').click();await selectPlace(form.locator('.stay-location').last(),'Hotel B');
@@ -628,7 +628,7 @@ test('320px wizard restores destination, shifts stays, preserves overrides, revi
  await form.locator('#reselect-date-btn').click();await expect(preference.locator('#step1-container')).toBeVisible();
  await preference.locator('#custom-date-input').fill('2030-10-20');await preference.locator('#custom-date-input').dispatchEvent('change');
  await preference.locator('#next-step-btn').click();await expect(page).toHaveURL(/plan$/);await expect(form).toBeVisible();
- await expect(form.locator('#trip-end-date')).toHaveValue('2030-10-23');await expect(form.locator('.stay-checkin').first()).toHaveValue('2030-10-20');
+ await expect.poll(()=>form.evaluate(element=>element.getFormData().date.at(-1))).toBe('2030-10-23');await expect(form.locator('.stay-checkin').first()).toHaveValue('2030-10-20');
  await expect.poll(()=>form.evaluate(element=>element.getFormData().dailyLocations?.[1]?.startLocation?.placeId)).toBe('custom');
  await form.locator('button[type=submit].primary-btn').click();await expect(form.locator('#review-panel')).toBeVisible();
  expect(await page.evaluate(()=>window.generationCalls||0)).toBe(0);await page.screenshot({path:testInfo.outputPath('review-ko-light-320.png'),fullPage:true});
@@ -809,6 +809,7 @@ test('Japanese and French course cards switch names with the language and import
 for (const reducedMotion of ['no-preference', 'reduce']) {
  test(`cached tabs and result pages honor screen motion: ${reducedMotion}`, async ({ page }) => {
   await page.emulateMedia({ reducedMotion });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
    window.routeMotions = [];
    const animate = Element.prototype.animate;
@@ -957,7 +958,7 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   const after=await page.evaluate(async()=> (await import('/src/domains/planner/services/planner-draft.mjs')).plannerDraftStore.read());
   expect(after).toEqual({...before,country:'FRA',destinationStage:'places',destination:{id:'nice',country:'FRA',name:'Nice, France'},step:'/plan'});
-  await expect(form.locator('#trip-destination')).toHaveValue('프랑스 / 니스');
+  await expect(form.locator('#trip-destination')).toHaveText('프랑스 / 니스');
   await expect(form.locator('#start-time')).toHaveValue('10:30');
   await expect(form.locator('#start-location input')).toHaveValue('First departure');
   await expect(form.locator('#end-location input')).toHaveValue('Final arrival');
@@ -980,15 +981,9 @@ test('plan country/city and read-only dates align; stay deletion preserves other
   await page.setViewportSize({width,height:1000});
   for(const lang of ['ko','en']) {
    await page.evaluate(async lang=>(await import('/src/utils/i18n.js')).setLang(lang),lang);
-   await expect(form.locator('#trip-destination')).toHaveValue(lang==='ko'?'프랑스 / 파리':'France / Paris');
-   for(const [id,date] of [['schedule-date','2030-10-17'],['trip-end-date','2030-10-19']]) {
-    await expect(form.locator(`#${id}`)).toHaveValue(date);
-    await expect(form.locator(`#${id}`)).toHaveAttribute('type','text');
-    expect(await form.locator(`#${id}`).evaluate(input=>input.readOnly)).toBe(true);
-   }
-   const start=await form.locator('#schedule-date').boundingBox(),end=await form.locator('#trip-end-date').boundingBox();
-   expect(Math.abs(start.y-end.y)).toBeLessThan(1);expect(start.x+start.width).toBeLessThan(end.x);
-   expect(end.x+end.width).toBeLessThanOrEqual(width);
+   await expect(form.locator('#trip-destination')).toHaveText(lang==='ko'?'프랑스 / 파리':'France / Paris');
+   // The date chip and its re-set link carry the dates; the plan form shows no date inputs.
+   await expect(form.locator('#schedule-date')).toBeHidden();await expect(form.locator('#trip-end-date')).toHaveCount(0);
    const remove=form.locator('.trip-stay').first().getByRole('button',{name:lang==='ko'?'삭제':'Delete',exact:true});
    await expect(remove).toBeVisible();
    const button=await remove.boundingBox(),location=await form.locator('.stay-location').first().boundingBox();
@@ -997,12 +992,12 @@ test('plan country/city and read-only dates align; stay deletion preserves other
    if(lang==='ko')await page.screenshot({path:testInfo.outputPath(`plan-dates-stays-${width}.png`),fullPage:true});
   }
  }
+ const startBox=await form.locator('#start-time').boundingBox(),endBox=await form.locator('#end-time').boundingBox();
  await form.locator('#daily-times-wrapper label').click();await expect(form.locator('#daily-times-toggle')).toBeChecked();
  await expect(form.locator('.daily-time-row')).toHaveCount(3);
  const toggleBox=await form.locator('#daily-times-wrapper').boundingBox(),dailyBox=await form.locator('#daily-times-accordion').boundingBox();
  expect(dailyBox.y).toBeGreaterThanOrEqual(toggleBox.y+toggleBox.height);
- const datesBox=await form.locator('#schedule-date').boundingBox(),lastDateBox=await form.locator('#trip-end-date').boundingBox();
- expect(dailyBox.width).toBeCloseTo(lastDateBox.x+lastDateBox.width-datesBox.x,0);
+ expect(dailyBox.width).toBeCloseTo(endBox.x+endBox.width-startBox.x,0);
  await form.locator('#daily-times-toggle').focus();await form.locator('#daily-times-toggle').press('Space');
  await expect(form.locator('#daily-times-toggle')).not.toBeChecked();
  expect(await form.evaluate(element=>element.getFormData())).toEqual(before);
@@ -1013,9 +1008,9 @@ test('plan country/city and read-only dates align; stay deletion preserves other
   const {plannerDraftStore}=await import('/src/domains/planner/services/planner-draft.mjs');
   element.populateForm(plannerDraftStore.update({country:'KOR',destination:{id:'seoul',country:'KOR',name:'Seoul, South Korea'}}));
  });
- await expect(form.locator('#trip-destination')).toHaveValue('South Korea / Seoul');
+ await expect(form.locator('#trip-destination')).toHaveText('South Korea / Seoul');
  await page.evaluate(async()=> (await import('/src/utils/i18n.js')).setLang('ko'));
- await expect(form.locator('#trip-destination')).toHaveValue('대한민국 / 서울');
+ await expect(form.locator('#trip-destination')).toHaveText('대한민국 / 서울');
  await form.evaluate(element=>element.showReview());await expect(form.locator('#review-panel')).toContainText('대한민국 / 서울');
  await page.evaluate(async()=> (await import('/src/utils/i18n.js')).setLang('en'));
  await expect(form.locator('#review-panel')).toContainText('South Korea / Seoul');
@@ -1030,10 +1025,10 @@ test('plan destination action and endpoints align on desktop and fit on mobile',
    const bounds=await form.evaluate(element=>{
     const root=element.shadowRoot;
     const box=selector=>{const {x,y,width,height}=root.querySelector(selector).getBoundingClientRect();return {x,y,width,height}};
-    return {destinationLabel:box('label[for="trip-destination"]'),button:box('#change-trip-destination'),destination:box('#trip-destination'),
+    return {destinationLabel:box('.trip-destination-summary'),button:box('#change-trip-destination'),
      startLabel:box('label[for="start-location"]'),endLabel:box('label[for="end-location"]'),start:box('#start-location'),end:box('#end-location')};
    });
-   expect(bounds.button.y+bounds.button.height).toBeLessThanOrEqual(bounds.destination.y);
+   expect(bounds.destinationLabel.x+bounds.destinationLabel.width).toBeLessThanOrEqual(bounds.button.x);
    expect(Math.abs(bounds.button.y+bounds.button.height/2-bounds.destinationLabel.y-bounds.destinationLabel.height/2)).toBeLessThan(1);
    expect(bounds.button.x+bounds.button.width).toBeLessThanOrEqual(width);
    expect(bounds.start.height).toBe(bounds.end.height);
@@ -1126,7 +1121,7 @@ for (const reducedMotion of ['no-preference','reduce']) {
   await expect(form.locator('#travel-form')).toBeVisible();await expect(page.getByRole('alertdialog')).toHaveCount(0);
   expect(await page.evaluate(async()=> (await import('/src/domains/planner/services/planner-draft.mjs')).plannerDraftStore.read())).toEqual({...before,
    date:['2030-10-20','2030-10-21'],stays:[{location:'Paris Hotel',checkin:'2030-10-20',checkout:'2030-10-21'}],step:'/plan'});
-  await expect(form.locator('#schedule-date')).toHaveValue('2030-10-20');await expect(form.locator('#trip-end-date')).toHaveValue('2030-10-21');
+  await expect.poll(()=>form.evaluate(element=>element.getFormData().date)).toEqual(['2030-10-20','2030-10-21']);
   await expect(form.locator('#start-location input')).toHaveValue('First departure');await expect(form.locator('#end-location input')).toHaveValue('Final arrival');
   await expect(form.locator('.anchor-item')).toHaveCount(1);
   await form.locator('#reselect-date-btn').click();await expect(preference.locator('#step1-container')).toBeVisible();

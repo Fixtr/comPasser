@@ -10,18 +10,20 @@ const routeCity = course => courseCities.find(city => city.id === (course.destin
 const routeTitle = course => [course.titleEn, course.title].find(title => /\p{L}/u.test(title || ''))
   || course.stops.map(stop => stop.englishName || stop.name).join(' → ');
 
+// Paper, ink, muted and corners copy src/styles/tokens.css so 'Build your trip' lands in a matching app.
 const styles = `
-  :root{color-scheme:only light;--ink:#17201c;--paper:#f4f4f1;--card:#fff;--rule:#c8ccc5;--muted:#515b54;--focus:#145ca3}*{box-sizing:border-box}
+  :root{color-scheme:only light;--ink:#101010;--paper:#F2F4F6;--card:#FFFFFF;--rule:#808087;--muted:#45454b;--focus:#145ca3}*{box-sizing:border-box}
   body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
   main,header,footer{max-width:850px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;gap:20px}
   h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.12}h2{font-size:1.35rem}a{color:inherit}
-  article,.share{border:1px solid var(--rule);background:var(--card);padding:24px;margin:20px 0;overflow-wrap:anywhere}
-  button,.action{display:inline-block;padding:12px 18px;min-height:44px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);font:inherit;text-decoration:none;cursor:pointer}
-  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+  article,.share{border:0;border-radius:18px;background:var(--card);padding:24px;margin:20px 0;overflow-wrap:anywhere}
+  button,.action{display:inline-block;padding:12px 18px;min-height:44px;border:1px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--card);font:inherit;text-decoration:none;cursor:pointer}
+  button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
   .actions{display:flex;flex-wrap:wrap;gap:12px}.links{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0}.muted{color:var(--muted)}.address{user-select:all}img{max-width:100%;height:auto}
-  label{display:block}input{display:block;min-height:44px;width:100%;padding:10px;font:inherit;margin:8px 0 16px}
+  label{display:block}input{display:block;min-height:44px;width:100%;padding:10px;border:1px solid var(--rule);border-radius:14px;font:inherit;margin:8px 0 16px}
   .qr{width:190px;background:#fff}.share code{display:block;overflow-wrap:anywhere}footer{font-size:.9rem}
-  .cities{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.cities a{display:inline-block;padding:8px 12px;min-height:44px;border:1px solid var(--rule);background:var(--card);text-decoration:none}
+  .cities{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.cities a{display:inline-block;padding:8px 12px;min-height:44px;border-radius:14px;background:var(--card);text-decoration:none}
+  summary{cursor:pointer;min-height:44px}summary h2{display:inline}
   .card{position:relative}.card h3 a::after{content:"";position:absolute;inset:0}
   header a,.links a,article>a{display:inline-flex;align-items:center;min-height:44px}
   #plan-route[aria-disabled]{pointer-events:none;opacity:.6}
@@ -117,7 +119,7 @@ export function renderRouteDirectory(courses, origin) {
   return shell('Short travel routes for your first days in a new city', 'Explore short city routes, copy local addresses or place names and plan around your own dates.', `${origin}/en/routes`,
     `<h1>Find your first route</h1><p>Browse places, then build a trip around your own dates and starting point.</p>
     <nav aria-label="Cities"><ul class="cities">${sections.map(section => `<li><a href="#${section.id}">${e(section.name)}</a></li>`).join('')}</ul></nav>
-    ${sections.map(section => `<section id="${section.id}"><h2>${e(section.name)}</h2>${section.note}${section.routes.map(card).join('')}</section>`).join('')}`);
+    ${sections.map(section => `<section id="${section.id}"><details open><summary><h2>${e(section.name)}</h2></summary>${section.note}${section.routes.map(card).join('')}</details></section>`).join('')}`);
 }
 
 export function renderRouteError(status, origin) {

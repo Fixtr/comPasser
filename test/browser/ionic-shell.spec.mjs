@@ -302,7 +302,7 @@ test('영문 루트 페이지는 PNG QR을 내려받고, OS 다크와 옛 테마
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.evaluate(() => localStorage.setItem('theme', 'dark'));
   await page.reload();
-  expect(await background()).toBe('rgb(244, 244, 241)');
+  expect(await background()).toBe('rgb(242, 244, 246)');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/);
   await page.goto('/en');
   await expect(page).toHaveURL(/\/en\/routes$/);
@@ -573,7 +573,7 @@ test('알 수 없는 주소는 로그인 대신 찾을 수 없음 화면을 보�
   // The page is not a dead end: it leads home and keeps the language switch.
   const notFound = page.locator('.ion-page:visible');
   await expect(notFound.getByRole('button', { name: 'English' })).toBeVisible();
-  await notFound.getByRole('link', { name: '홈으로' }).click();
+  await notFound.getByRole('link', { name: '홈으로 가기' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { name: '페이지를 찾을 수 없습니다' })).toHaveCount(0);
 
@@ -935,8 +935,8 @@ test('화면 밖으로 스크롤해도 뒤로 버튼이 닿고 내용을 가리�
   }
   await page.goto('/nowhere');
   const notFound = page.locator('.ionic-page-nav:visible');
-  await expect(page.locator('ion-header:visible')).toHaveCount(1);
-  await expect(notFound).toHaveCSS('position', 'static');
+  await expect(page.locator('ion-header')).toHaveCount(0);
+  await expect(notFound).toHaveCSS('position', 'sticky');
 });
 
 test('언어가 모든 Ionic 화면에서 유지된다', async ({ page }) => {
@@ -997,6 +997,7 @@ test('인증 결과 화면은 언어를 바꿔도 결과 문구를 유지한다'
 });
 
 test('로그인 사용자는 탭을 바꾸고 브라우저 뒤로 가기로 돌아온다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/src/domains/auth/services/firebase-auth.js', route => route.fulfill({
     contentType: 'text/javascript', body: authModule.replace('let currentUser = null', "let currentUser = { uid: 'test-user', providerData: [], emailVerified: true }"),
   }));
@@ -1220,6 +1221,7 @@ test('공개 코스가 없으면 게스트가 자기 코스를 공개하는 흐�
 });
 
 test('게스트가 내 일정·프로필 탭을 누르면 로그인 화면이 이유를 말한다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/src/domains/auth/services/firebase-auth.js', route => route.fulfill({ contentType: 'text/javascript', body: authModule }));
   await page.goto('/home');
   await page.locator('ion-tab-button[tab=trips]').click();
@@ -1237,6 +1239,7 @@ test('로그아웃하면 프로필에 남지 않고 홈이 보인다', async ({ 
     .replace('let currentUser = null;', "let currentUser = { uid: 'test-user', providerData: [], emailVerified: true };")
     .replace('export async function logout() { currentUser = null; notify(null); }', 'export async function logout() { currentUser = null; notify(null); await new Promise(resolve => setTimeout(resolve, 500)); }');
   await page.route('**/src/domains/auth/services/firebase-auth.js', route => route.fulfill({ contentType: 'text/javascript', body: signedIn }));
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/home');
   await page.locator('ion-tab-button[tab=profile]').click();
   await expect(page.locator('profile-view[data-active]')).toBeVisible();
@@ -1532,9 +1535,10 @@ test('지도가 이동 시간을 재지 못했다는 안내가 떠 있어도 휴
   ]);
   await view.evaluate(element => window.dispatchEvent(new CustomEvent('transit-unavailable', { detail: { context: element._mapRequest } })));
   // 안내는 카드 위 한 줄로 접힌다. 누르면 문장 전체가 줄지 않고 그대로 읽힌다. 잰 구간이 없으니 카드에 다음 구간 줄도 없다.
-  const sentence = '실제 대중교통 소요시간을 확인하지 못했습니다. 아래 시각은 AI 추정치이며 실제와 다를 수 있습니다.';
+  const sentence = '대중교통 시간은 AI 추정치예요. 실제 소요시간을 확인하지 못해 실제와 다를 수 있어요.';
   const line = view.locator('#notice-line');
-  await expect(line).toHaveText(sentence);
+  // 접힌 줄은 낭독하지 않는 ⓘ 표시로 시작한다.
+  await expect(line).toHaveText('ⓘ' + sentence);
   await expect(line).toHaveAttribute('aria-expanded', 'false');
   await expect(view.locator('#transit-notice')).toBeHidden();
   await expect(view.locator('.card-next-leg')).toHaveCount(0);
@@ -2055,6 +2059,7 @@ test('로그인·가입 칸은 보이는 이름표가 있고 Enter 로 제출되
 });
 
 test('화면마다 main 은 하나이고 탭 아이콘은 이름 없는 그림으로 읽히지 않으며 탭 바 포커스가 보인다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ['/', '/courses', '/recommend', '/destination']) {
     await page.goto(path);
     await expect(page.locator('.ion-page:visible').first()).toBeVisible();
@@ -2142,12 +2147,15 @@ test('좁은 휴대폰에서 시트 손잡이의 터치 영역이 언어 버튼�
   expect(hit).not.toContain('modal-handle');
 });
 
-test('찾을 수 없음 화면의 위쪽 뒤로 버튼도 휴대폰에서 44px 이상이다', async ({ page }) => {
+test('찾을 수 없음 화면의 위쪽 ComPasser 링크와 카드의 두 링크도 휴대폰에서 44px 이상이다', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/no-such-page');
-  const back = page.locator('.ion-page:visible ion-back-button');
-  await expect(back).toBeVisible();
-  expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  const notFound = page.locator('.ion-page').filter({ has: page.locator('.ionic-not-found') });
+  for (const name of ['ComPasser', '홈으로 가기', '내 일정 보기']) {
+    const link = notFound.getByRole('link', { name, exact: true });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox()).height, name).toBeGreaterThanOrEqual(44);
+  }
 });
 
 test('빈 내 일정 목록에서 바로 새 일정을 시작할 수 있다', async ({ page }) => {
@@ -2472,17 +2480,66 @@ test('다른 화면으로 떠난 뒤 연결이 돌아와도 숨은 오류 화면
   await expect(page).toHaveURL(/\/courses$/);
 });
 
-test('찾을 수 없음 화면은 제목을 한 번만 말하고 뒤로 버튼에 키보드 초점이 보인다', async ({ page }) => {
+test('찾을 수 없음 화면은 툴바 없이 한 줄이고, 가운데 카드가 제목을 한 번 말하고 다음 갈 곳을 준다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/no-such-page');
   const screen = page.locator('.ion-page:visible');
   await expect(screen.getByText('페이지를 찾을 수 없습니다')).toHaveCount(1);
-  await expect(screen.locator('ion-title')).toHaveText('ComPasser');
+  await expect(page.locator('ion-header, ion-toolbar')).toHaveCount(0);
+  const card = screen.locator('.ionic-not-found');
+  const box = await card.boundingBox();
+  expect(box.width).toBe(440);
+  expect(Math.abs(box.x + box.width / 2 - 640)).toBeLessThanOrEqual(1);
+  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  const home = card.getByRole('link', { name: '홈으로 가기' });
+  await expect(home).toHaveCSS('background-color', 'rgb(16, 16, 16)');
+  await expect(card.getByRole('link', { name: '내 일정 보기' })).toHaveAttribute('href', '/profile/trips');
+  // Keyboard focus is drawn on the card's links; the heading the screen change focused has no ring.
+  await home.focus();
+  await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
-  const outline = () => page.evaluate(() => {
-    const button = document.querySelector('.ion-page:not(.ion-page-hidden) ion-back-button')?.shadowRoot?.querySelector('button');
-    return button?.matches(':focus-visible') ? getComputedStyle(button).outlineStyle : null;
-  });
-  await expect.poll(async () => { const value = await outline(); if (!value) await page.keyboard.press('Tab'); return value; }).toBe('solid');
+  await expect(home).toBeFocused();
+  expect(await home.evaluate(element => getComputedStyle(element).outlineStyle)).toBe('solid');
+  await page.locator('.ionic-not-found h1').evaluate(heading => { heading.tabIndex = -1; heading.focus(); });
+  expect(await page.locator('.ionic-not-found h1').evaluate(heading => getComputedStyle(heading).outlineStyle)).toBe('none');
+});
+
+test('넓은 웹 화면에서는 아래 탭바 대신 위쪽 줄의 글자 링크로 홈·내 일정·프로필에 간다', async ({ page }) => {
+  await page.route('**/src/domains/auth/services/firebase-auth.js', route => route.fulfill({
+    contentType: 'text/javascript', body: authModule.replace('let currentUser = null', "let currentUser = { uid: 'test-user', providerData: [], emailVerified: true }"),
+  }));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/home');
+  await expect(page.locator('ion-tab-bar')).toBeHidden();
+  // The outer .ion-page wraps every page, hidden ones too, so pick what is on screen.
+  const links = () => page.locator('.ionic-desktop-tabs:visible');
+  const language = page.locator('.ionic-settings button:visible');
+  await expect(links().getByRole('link')).toHaveText(['홈', '내 일정', '프로필']);
+  await expect(links().getByRole('link', { name: '홈' })).toHaveAttribute('aria-current', 'page');
+  // The home row and every other page's row are the same 700px wide and start as high, so the language button does not move.
+  await expect(language).toHaveCount(1);
+  const homeLang = await language.boundingBox();
+  // Wait for each page's own heading: a lazy screen leaves the old page on screen until its code arrives.
+  for (const [path, heading] of [['/courses', '어느 나라의 코스를 볼까요?'], ['/no-such-page', '페이지를 찾을 수 없습니다']]) {
+    await page.evaluate(next => window.navigate(next), path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expect(language).toHaveCount(1);
+    // Same screens as the tab bar: a screen without it gets no shortcut out either.
+    await expect(links()).toHaveCount(0);
+    const lang = await language.boundingBox();
+    expect(Math.abs(lang.x + lang.width - (homeLang.x + homeLang.width)), path).toBeLessThanOrEqual(1);
+    expect(Math.abs(lang.y - homeLang.y), path).toBeLessThanOrEqual(1);
+    expect(lang.height, path).toBeGreaterThanOrEqual(44);
+  }
+  await page.evaluate(() => window.navigate('/home'));
+  await links().getByRole('link', { name: '내 일정' }).click();
+  await expect(page).toHaveURL(/\/profile\/trips$/);
+  await expect(links().getByRole('link', { name: '내 일정' })).toHaveAttribute('aria-current', 'page');
+  await links().getByRole('link', { name: '프로필' }).click();
+  await expect(page).toHaveURL(/\/profile\/personal$/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('ion-tab-bar')).toBeVisible();
+  await expect(links()).toHaveCount(0);
 });
 
 test('휴대폰에서 다시 불러오기에 성공하면 시트가 보통 높이로 돌아온다', async ({ page }) => {

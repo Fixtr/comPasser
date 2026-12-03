@@ -1,4 +1,6 @@
 export const itineraryStyles = `
+        /* 화면 전환이 초점을 옮긴 제목(screen-transition.js)은 누르는 것이 아니다. 키보드 초점은 조작부의 :focus-visible 이 보인다. */
+        :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
         .visit-time-btn, .visit-time-editor button, .visit-time-editor input { min-height:44px; padding:8px; margin:4px; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); }
         .visit-time-editor label { display:block; }
         .visit-time-editor p { font-size:.85rem; line-height:1.5; }
@@ -47,7 +49,6 @@ export const itineraryStyles = `
         /* 비 알림이 가리키는 기능이라 비가 오면 읽기 모드에서도 찾을 수 있어야 한다. */
         .rain-banner ~ #timeline-container .schedule-card:not([data-visited]) .indoor-alternatives-btn { display: inline-block; }
         /* 일정표 위 버튼 줄에 함께 둔다. 따로 한 줄을 차지하면 휴대폰 시트에서 첫 방문지가 밀려 내려간다. */
-        #edit-mode-btn { min-height: 44px; }
         #edit-mode-btn[hidden], #edit-mode-btn[aria-pressed="false"] > span:first-child { display: none; }
         #edit-mode-btn[aria-pressed="true"] { background: var(--cp-sunken); border-color: var(--cp-ink); }
         #edit-mode-btn:focus-visible, .schedule-details > summary:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
@@ -78,7 +79,6 @@ export const itineraryStyles = `
           }
           /* 위에 붙은 줄에서는 모든 버튼이 제 높이로 44px 이다. 줄이 낮아야 했던 읽기 모드의 넓힌 누름 영역은 접는다. */
           :host([mobile-summary][edit-mode]) #edit-bar > button { min-height: 44px; margin: 0; padding: 0 0.6rem; }
-          :host([mobile-summary][edit-mode]) #edit-bar > #edit-mode-btn::after { content: none; }
           :host([mobile-summary][edit-mode]) #undo-deletion-btn { border: 1px solid var(--cp-ink); border-radius: var(--cp-radius-control); background: var(--cp-surface); color: var(--cp-ink); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
           :host([mobile-summary][edit-mode]) #actions-primary { display: none; }
           /* 저장할 것이 있을 때만 나온다. 편집 모드는 일정이 있고 고칠 수 있을 때만 켜진다(refreshAccessControls).
@@ -160,7 +160,7 @@ export const itineraryStyles = `
           color: var(--cp-warn);
           border-radius: var(--cp-radius-card);
           padding: 0.85rem 1rem;
-          margin-bottom: 1.25rem;
+          margin: 0 0 1.25rem;
           font-size: 0.9rem;
           font-weight: 600;
           line-height: 1.5;
@@ -249,9 +249,11 @@ export const itineraryStyles = `
         }
 
         /* Every new result shows these; the warning colour read as if the plan had a problem. */
+        /* 같은 줄의 버튼들(편집·남은 일정 맞추기)은 같은 44px 이고 8px 떨어진다. 줄은 카드 가장자리에서 시작한다. */
         .end-time-fix-btn {
           display: inline-block;
-          margin-left: 0.6rem;
+          min-height: 44px;
+          margin: 0 0.5rem 0.5rem 0;
           background: var(--cp-surface);
           color: var(--cp-ink);
           border: 1px solid var(--cp-rule);
@@ -262,6 +264,7 @@ export const itineraryStyles = `
           cursor: pointer;
         }
         .end-time-fix-btn:hover { background: var(--cp-sunken); }
+        .end-time-warning .end-time-fix-btn { margin: 0 0 0 0.6rem; }
         .end-time-fix-btn:disabled { opacity: .5; cursor: not-allowed; }
 
         .cost-summary {
@@ -975,18 +978,19 @@ export const itineraryStyles = `
           :host([mobile-summary]) .timeline::before,
           :host([mobile-summary]) .timeline > :is(.transit-info, .insert-slot) { display: none; }
           :host([mobile-summary]) .timeline > :is(.timeline-item, .state-block) { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
-          /* 기본 시트(화면의 45%)에서 카드가 먼저 보이게: 날짜 → 안내 한 줄(펼치면 안내들) → 넘기기 → 카드, 나머지 버튼·비용은 카드 아래로. */
-          :host([mobile-summary]) #results-content { display: flex; flex-direction: column; }
-          :host([mobile-summary]) #results-content > * { order: 5; }
-          :host([mobile-summary]) #results-content > :is(#day-title-header, #day-tabs-container) { order: 0; }
+          /* 기본 시트(화면의 45%)에서 카드가 먼저 보이게: 날짜와 그 오른쪽 넘기기 → 안내 한 줄(펼치면 안내들) → 카드, 나머지 버튼·비용은 카드 아래로.
+             넘기기만 둘째 칸이고 나머지는 줄 전체를 쓴다. 여러 날이면 제목은 낭독용(absolute)이라 날짜 탭 옆에 온다. */
+          :host([mobile-summary]) #results-content { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+          :host([mobile-summary]) #results-content > * { order: 5; grid-column: 1 / -1; }
+          :host([mobile-summary]) #results-content > :is(#day-title-header, #day-tabs-container) { order: 0; grid-column: 1; }
+          :host([mobile-summary]) #results-content > #card-nav { order: 0; grid-column: 2; }
           :host([mobile-summary]) #results-content > #notice-line { order: 1; }
           :host([mobile-summary]) #results-content > :is(#shared-notice, #transit-notice, #end-time-warning, #anchor-time-warning, #boundary-route-warning, .rain-banner, .stop-notes-status) { order: 2; }
-          :host([mobile-summary]) #results-content > #card-nav { order: 3; }
           :host([mobile-summary]) #results-content > #timeline-container { order: 4; margin-bottom: 0.75rem; }
           /* 편집 중에는 되돌리기·저장 줄(#edit-bar)이 날짜보다 위다. 카드 아래로 밀리면 시트 45% 밖이라 찾으러 내려가야 한다. */
           :host([mobile-summary][edit-mode]) #results-content > #edit-bar { order: -1; }
           /* 읽기 모드의 #edit-bar 는 display: contents 라 > * 순서 규칙이 자식(편집 토글·수정 표시·되돌리기)에 닿지 않는다. 다른 버튼 줄처럼 카드 아래로 보낸다. */
-          :host([mobile-summary]) #edit-bar > * { order: 5; }
+          :host([mobile-summary]) #edit-bar > * { order: 5; grid-column: 1 / -1; }
           /* 안내는 카드 위 한 줄로 접힌다. 모듈들이 style.display 로 켜므로 !important 로 접고, 한 줄을 누르면(notices-open) 펼친다. 목록에서는 다 보인다. */
           :host([mobile-summary]:not([sheet-list]):not([notices-open])) #results-content > :is(#shared-notice, #transit-notice, #end-time-warning, #anchor-time-warning, #boundary-route-warning, .rain-banner, .stop-notes-status) { display: none !important; }
           :host([mobile-summary]:not([sheet-list])) .notice-line:not([hidden]) {
@@ -996,30 +1000,40 @@ export const itineraryStyles = `
           }
           :host([mobile-summary]) .notice-line-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           :host([mobile-summary]) .notice-line-more { flex-shrink: 0; color: var(--cp-ink-2); }
-          :host([mobile-summary]) .notice-line::after { content: '▾'; flex-shrink: 0; }
-          :host([mobile-summary]) .notice-line[aria-expanded="true"]::after { content: '▴'; }
+          /* 경고가 맨 앞이면 한 줄도 경고색이다. 데스크톱 안내처럼 ⓘ 로 시작하고, 고르는 칸처럼 보이는 ▾ 는 두지 않는다. */
+          :host([mobile-summary]:not([sheet-list])) .notice-line[data-tone="warn"]:not([hidden]) { color: var(--cp-warn); background: var(--cp-warn-bg); border-color: var(--cp-warn); }
+          :host([mobile-summary]) .notice-line-icon { flex-shrink: 0; }
           /* 카드 한 장: 시각·이름·예약 배지·예약까지 여유/늦음·다음 구간·출발 안내·자세히. 영업시간은 문제가 있을 때만, 개인 메모는 표시만. 나머지는 상세 보기로. */
           :host([mobile-summary]:not([sheet-list])) #timeline-container .schedule-card > :not(.schedule-title-row, .card-detail-btn, .card-next-leg, .card-departure, .visit-hours[data-status="closed"], .visit-hours[data-status="conflict"], .fixed-slack, .stop-note-label:not([hidden])) { display: none; }
           :host([mobile-summary]:not([sheet-list])) #timeline-container .item-edit-actions { display: none; }
           :host([mobile-summary]) #timeline-container .schedule-card { cursor: pointer; padding: 0.6rem 0.9rem; }
-          /* 시트 45% 안에 카드가 들어오게: 시각은 한 줄, 날짜 제목·버튼 줄 여백은 작게. */
+          /* 시트 45% 안에 카드가 들어오게: 시각은 한 줄로 카드 안 제목 위에 둔다. 같은 칸에 겹쳐 놓아 카드 DOM(상세 사본·실측 시각 갱신)은 그대로다. */
           :host([mobile-summary]) #timeline-container .time-badge br { display: none; }
-          :host([mobile-summary]) #timeline-container .time-badge { padding-top: 0; font-size: 0.85rem; }
-          :host([mobile-summary]) #timeline-container > .timeline-item { gap: 0.25rem; }
+          :host([mobile-summary]:not([sheet-list])) #timeline-container > .timeline-item { display: grid; gap: 0; }
+          :host([mobile-summary]:not([sheet-list])) #timeline-container > .timeline-item > * { grid-area: 1 / 1; }
+          /* 카드의 왼쪽 띠(3px)·위 선·안쪽 여백만큼 들여 카드 글과 줄을 맞춘다. 누르면 아래 카드가 받는다. */
+          :host([mobile-summary]:not([sheet-list])) #timeline-container .time-badge {
+            z-index: 1; align-self: start; width: auto; margin-left: 2rem; padding: calc(0.6rem + var(--cp-hair)) 0 0 calc(0.9rem + 3px);
+            text-align: left; font-size: 0.85rem; line-height: 1.4; color: var(--cp-ink-2); font-variant-numeric: tabular-nums; pointer-events: none;
+          }
+          /* 위 여백 = 카드 여백 + 시각 한 줄(0.85rem × 1.4) + 0.2rem. 번호 노드는 카드 왼쪽 2rem 자리에 둔다(좁은 화면 규칙과 같다). */
+          /* shortcut: room for one line of the time badge (0.85rem x 1.4), so a time that wraps to two lines overlaps the title; measure the badge if that ever happens. */
+          :host([mobile-summary]:not([sheet-list])) #timeline-container .schedule-card { margin-left: 2rem; padding-top: calc(0.8rem + 1.19rem); }
+          :host([mobile-summary]:not([sheet-list])) #timeline-container .schedule-card::before { left: -2rem; transform: none; }
           :host([mobile-summary]) #day-title-header { font-size: 1.15rem; }
           :host([mobile-summary]) #timeline-container .schedule-title { font-size: 1.2rem; }
           :host([mobile-summary]) #timeline-container .visit-hours { margin: 0.5rem 0 0; }
           :host([mobile-summary]) #timeline-container .stop-note-label:not([hidden]) { display: inline-block; margin: 0.5rem 0 0; padding: 2px 8px; font-size: 0.8rem; font-weight: 700; color: var(--cp-ink-2); border: 1px solid var(--cp-rule); border-radius: var(--cp-pill); }
           :host([mobile-summary]) #timeline-container .card-detail-btn {
             display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.25rem; padding: 0 0.75rem; font: inherit; font-size: 0.9rem; font-weight: 700;
-            color: var(--cp-ink); background: var(--cp-surface); border: 1px solid var(--cp-ink); border-radius: var(--cp-radius-control); cursor: pointer;
+            color: var(--cp-ink); background: var(--cp-surface); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); cursor: pointer;
           }
           :host([mobile-summary]) .timeline:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
-          :host([mobile-summary]) .card-nav:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; }
+          :host([mobile-summary]) .card-nav:not([hidden]) { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.35rem 0.5rem; }
           :host([mobile-summary]) #card-count { font-size: 0.9rem; font-weight: 600; color: var(--cp-ink-2); }
           :host([mobile-summary]) .card-nav button {
             min-width: 48px; min-height: 44px; padding: 0; font: inherit; font-size: 1.6rem; line-height: 1;
-            background: var(--cp-surface); color: var(--cp-ink); border: 1px solid var(--cp-ink); border-radius: var(--cp-radius-control); cursor: pointer;
+            background: var(--cp-surface); color: var(--cp-ink); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); cursor: pointer;
           }
           :host([mobile-summary]) .card-nav button:disabled { color: var(--cp-muted); border-color: var(--cp-rule); cursor: default; }
           /* '다음: 버스 18분 → 점심 식당'. 누르면 길찾기다. */
@@ -1052,11 +1066,9 @@ export const itineraryStyles = `
           :host([mobile-summary][sheet-list][edit-mode]) .timeline > .insert-slot { display: block; padding-left: 3.75rem; margin-block: 0.25rem; }
         }
         @media (max-width: 899px) {
-          /* 여러 날짜 일정은 상자·버튼 줄·비용·날짜 탭이 쌓여 첫 방문지가 시트 기본 높이 밖으로 밀린다.
-             휴대폰 요약에서는 그 사이 여백을 줄이고, '편집'은 줄 높이만 낮추되 누르는 영역은 44px로 둔다. */
-          :host([mobile-summary]) #edit-mode-btn { min-height: 0; position: relative; }
-          /* inset 은 테두리 안쪽 기준이다. 1px 테두리를 넘어 위아래 8px 씩 나가야 30px 줄에서 44px 가 된다. */
-          :host([mobile-summary]) #edit-mode-btn::after { content: ''; position: absolute; inset: -9px 0; }
+          /* 여러 날짜 일정은 상자·버튼 줄·비용·날짜 탭이 쌓여 첫 방문지가 시트 기본 높이 밖으로 밀린다. 휴대폰 요약에서는 그 사이 여백을 줄인다.
+             버튼 줄은 시트 폭을 채우므로 오른쪽 여백을 두지 않는다(카드와 같은 폭). */
+          :host([mobile-summary]) .end-time-fix-btn { margin-right: 0; }
           /* 휴대폰의 비용은 상자 없이 작은 한 줄이다. 날짜 옆에 붙이면 375px 에서 제목이 두 줄로 꺾여 따로 둔다. */
           :host([mobile-summary]) .cost-summary { padding: 0; margin-bottom: 0.35rem; background: transparent; border: 0; font-size: 0.82rem; line-height: 1.3; }
           /* 저장한 뒤의 '저장됨' 줄은 할 일이 없는데 시트 아래 한 줄을 차지한다. 휴대폰에서만 물리고, 마지막 버튼이 홈 표시줄을 피하게 한다. */

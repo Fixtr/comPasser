@@ -144,14 +144,16 @@ function markCurrentRow(view) {
   });
 }
 
-const NOTICES = ['shared-notice', 'transit-notice', 'end-time-warning', 'anchor-time-warning', 'boundary-route-warning'];
+// 경고색 상자인 안내(비 소식·메모 불러오기 실패 포함)가 먼저다: 접힌 한 줄은 맨 앞의 것을 보이므로 경고가 '외 N건' 뒤에 숨지 않는다.
+const WARNINGS = ['#anchor-time-warning', '#boundary-route-warning', '#end-time-warning', '#rain-banner', '.stop-notes-status'];
+const NOTICES = [...WARNINGS, '#shared-notice', '#transit-notice'];
 
 /** 휴대폰 카드 위의 안내 한 줄: 보이는 첫 안내의 글과 나머지 개수. 누르면 안내 전체를 펼친다. */
 export function refreshNoticeLine(view) {
   const root = view.shadowRoot;
   const line = root.getElementById?.('notice-line');
   if (!line) return;
-  const shown = [...NOTICES.map(id => root.getElementById(id)), root.getElementById('rain-banner'), root.querySelector?.('.stop-notes-status')]
+  const shown = NOTICES.map(selector => root.querySelector(selector))
     .filter(node => node && !node.hidden && node.style.display !== 'none' && node.textContent.trim());
   // 안내 안의 버튼 이름('다시 시도', '실내 대안 찾기')은 빼고 문장만 적는다.
   const words = node => { const copy = node.cloneNode(true); copy.querySelectorAll('button').forEach(button => button.remove()); return copy.textContent.replace(/\s+/g, ' ').trim(); };
@@ -162,6 +164,7 @@ export function refreshNoticeLine(view) {
     line.dataset.text = first + more;
     line.querySelector('.notice-line-text').textContent = first;
     line.querySelector('.notice-line-more').textContent = more;
+    line.dataset.tone = shown[0]?.matches(WARNINGS.join()) ? 'warn' : '';
     // 접힌 안내는 화면에서 빠져 낭독되지 않는다. 휴대폰에서는 늘 있는 상태 영역이 대신 읽는다.
     const live = root.getElementById('notice-live');
     if (live) live.textContent = isPhoneCards(view) ? [first, more].filter(Boolean).join(' · ') : '';

@@ -11,12 +11,11 @@ ion-tab-button::part(native):focus-visible { outline: 3px solid var(--cp-ink); o
 /* An ink ring disappears on the selected tab's ink fill. */
 ion-tab-button.tab-selected::part(native):focus-visible { outline-color: var(--cp-surface); }
 /* Phone-sized targets: Ionic's back button and small buttons are 32px and 27px tall. */
-ion-back-button { --min-height: 44px; --min-width: 44px; }
-ion-back-button::part(native):focus-visible { outline: 3px solid var(--cp-ink); outline-offset: -3px; }
 /* Ionic's own buttons arrive with a 4-6px radius and, in md mode, a shadow on the solid one. */
 ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .ionic-settings { position: static; display: flex; gap: 8px; }
-.ionic-settings button { min-height: 44px; padding: 0 12px; border: 1px solid var(--cp-rule-hard); border-radius: var(--cp-pill); background: var(--cp-surface); color: var(--cp-ink); font: inherit; font-weight: 600; }
+/* Same weight as the Back button beside it: grey border, 13px regular. */
+.ionic-settings button { min-height: 44px; padding: 0 12px; border: 1px solid var(--cp-rule); border-radius: var(--cp-pill); background: var(--cp-surface); color: var(--cp-ink); font: inherit; font-size: 13px; font-weight: 400; }
 .ionic-settings button:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
 .ionic-home-settings { display: flex; justify-content: flex-end; max-width: 74rem; margin: 0 auto; }
 .ionic-page-nav { display: flex; justify-content: space-between; align-items: center; max-width: 700px; margin: 0 auto 12px; }
@@ -74,16 +73,29 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .ionic-home h1 { font-size: clamp(26px, 7vw, 32px); max-width: 340px; margin: 12px auto 10px; word-break: keep-all; text-wrap: balance; }
 .ionic-home p { font-size: 14px; margin: 8px auto; }
 .ionic-home-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 24px; }
-.ionic-settings button { position: relative; min-width: 70px; min-height: 32px; padding: 5px 8px; font-size: 11px; }
-.ionic-settings button::after { content: ''; position: absolute; inset: -6px 0; }
 .ionic-page-nav { max-width: 700px; min-height: 44px; padding: 6px 0; }
 /* Back stays reachable while scrolling: the bar replaces the content's top padding so nothing shows above it. */
 .shell-content:has(> .ionic-page-nav) { --padding-top: 0; }
 .shell-content::part(scroll) { scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px)); }
 .ionic-page-nav { position: sticky; top: 0; z-index: 20; max-width: none; margin-inline: calc(-1 * var(--ion-padding, 16px)); padding: calc(6px + env(safe-area-inset-top, 0px)) max(var(--ion-padding, 16px), calc((100% - 700px) / 2 + var(--ion-padding, 16px))) 6px; background: var(--cp-paper); border-bottom: 1px solid var(--cp-rule); }
-ion-header + .shell-content .ionic-page-nav { position: static; padding-top: 6px; }
 .ionic-page-nav>a { display: inline-flex; align-items: center; text-decoration: none; }
-.ionic-home-settings { max-width: 440px; }
+/* As wide as every other page's top row (700px), so its buttons stay put between pages. */
+.ionic-home-settings { max-width: 700px; }
+/* ...and at the same height: the other rows draw their buttons 6px below the top. */
+.shell-content:has(> .ionic-home-settings) { --padding-top: calc(6px + env(safe-area-inset-top, 0px)); }
+/* The language switch, plus Home / My trips / Profile as text links where the bottom tab bar is hidden (web, 900px and up). */
+.ionic-top-actions { display: flex; align-items: center; gap: 8px; }
+.ionic-desktop-tabs { display: none; gap: 4px; margin-right: 8px; }
+.ionic-desktop-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--cp-ink-2); font-size: 14px; text-decoration: none; }
+.ionic-desktop-tabs a[aria-current="page"] { color: var(--cp-ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.ionic-desktop-tabs a:focus-visible { outline: 3px solid var(--cp-ink); outline-offset: -3px; }
+@media (min-width: 900px) { html:not(.plt-capacitor) ion-tab-bar { display: none; } html:not(.plt-capacitor) .ionic-desktop-tabs { display: flex; } }
+/* 404: a centred card with the next steps. */
+.ionic-not-found { max-width: 440px; margin: 24px auto; padding: 24px 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); text-align: center; }
+.shell-content .ionic-not-found h1 { margin-top: 0; font-size: 24px; word-break: keep-all; }
+.ionic-not-found p { margin: 0 auto 16px; }
+.ionic-not-found a { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); background: var(--cp-surface); color: var(--cp-ink); text-decoration: none; }
+.ionic-not-found .flow-primary { padding: 0 12px; border-color: var(--cp-ink); background: var(--cp-ink); color: var(--cp-surface); }
 button { font: inherit; cursor: pointer; }
 .flow-page { max-width: 700px; margin: 12px auto 36px; color: var(--cp-ink); }
 .flow-page input, .flow-page button, .flow-page select, .ionic-page-nav>button, .ionic-page-nav>a, .globe-selection button, .globe-auto, .ionic-home-links button, .ionic-home-chips button, .ionic-home-search :is(input, button) { background: var(--cp-surface); color: var(--cp-ink); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); min-height: 44px; padding: 8px 12px; }
@@ -143,7 +155,8 @@ button { font: inherit; cursor: pointer; }
   .shell-content::part(scroll) { scroll-padding-top: 0; }
   .flow-page:has(.flow-place-actions) * { scroll-margin-bottom: 0; }
 }
-.ai-place-recommendations { margin: 20px 0; padding: 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); }
+/* The search, AI and catalogue blocks stack as the same white card. */
+.flow-place-search, .catalogue-places, .ai-place-recommendations { margin: 20px 0; padding: 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); }
 .ai-place-recommendations h2 { margin: 0; font-size: 18px; }
 .ai-place-recommendations > p, .ai-place-weather { font-size: 13px; color: var(--cp-ink-2); line-height: 1.6; }
 .ai-place-interests { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
@@ -192,6 +205,8 @@ button { font: inherit; cursor: pointer; }
 .globe-selection button::after { content: ''; position: absolute; inset: -6px 0; }
 @keyframes globe-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .flow-page * { box-sizing: border-box; }
-.flow-page :is(button,input,select), .ionic-home :is(button,a,input), .ionic-page-nav :is(button,a) { outline-offset: 3px; }
-.flow-page :is(button,input,select):focus-visible, .ionic-home :is(button,a,input):focus-visible, .ionic-page-nav :is(button,a):focus-visible { outline: 3px solid var(--cp-ink); }
+.flow-page :is(button,input,select), .ionic-home :is(button,a,input), .ionic-page-nav :is(button,a), .ionic-not-found a { outline-offset: 3px; }
+.flow-page :is(button,input,select):focus-visible, .ionic-home :is(button,a,input):focus-visible, .ionic-page-nav :is(button,a):focus-visible, .ionic-not-found a:focus-visible { outline: 3px solid var(--cp-ink); }
+/* Screen changes focus the new heading (screen-transition.js); a heading is not a control, so it gets no ring. */
+:is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

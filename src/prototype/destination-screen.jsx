@@ -114,6 +114,7 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
       {country && !city && <div className="flow-choices country-grid city-grid">{destinations.filter(city => city.country === country).map(city => <button key={city.id} onClick={() => chooseCity(city)}>{t(city.key)}</button>)}</div>}
       {city && <>
         <p>{t(city.key)} · {t(`country${country}`)}</p>
+        <div className="flow-place-search">
         <label htmlFor="destination-search">{t('flowSearch')}</label>
         <gmp-place-autocomplete id="destination-search" ref={search} />
         <place-more-search {...placeSearchArea(city)} />
@@ -125,6 +126,7 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
           else setError(t(customElements.get('gmp-place-autocomplete') ? 'flowPlaceEmpty' : 'flowSearchUnavailable'));
         }}>{t('flowAddPlace')}</button>
         {error && <p role="alert">{error}</p>}
+        </div>
         <AIPlaceRecommendations key={city.id} city={city} draft={draft} onAdd={add} onRemove={placeId=>save({anchorSchedules:read().anchorSchedules.filter(anchor=>anchor.location?.placeId !== placeId)})} />
         <details className="catalogue-places" open><summary>{t('aiPlacesCatalogue').replace('{0}',t(city.key))}</summary>
         {savedFilter && <button ref={savedFilterButton} type="button" className="catalogue-saved-filter" aria-pressed={showingSaved} onClick={() => setSavedOwner(showingSaved ? null : userId)}>{t('discoverFilterSaved')}</button>}

@@ -146,3 +146,48 @@ test('결과 시트는 끝까지 올려도 상태 표시줄 아래에서 멈춘�
   const shell = readFileSync(new URL('../src/prototype/ionic-shell.css', import.meta.url), 'utf8');
   assert.match(shell, /\.ionic-result-sheet \{[^}]*--height: calc\(100% - env\(safe-area-inset-top, 0px\)\)/);
 });
+
+const { travelFormTemplate } = await import('../src/domains/planner/ui/travel-form-template.js');
+const { preferenceStyles } = await import('../src/domains/planner/ui/preference-style.js');
+const handoffHtml = travelFormTemplate({ hasAttribute: name => name === 'handoff-flow' });
+
+test('화면 전환이 초점을 준 제목에는 파란 사각형을 그리지 않는다', () => {
+  // focusHeading 이 tabindex=-1 을 붙여 초점을 준다. 기본 outline 이 제목 덩어리 전체를 감쌌다.
+  for (const [source, label] of [[css, LABEL], [stripComments(preferenceStyles), 'preference-style']]) {
+    assert.match(source, /h1\[tabindex="-1"\]:focus,\s*h2\[tabindex="-1"\]:focus\s*\{\s*outline:\s*none;?\s*\}/, label);
+  }
+});
+
+test('상세 단계 제목 h1 에는 제목 글자만 있다', () => {
+  // 칩과 링크가 h1 안에 있으면 초점 테두리와 스크린리더 제목이 그것까지 다 품는다.
+  const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(handoffHtml);
+  assert.ok(h1, 'h1 이 있어야 한다');
+  assert.doesNotMatch(h1[1], /</, h1[1]);
+  const after = handoffHtml.slice(h1.index + h1[0].length);
+  for (const id of ['preference-chips-container', 'reselect-date-btn', 'reselect-preference-btn', 'reset-btn']) {
+    assert.ok(after.includes(`id="${id}"`), `${id} 는 h1 바로 뒤 형제로 남는다`);
+  }
+});
+
+test('좁은 폭에서는 시간 칸이 한 줄에 하나씩, 링크 줄은 줄 간격 없이 감싼다', () => {
+  // 320px 에서 두 칸이면 '09:00 A' 처럼 오전/오후가 잘렸다. 390px 폰의 컨테이너(호스트)는 358px 이다.
+  assert.doesNotMatch(body(css, ':host\\(\\[handoff-flow\\]\\) \\.time-settings'), /grid-template-columns/);
+  const wide = /@container \(min-width: 340px\) \{([\s\S]*?)\n {8}\}/.exec(css);
+  assert.ok(wide, '340px 이상에서만 두 칸이어야 한다');
+  assert.match(wide[1], /:host\(\[handoff-flow\]\) \.time-settings \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(wide[1], /:host\(\[handoff-flow\]\) \.global-time-input \{[^}]*grid-row: 2/);
+  assert.match(body(css, '\\.section-head-actions'), /row-gap:\s*0/);
+});
+
+test('상세 단계의 여행지는 한 줄 요약이고, 날짜는 날짜 칩 한 곳에만 보인다', () => {
+  // 읽기 전용 회색 칸은 꺼진 입력처럼 보였고, 날짜 두 칸은 바로 위 날짜 칩을 되풀이했다.
+  assert.doesNotMatch(handoffHtml, /<input id="trip-destination"/);
+  assert.match(handoffHtml, /<span data-i18n="flowDestination"><\/span> · <strong id="trip-destination"><\/strong>/);
+  assert.ok(handoffHtml.includes('id="change-trip-destination"'));
+  assert.doesNotMatch(handoffHtml, /trip-end-date/);
+  // getFormData 는 읽기 전용 표시를 보고 초안의 날짜 배열을 쓴다. 그래서 칸은 남기고 숨긴다.
+  assert.ok(handoffHtml.includes('id="schedule-date"'));
+  assert.match(logicStyles, /:host\(\[handoff-flow\]\) \.trip-date-field \{ display: none; \}/);
+  assert.match(handoffHtml, /class="form-group trip-date-field">\s*<label for="schedule-date"/);
+  assert.doesNotMatch(css, /input\[readonly\]/);
+});

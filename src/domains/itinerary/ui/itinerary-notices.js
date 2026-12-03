@@ -97,9 +97,8 @@ export function refreshTransitNotice(view) {
     return;
   }
 
-  const noticeText = status === 'none'
-    ? '실제 대중교통 소요시간을 확인하지 못했습니다. 아래 시각은 AI 추정치이며 실제와 다를 수 있습니다.'
-    : `전체 ${expected}개 구간 중 ${resolved}개만 실제 소요시간이 확인됐습니다. 나머지 구간의 시각은 AI 추정치입니다.`;
+  const noticeText = t(status === 'none' ? 'transitEstimateAll' : 'transitEstimatePartial')
+    .replace('{0}', expected).replace('{1}', resolved);
   box.innerHTML = `${icons.info}<span></span>`;
   box.querySelector('span').textContent = noticeText;
   // 인라인 display 가 CSS 를 이기므로 여기서 flex 로 켠다(아이콘 정렬·간격).

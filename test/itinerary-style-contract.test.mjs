@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { tFor } from '../src/utils/i18n.js';
 import { readItineraryViewSource } from './helpers/itinerary-view-sources.mjs';
 
 import { itineraryStyles } from '../src/domains/itinerary/ui/itinerary-style.js';
@@ -174,4 +175,68 @@ test('일차 탭을 인라인으로 칠하지 않는다', () => {
     '탭을 클릭할 때 인라인으로 색을 덮어쓰고 있다');
   assert.match(view, /classList\.toggle\('active'/,
     '활성 탭은 클래스로 표시해야 한다');
+});
+
+test('화면 전환이 초점을 옮긴 제목에는 기본 초점 상자를 그리지 않는다', () => {
+  // screen-transition.js 가 tabIndex=-1 을 주고 focus 한다. 키보드 초점은 진짜 조작부의 :focus-visible 이 맡는다.
+  assert.match(css, /:is\(h1, h2\)\[tabindex="-1"\]:focus \{ outline: none; \}/);
+});
+
+test("'편집'과 '남은 일정 맞추기'는 같은 44px 버튼이고 8px 떨어져 카드 가장자리에서 시작한다", () => {
+  const fix = block('.end-time-fix-btn {');
+  assert.match(fix, /min-height:\s*44px/);
+  assert.match(fix, /margin:\s*0 0\.5rem 0\.5rem 0;/);
+  // 휴대폰에서 아래 버튼에 겹치던 넓힌 누름 영역과 낮춘 줄 높이를 없앤다.
+  assert.doesNotMatch(css, /#edit-mode-btn::after/);
+  assert.doesNotMatch(css, /#edit-mode-btn \{ min-height: 0/);
+  // 휴대폰에서는 줄 폭을 채우므로 오른쪽 여백을 두지 않는다(카드와 같은 폭).
+  assert.match(css, /:host\(\[mobile-summary\]\) \.end-time-fix-btn \{ margin-right: 0; \}/);
+});
+
+test('휴대폰 안내 한 줄: 경고가 먼저, 경고색을 이어받고, 고르는 칸처럼 보이지 않는다', () => {
+  const view = readItineraryViewSource();
+  // 두 경고는 늦은 출발 경고와 같은 모양이고, 안내들 가운데 맨 앞이다.
+  const order = ['anchor-time-warning', 'boundary-route-warning', 'end-time-warning', 'shared-notice', 'transit-notice'].map(id => view.indexOf(`id="${id}"`));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.match(view, /id="anchor-time-warning" class="end-time-warning" role="alert"/);
+  assert.match(view, /id="boundary-route-warning" class="end-time-warning" role="alert"/);
+  const carousel = readFileSync(new URL('../src/domains/itinerary/ui/card-carousel.js', import.meta.url), 'utf8');
+  // 비 소식·메모 불러오기 실패도 경고색 상자(role=alert)라 공유·대중교통 안내보다 앞이다.
+  assert.match(carousel, /const WARNINGS = \['#anchor-time-warning', '#boundary-route-warning', '#end-time-warning', '#rain-banner', '\.stop-notes-status'\];/);
+  assert.match(carousel, /const NOTICES = \[\.\.\.WARNINGS, '#shared-notice', '#transit-notice'\];/);
+  // 경고색은 클래스 하나가 아니라 경고 모양인 안내 모두에서 이어받는다.
+  assert.match(carousel, /line\.dataset\.tone = shown\[0\]\?\.matches\(WARNINGS\.join\(\)\) \? 'warn' : '';/);
+  assert.match(css, /\.rain-banner, \.stop-notes-status \{[^}]*background: var\(--cp-warn-bg\); border: 1px solid var\(--cp-warn\)/);
+  assert.match(css, /:host\(\[mobile-summary\]:not\(\[sheet-list\]\)\) \.notice-line\[data-tone="warn"\]:not\(\[hidden\]\) \{ color: var\(--cp-warn\); background: var\(--cp-warn-bg\); border-color: var\(--cp-warn\); \}/);
+  // 데스크톱 안내처럼 ⓘ 로 시작한다. 끝의 ▾ 는 고르는 칸처럼 보여 뺀다.
+  assert.match(view, /<span class="notice-line-icon" aria-hidden="true">ⓘ<\/span>/);
+  assert.doesNotMatch(css, /\.notice-line[^{}]*::after/);
+  // 접힌 한 줄에서도 결론이 먼저 읽힌다.
+  const notices = readFileSync(new URL('../src/domains/itinerary/ui/itinerary-notices.js', import.meta.url), 'utf8');
+  assert.match(notices, /t\(status === 'none' \? 'transitEstimateAll' : 'transitEstimatePartial'\)/);
+  assert.doesNotMatch(notices, /AI 추정치/);
+  assert.match(tFor('transitEstimateAll', 'ko'), /^대중교통 시간은 AI 추정치예요\./);
+  assert.match(tFor('transitEstimatePartial', 'ko'), /^대중교통 시간 일부는 AI 추정치예요\. .*\{0\}.*\{1\}/);
+  assert.match(tFor('transitEstimateAll', 'en'), /^Transit times are AI estimates\./);
+  assert.match(tFor('transitEstimatePartial', 'en'), /^Some transit times are AI estimates\. .*\{1\}.*\{0\}/);
+});
+
+test('휴대폰 카드의 넘기기·자세히는 주 버튼보다 옅은 선이다', () => {
+  assert.match(block(':host([mobile-summary]) .card-nav button {'), /border:\s*1px solid var\(--cp-rule\)/);
+  assert.match(block(':host([mobile-summary]) #timeline-container .card-detail-btn {'), /border:\s*1px solid var\(--cp-rule\)/);
+});
+
+test('휴대폰 카드: 넘기기는 날짜 줄 오른쪽, 시각은 카드 안 제목 위', () => {
+  assert.match(block(':host([mobile-summary]) #results-content {'), /display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\) auto;/);
+  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > \* \{ order: 5; grid-column: 1 \/ -1; \}/);
+  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > :is\(#day-title-header, #day-tabs-container\) \{ order: 0; grid-column: 1; \}/);
+  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > #card-nav \{ order: 0; grid-column: 2; \}/);
+  // 읽기 모드의 #edit-bar 는 display: contents 라 그 자식도 줄 전체를 쓴다.
+  assert.match(css, /:host\(\[mobile-summary\]\) #edit-bar > \* \{ order: 5; grid-column: 1 \/ -1; \}/);
+  // 시각은 같은 칸에 겹쳐 카드 안 맨 위에 놓인다(카드 DOM·탑승권은 그대로).
+  assert.match(css, /:host\(\[mobile-summary\]:not\(\[sheet-list\]\)\) #timeline-container > \.timeline-item > \* \{ grid-area: 1 \/ 1; \}/);
+  const time = block(':host([mobile-summary]:not([sheet-list])) #timeline-container .time-badge {');
+  assert.match(time, /color:\s*var\(--cp-ink-2\)/);
+  assert.match(time, /font-variant-numeric:\s*tabular-nums/);
+  assert.match(time, /pointer-events:\s*none/);
 });

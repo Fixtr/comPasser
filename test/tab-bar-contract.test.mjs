@@ -84,3 +84,21 @@ test('탭 글자는 사전에서 온다', () => {
     assert.match(shell, new RegExp(`t\\('${key}'\\)`), `셸이 ${key} 를 사전에서 읽지 않는다`);
   }
 });
+
+test('넓은 화면에서는 아래 탭바 대신 위쪽 줄의 글자 링크로 같은 세 곳에 간다', () => {
+  // 900px 이상 웹에서는 휴대폰용 검은 막대가 화면 가운데 떠 보인다. 앱(Capacitor)과 휴대폰은 탭바를 그대로 쓴다.
+  const desktop = css.match(/@media \(min-width: 900px\) \{([^\n]*)\}/);
+  assert.ok(desktop, '900px 이상 규칙이 없다');
+  assert.match(desktop[1], /html:not\(\.plt-capacitor\) ion-tab-bar \{ display: none; \}/);
+  assert.match(desktop[1], /html:not\(\.plt-capacitor\) \.ionic-desktop-tabs \{ display: flex; \}/);
+  assert.match(css, /(?:^|\n)\.ionic-desktop-tabs \{ display: none;/, '좁은 화면과 앱에서는 글자 링크를 숨긴다');
+  // 고른 곳은 잉크 글자와 2px 밑줄로 말한다(색은 지도 마커에만).
+  const current = css.match(/\.ionic-desktop-tabs a\[aria-current="page"\] \{([^}]*)\}/);
+  assert.ok(current, '현재 화면을 알리는 규칙이 없다');
+  assert.match(current[1], /color:\s*var\(--cp-ink\)/);
+  assert.match(current[1], /text-decoration-thickness:\s*2px/);
+  assert.match(css, /\.ionic-desktop-tabs a \{[^}]*min-height:\s*44px/);
+  // 링크는 탭바와 같은 목록·같은 현재 탭 판단·같은 글자로 그린다. 모든 위쪽 줄에 들어가는 settings 에 담는다.
+  assert.match(shell, /<nav className="ionic-desktop-tabs" aria-label=\{t\('tabBarLabel'\)\}>\s*\{TABS\.map\(\(tab, index\) => <Link key=\{tab\.id\} to=\{tab\.path\} aria-current=\{selectedTab === tab\.id \? 'page' : undefined\}>\{labels\[index\]\}<\/Link>\)\}/);
+  assert.match(shell, /const settings = <div className="ionic-top-actions">\{showTabs && <DesktopTabs selectedTab=\{selectedTab\} labels=\{labels\} \/>\}<SettingsControls lang=\{lang\} \/><\/div>;/, '글자 링크도 아래 탭바와 같은 화면에서만 보여, 저장 전 결과처럼 떠날 때 확인이 필요한 화면에 출구를 만들지 않는다');
+});

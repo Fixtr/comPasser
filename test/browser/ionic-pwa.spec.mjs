@@ -21,10 +21,10 @@ test('설치한 모바일 PWA는 모든 자체 JS/CSS와 공유 화면을 오프
   expect(built).not.toContain('ion-toggle');
   const firstLoad = await (await page.request.get('/')).text();
   expect(firstLoad).not.toMatch(/vendor-auth|vendor-firebase-core/);
-  // Wrappers define their element on first render, so check the screen that renders the toolbar parts.
+  // Wrappers define their element on first render, so check a screen built from the shell's own parts.
   await page.goto('/no-such-page');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  for (const tag of ['ion-app', 'ion-content', 'ion-header', 'ion-toolbar', 'ion-title', 'ion-buttons', 'ion-back-button']) {
+  for (const tag of ['ion-app', 'ion-content']) {
     expect(await page.evaluate(name => !!customElements.get(name), tag), tag).toBe(true);
   }
   await page.goto('/');

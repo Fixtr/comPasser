@@ -577,11 +577,12 @@ export default class ItineraryView extends HTMLElement {
       <div id="results" style="display: none;">
         <!-- 배경은 호스트(:host)가 준다. 여기서 따로 칠하지 않는다. 캡처용 배경은 share 경로가 따로 지정한다. -->
         <div id="results-content">
+          <!-- 경고가 안내보다 먼저다. 휴대폰에서 접힌 한 줄은 맨 앞의 것을 보인다(card-carousel.js NOTICES 와 같은 순서). -->
+          <p id="anchor-time-warning" class="end-time-warning" role="alert" data-i18n="anchorTransitConflict" hidden></p>
+          <p id="boundary-route-warning" class="end-time-warning" role="alert" hidden></p>
+          <div id="end-time-warning" class="end-time-warning" role="status" aria-live="polite" style="display: none;"></div>
           <p id="shared-notice" class="shared-notice" role="note" data-i18n="sharedReadOnlyNotice" hidden></p>
           <div id="transit-notice" class="transit-notice" role="status" aria-live="polite" style="display: none;"></div>
-          <div id="end-time-warning" class="end-time-warning" role="status" aria-live="polite" style="display: none;"></div>
-          <p id="anchor-time-warning" class="shared-notice" role="alert" data-i18n="anchorTransitConflict" hidden></p>
-          <p id="boundary-route-warning" class="shared-notice" role="alert" hidden></p>
           <section id="departure-card" class="departure-card" data-i18n-aria="departCardLabel" hidden><span></span><strong></strong><span></span><button type="button" id="departure-leg-btn" class="departure-leg-btn" data-i18n-aria="mapLegShow" hidden></button></section>
           <!-- 휴대폰 편집 모드에서는 이 줄이 시트 맨 위에 붙어 되돌리기와 저장을 늘 손 닿는 곳에 둔다.
                그 밖에는 display: contents 라 자식들이 상자 없이 예전처럼 흐른다.
@@ -598,7 +599,7 @@ export default class ItineraryView extends HTMLElement {
             <!-- Tabs injected dynamically -->
           </div>
           <!-- 휴대폰 카드 넘기기(card-carousel.js). 데스크톱에서는 숨는다. 위 안내들은 휴대폰에서 이 한 줄로 접힌다. -->
-          <button type="button" id="notice-line" class="notice-line" aria-expanded="false" hidden><span class="notice-line-text"></span><span class="notice-line-more"></span></button>
+          <button type="button" id="notice-line" class="notice-line" aria-expanded="false" hidden><span class="notice-line-icon" aria-hidden="true">ⓘ</span><span class="notice-line-text"></span><span class="notice-line-more"></span></button>
           <span id="notice-live" class="visually-hidden" role="status" aria-live="polite"></span>
           <div id="card-nav" class="card-nav" hidden>
             <button type="button" id="card-prev"><span aria-hidden="true">‹</span></button>

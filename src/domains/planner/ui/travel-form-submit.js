@@ -225,9 +225,10 @@ function plannerInputOk(view, btn, plannerRequest, anchorRows) {
   // day's custom times. DOM-only checks above preserve precise row feedback.
   const issue = findPlannerInputIssue(plannerRequest);
   if (issue) {
-    const fieldIds = { date: 'schedule-date', startTime: 'start-time', endTime: 'end-time',
+    // The handoff form hides its read-only date field; dates change through the date editor link.
+    const fieldIds = { date: view.hasAttribute('handoff-flow') ? 'reselect-date-btn' : 'schedule-date', startTime: 'start-time', endTime: 'end-time',
       startLocation: 'start-location', endLocation: 'end-location' };
-    let control = view.shadowRoot.getElementById(fieldIds[issue.field] || 'schedule-date');
+    let control = view.shadowRoot.getElementById(fieldIds[issue.field] || fieldIds.date);
     if (issue.field === 'startTime' || issue.field === 'endTime') {
       if (plannerRequest.dailyTimes?.some(dt => dt.isCustom)) {
         const selector = issue.field === 'startTime' ? '.daily-start-time' : '.daily-end-time';

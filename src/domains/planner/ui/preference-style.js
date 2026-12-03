@@ -38,6 +38,9 @@ export const preferenceStyles = `
           margin-bottom: 2.5rem;
         }
 
+        /* 화면 전환(focusHeading)이 초점을 준 제목. 키보드로 닿는 곳이 아니라 테두리를 그리지 않는다. */
+        h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
+
         .preference-header h1 {
           font-size: 1.6rem;
           font-weight: 800;

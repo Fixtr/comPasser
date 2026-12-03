@@ -40,25 +40,13 @@ export const travelFormStyles = `
           padding-bottom: 0.6rem;
         }
 
-        /* 첫 섹션 제목만 오른쪽에 "다시 선택하기"를 함께 얹는다.
-           예전에는 이 배치가 travel-form.js 의 인라인 style 로 들어 있어
-           스타일을 여기서 고쳐도 화면이 안 따라오는 곳이 있었다. */
-        .section-head {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 0.75rem;
-        }
+        /* 화면 전환(focusHeading)이 초점을 준 제목. 키보드로 닿는 곳이 아니라 테두리를 그리지 않는다. */
+        h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
 
-        .section-head-main {
-          display: flex;
-          align-items: center;
-          gap: 0.6rem;
-          flex-wrap: wrap;
-        }
+        /* 첫 섹션 제목 아래에 고른 값(칩)과 "다시 선택하기" 링크를 둔다. */
+        .section-head-actions { display: flex; flex-wrap: wrap; align-items: center; row-gap: 0; column-gap: 0.75rem; margin-bottom: 0.5rem; }
 
-        .section-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+        .trip-destination-summary { margin: 0; color: var(--cp-ink-2); }
 
         .optional-note {
           font-size: 0.85rem;
@@ -197,17 +185,6 @@ export const travelFormStyles = `
           border-left-width: 3px;
         }
 
-        /* 선호 단계에서 날짜를 이미 고른 경우 날짜 칸은 읽기 전용이 된다.
-           예전에는 이 회색을 travel-form.js 가 인라인으로 칠했다. */
-        input[readonly] {
-          background: var(--cp-sunken);
-          color: var(--cp-ink-2);
-          cursor: not-allowed;
-          /* "2026-09-14 ~ 2026-09-16 (2박 3일)" 는 폰 폭에서 칸을 넘는다.
-             그냥 잘리면 값이 끝났는지 더 있는지 알 수 없다. */
-          text-overflow: ellipsis;
-        }
-
         /* Google Maps Autocomplete 웹 컴포넌트.
            색은 전부 앱 토큰에서 내려보낸다. color-scheme 은 상속되지 않아
            여기서 따로 못박는다 — 안 그러면 위젯만 OS 다크모드를 따라간다. */
@@ -330,6 +307,7 @@ export const travelFormStyles = `
           align-items: center;
           gap: 0.4rem;
           flex-wrap: wrap;
+          margin-bottom: 0.5rem;
         }
 
         /* 예전에는 보라 그라디언트 알약이었다. 색을 지도에만 남기기로 한
@@ -534,11 +512,14 @@ export const travelFormStyles = `
 
         :host([handoff-flow]) .time-settings {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
           column-gap: 1rem;
         }
         :host([handoff-flow]) #global-times-container { display: contents; }
-        :host([handoff-flow]) .global-time-input { grid-row: 2; }
+        /* 320px 폰에서 두 칸이면 오전/오후가 잘린다. 390px 폰의 호스트 폭이 358px 이다. */
+        @container (min-width: 340px) {
+          :host([handoff-flow]) .time-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          :host([handoff-flow]) .global-time-input { grid-row: 2; }
+        }
         :host([handoff-flow]) #daily-times-wrapper { grid-column: 1 / -1; grid-row: 3; }
         :host([handoff-flow]) #daily-times-accordion { grid-column: 1 / -1; grid-row: 4; }
 

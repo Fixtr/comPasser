@@ -14,6 +14,8 @@ export function travelFormTemplate(view) {
         :host([handoff-flow]) .form-section, #review-panel section { padding: 18px; border-radius: var(--cp-radius-card); background: var(--cp-surface); margin-bottom: 16px; }
         :host([handoff-flow]) #same-overnight-toggle, :host([handoff-flow]) .overnight-option:has(#same-overnight-toggle), :host([handoff-flow]) #overnight-locations, :host([handoff-flow]) #overnight-notice { display: none; }
         :host(:not([handoff-flow])) #trip-stays, :host(:not([handoff-flow])) .handoff-field { display: none; }
+        /* The date chip and its re-set link above already show the trip dates. */
+        :host([handoff-flow]) .trip-date-field { display: none; }
         /* Inside the white card: the sunken fill is the panel's only edge. */
         .trip-stay { position: relative; margin: 12px 0; padding: 14px; background: var(--cp-sunken); border-radius: var(--cp-radius); }
         .trip-stay .location-heading { margin-bottom: 0.4rem; }
@@ -111,23 +113,18 @@ export function travelFormTemplate(view) {
         </p>
         
         <div class="form-section">
-          <h1 class="section-head">
-            <div class="section-head-main">
-              <span data-i18n="flowDetails"></span>
-              <div class="preference-chips" id="preference-chips-container"></div>
-            </div>
-            <div class="section-head-actions">
-              <button type="button" id="reselect-date-btn" class="link-btn handoff-field" data-i18n="reselectTravelDates"></button>
-              <button type="button" id="reselect-preference-btn" class="link-btn" data-i18n="reselectPreference">${t('reselectPreference')}</button>
-              <button type="button" id="reset-btn" class="link-btn" data-i18n="resetBtn">${t('resetBtn')}</button>
-            </div>
-          </h1>
+          <h1 data-i18n="flowDetails"></h1>
+          <div class="preference-chips" id="preference-chips-container"></div>
+          <div class="section-head-actions">
+            <button type="button" id="reselect-date-btn" class="link-btn handoff-field" data-i18n="reselectTravelDates"></button>
+            <button type="button" id="reselect-preference-btn" class="link-btn" data-i18n="reselectPreference">${t('reselectPreference')}</button>
+            <button type="button" id="reset-btn" class="link-btn" data-i18n="resetBtn">${t('resetBtn')}</button>
+          </div>
           <div class="form-group handoff-field">
             <div class="location-heading">
-              <label for="trip-destination" data-i18n="flowDestination"></label>
+              <p class="trip-destination-summary"><span data-i18n="flowDestination"></span> · <strong id="trip-destination"></strong></p>
               <button type="button" id="change-trip-destination" class="link-btn" data-i18n="flowChangeDestination"></button>
             </div>
-            <input id="trip-destination" readonly aria-readonly="true">
           </div>
           <details class="plan-group" data-group="time"${groupOpen}><summary><span class="plan-group-label" data-i18n="planGroupTime">${t('planGroupTime')}</span><span class="plan-group-value"></span></summary>
           <div class="time-settings">
@@ -139,11 +136,10 @@ export function travelFormTemplate(view) {
             </label>
           </div>
           <div class="row-3" id="global-times-container">
-            <div class="form-group">
+            <div class="form-group trip-date-field">
               <label for="schedule-date" data-i18n="scheduleDate">Date</label>
               <input type="date" id="schedule-date" required>
             </div>
-            <div class="form-group handoff-field"><label for="trip-end-date" data-i18n="flowEndDate"></label><input id="trip-end-date" type="text" readonly aria-readonly="true"></div>
             <div class="form-group global-time-input">
               <label for="start-time" data-i18n="startTime">Start Time</label>
               <input type="time" id="start-time" required>

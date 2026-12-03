@@ -204,7 +204,7 @@ export default class TravelForm extends HTMLElement {
     if (this.hasAttribute('handoff-flow')) {
       const city = destinationById(this.draft.destination?.id);
       const destination = this.shadowRoot.getElementById('trip-destination');
-      if (destination) destination.value = city ? `${t(`country${city.country}`)} / ${t(city.key)}` : this.draft.destination?.name || '';
+      if (destination) destination.textContent = city ? `${t(`country${city.country}`)} / ${t(city.key)}` : this.draft.destination?.name || t('locationUnset');
       const btn = this.shadowRoot.querySelector('.primary-btn');
       if (btn) { btn.dataset.i18n='flowReview'; btn.textContent=t('flowReview'); }
     }
@@ -389,7 +389,7 @@ export default class TravelForm extends HTMLElement {
     const tripTimes=draft.dailyTimes?.some(day=>day.isCustom) ? draft.dailyTimes.map(day=>`<p>${t('day_n').replace('{0}', day.day)} · ${time(day.startTime)} – ${time(day.endTime)}</p>`).join('') : `<p>${time(draft.startTime)} – ${time(draft.endTime)}</p>`;
     const section=(key,content,target='details') => `<section><h3>${t(key)}</h3>${content}<button type="button" data-review-edit="${target}" data-review-group="${REVIEW_GROUPS[key] || ''}">${t('flowEdit')}</button></section>`;
     root.innerHTML=(this.hasAttribute('handoff-flow') ? stepProgressHtml(7) : '')+`<h1>${t('flowReviewTitle')}</h1>`
-      +section('flowTravelDate',`<p>${line(this.shadowRoot.getElementById('trip-destination').value)}</p><p>${line(draft.date[0])} → ${line(draft.date.at(-1))}</p>`)
+      +section('flowTravelDate',`<p>${line(this.shadowRoot.getElementById('trip-destination').textContent)}</p><p>${line(draft.date[0])} → ${line(draft.date.at(-1))}</p>`)
       +section('reviewEndpoints',`<p>${line(getLocationName(draft.startLocation))} → ${line(getLocationName(draft.endLocation))}</p>${tripTimes}`)
       +section('flowStays', (draft.stays || []).length ? draft.stays.map(stay=>`<p>${line(getLocationName(stay.location))} · ${line(stay.checkin)} → ${line(stay.checkout)}</p>`).join('') : `<p>${t('flowStayUnset')}</p>`)
       +section('flowPlaces', draft.anchorSchedules.map(anchor=>`<p>${t('day_n').replace('{0}', anchor.day)} · ${line(anchor.name)} · ${anchor.flexible?t('flowAutomatic'):time(anchor.time)+' – '+time(anchor.endTime)}</p>`).join('')
@@ -580,7 +580,6 @@ export default class TravelForm extends HTMLElement {
     this.draft = plannerDraftStore.save(this.getFormData());
     if (this.hasAttribute('handoff-flow')) {
       this.updateTripStayStatus();
-      this.shadowRoot.getElementById('trip-end-date').value = this.draft.date.at(-1) || '';
       const btn = this.shadowRoot.getElementById('add-anchor-btn'); btn.dataset.i18n = this.shadowRoot.querySelector('.anchor-item.is-flexible') ? 'flowMoreAnchor' : 'flowAddAnchor'; btn.textContent = t(btn.dataset.i18n);
     }
     this.shadowRoot.getElementById('overnight-notice').hidden = !this.draft.overnightLocations.some(location => !getLocationName(location));
