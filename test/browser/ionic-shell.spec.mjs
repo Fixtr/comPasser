@@ -836,7 +836,8 @@ test('장소 단계 하단 바는 화면 맨 아래까지 닿고, 끝까지 스�
   await page.locator('[data-destination-country=KOR]').click();
   await page.getByRole('button', { name: '서울', exact: true }).click();
   const bar = page.locator('.flow-place-actions');
-  const barBottom = () => bar.evaluate(element => element.getBoundingClientRect().bottom);
+  // Rounded: at the end of the scroll the bar sits at the page end, which can land a fraction of a pixel short (843.97 on Linux fonts).
+  const barBottom = () => bar.evaluate(element => Math.round(element.getBoundingClientRect().bottom));
   await expect.poll(barBottom).toBe(844);
 
   await page.locator('ion-content:visible').evaluate(async content => { const scroll = await content.getScrollElement(); scroll.scrollTop = scroll.scrollHeight; });
