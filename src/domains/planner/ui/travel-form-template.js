@@ -11,17 +11,24 @@ export function travelFormTemplate(view) {
         ${stepProgressStyles}
         [hidden] { display: none !important; }
         :host([handoff-flow]) { max-width: 700px; margin: 0 auto; padding: 0; background: transparent; }
-        :host([handoff-flow]) .form-section, #review-panel section { padding: 18px; border-radius: var(--cp-radius-card); background: var(--cp-surface); margin-bottom: 16px; }
-        :host([handoff-flow]) #same-overnight-toggle, :host([handoff-flow]) .overnight-option:has(#same-overnight-toggle), :host([handoff-flow]) #overnight-locations, :host([handoff-flow]) #overnight-notice { display: none; }
+        :host([handoff-flow]) .form-section, .review-sections { padding: 18px; border-radius: var(--cp-radius-card); background: var(--cp-surface); margin-bottom: 16px; }
+        /* The review is one card: sections divided by light rules, each heading line ends in its edit link. */
+        #review-panel section { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding-block: 8px; }
+        #review-panel section + section { border-top: var(--cp-hair) solid var(--cp-sunken); }
+        #review-panel section > * { grid-column: 1 / -1; }
+        #review-panel section > h3 { grid-column: 1; margin: 0; font-size: 1rem; }
+        #review-panel section > p { margin: 4px 0; }
+        :host([handoff-flow]) #same-overnight-toggle, :host([handoff-flow]) .toggle-container:has(#same-overnight-toggle), :host([handoff-flow]) #overnight-locations, :host([handoff-flow]) #overnight-notice { display: none; }
         :host(:not([handoff-flow])) #trip-stays, :host(:not([handoff-flow])) .handoff-field { display: none; }
         /* The date chip and its re-set link above already show the trip dates. */
         :host([handoff-flow]) .trip-date-field { display: none; }
         /* Inside the white card: the sunken fill is the panel's only edge. */
-        .trip-stay { position: relative; margin: 12px 0; padding: 14px; background: var(--cp-sunken); border-radius: var(--cp-radius); }
+        .trip-stay { position: relative; margin: 12px 0; padding: 14px; background: var(--cp-sunken); border-radius: var(--cp-radius-control); }
         .trip-stay .location-heading { margin-bottom: 0.4rem; }
         #review-panel { color: var(--cp-ink); }
         #review-panel p { color: var(--cp-ink-2); overflow-wrap: anywhere; }
         #review-panel button { min-height: 44px; font: inherit; padding: 8px 12px; border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); background: var(--cp-surface); color: var(--cp-ink); cursor: pointer; }
+        #review-panel [data-review-edit] { grid-column: 2; grid-row: 1; padding: 0 4px; border: 0; background: none; color: var(--cp-ink-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
         #review-panel #final-generate { display: block; width: 100%; color: var(--cp-surface); background: var(--cp-ink); }
         #review-panel #final-generate:disabled { color: var(--cp-muted); background: var(--cp-sunken); cursor: not-allowed; }
         .credit-empty { display: block; margin-top: 4px; color: var(--cp-ink); }
@@ -48,6 +55,8 @@ export function travelFormTemplate(view) {
         /* The primary button stays at the screen bottom on phones (same rules as the shell's .flow-place-actions).
            Focus is not tracked: it stays in a field after the phone keyboard closes, which would hide the button. */
         :host([handoff-flow]) .submit-row { position: sticky; bottom: 0; z-index: 12; margin-inline: calc(-1 * var(--ion-padding, 16px)); padding: 8px var(--ion-padding, 16px) calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--cp-paper); border-top: 1px solid var(--cp-rule); }
+        /* Desktop: the page is a centred column, so the bar's rule stops at the card edge instead of bleeding 16px past it. */
+        @media (min-width: 900px) { :host([handoff-flow]) .submit-row { margin-inline: 0; padding-inline: 0; } }
         :host([handoff-flow]) #travel-form * { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
         /* The shell removes its bottom padding so the bar reaches the screen bottom; the review needs its own. */
         :host([handoff-flow]) #review-panel { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
@@ -106,11 +115,6 @@ export function travelFormTemplate(view) {
       <section id="review-panel" tabindex="-1" hidden></section>
       <form id="travel-form">
         ${view.hasAttribute('handoff-flow') ? stepProgressHtml(6) : ''}
-        <p class="credit-balance" role="status">
-          <span data-i18n="generationCreditsLabel">${t('generationCreditsLabel')}</span>:
-          <strong id="generation-credit-balance">${t('generationCreditsLoading')}</strong>
-          <span class="credit-empty" data-i18n="generationCreditsEmpty" hidden>${t('generationCreditsEmpty')}</span>
-        </p>
         
         <div class="form-section">
           <h1 data-i18n="flowDetails"></h1>
@@ -176,16 +180,18 @@ export function travelFormTemplate(view) {
           <div id="overnight-wrapper" hidden>
             <details class="plan-group" data-group="stays"${groupOpen}><summary><span class="plan-group-label" data-i18n="flowStays">${t('flowStays')}</span><span class="plan-group-value"></span></summary>
             <p class="subtitle" data-i18n="overnightLocationHelp">Choose where each night ends and the next day begins.</p>
-            <label class="overnight-option">
+            <label class="toggle-container">
               <input type="checkbox" id="same-overnight-toggle" aria-controls="overnight-locations">
-              <span data-i18n="sameOvernightLocation">Stay at the same place every night</span>
+              <span class="toggle-switch" aria-hidden="true"></span>
+              <span class="toggle-label" data-i18n="sameOvernightLocation">Stay at the same place every night</span>
             </label>
             <p id="overnight-notice" class="subtitle" role="status" data-i18n="overnightLocationRequired" hidden></p>
             <div id="overnight-locations"></div>
             <section id="trip-stays"><h3 data-i18n="flowStays"></h3><div id="trip-stay-list"></div><button type="button" id="add-trip-stay" class="secondary-btn" data-i18n="flowAddStay"></button><p id="trip-stay-status" role="status"></p></section>
-            <label class="overnight-option">
+            <label class="toggle-container">
               <input type="checkbox" id="daily-locations-toggle" aria-controls="daily-locations-panel">
-              <span data-i18n="dailyLocationsToggle"></span>
+              <span class="toggle-switch" aria-hidden="true"></span>
+              <span class="toggle-label" data-i18n="dailyLocationsToggle"></span>
             </label>
             <div id="daily-locations-panel" hidden>
               <p class="subtitle" data-i18n="dailyLocationsHelp"></p>

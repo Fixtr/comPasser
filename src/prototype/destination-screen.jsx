@@ -11,7 +11,7 @@ import { placeSearchArea } from '../domains/planner/ui/place-more-search.js';
 import { getMapsLoader } from '../domains/map/services/google-maps-loader.js';
 import { cityDestination, setDraftDestination } from '../domains/planner/services/course-draft.mjs';
 import { t, tFor, getLang } from '../utils/i18n.js';
-import { CountryPicker } from './country-picker.jsx';
+import { CountryPicker, CountrySubtitle } from './country-picker.jsx';
 import { travelRegion } from '../../functions/travel-region.mjs';
 import { AIPlaceRecommendations } from './ai-place-recommendations.jsx';
 import { useDiscoveryBookmarks } from './use-discovery-bookmarks.js';
@@ -110,6 +110,7 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
     {!embedded && <div className="ionic-page-nav"><button onClick={back}><span aria-hidden="true">←</span> {t('shellBack')}</button>{settings}</div>}
     <section ref={stageRef} className="flow-page">
       <h1>{t(city ? 'flowPlaces' : country ? 'flowCity' : 'flowCountry')}</h1>
+      {country && !city && <CountrySubtitle code={country} />}
       {!country && <CountryPicker kind="destination" onSelect={chooseCountry} />}
       {country && !city && <div className="flow-choices country-grid city-grid">{destinations.filter(city => city.country === country).map(city => <button key={city.id} onClick={() => chooseCity(city)}>{t(city.key)}</button>)}</div>}
       {city && <>

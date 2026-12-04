@@ -9,13 +9,19 @@ const groups = [
   { key: 'flowNorthAmerica', countries: ['USA'] },
 ];
 
+const countryFlag = code => String.fromCodePoint(...[...TRAVEL_REGIONS[code].countryCode].map(letter => 127397 + letter.charCodeAt(0)));
+
+/** The city step's subtitle, so the list says which country it belongs to. */
+export function CountrySubtitle({ code }) {
+  return <p className="flow-country"><span aria-hidden="true">{countryFlag(code)}</span> {t(`country${code}`)}</p>;
+}
+
 export function CountryPicker({ onSelect, kind }) {
   return <div className="country-picker">{groups.map(group => <section key={group.key} aria-label={t(group.key)}>
     <h2>{t(group.key)}</h2>
     <div className="country-grid">{group.countries.filter(code => destinationCountries.includes(code)).map(code => {
-      const flag = String.fromCodePoint(...[...TRAVEL_REGIONS[code].countryCode].map(letter => 127397 + letter.charCodeAt(0)));
       return <button key={code} className="country-card" {...{[`data-${kind}-country`]: code}} aria-label={t(`country${code}`)} onClick={() => onSelect(code)}>
-        <span className="country-card-title"><span aria-hidden="true">{flag}</span><strong>{t(`country${code}`)}</strong></span>
+        <span className="country-card-title"><span aria-hidden="true">{countryFlag(code)}</span><strong>{t(`country${code}`)}</strong></span>
       </button>;
     })}</div>
   </section>)}</div>;

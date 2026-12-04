@@ -60,7 +60,7 @@ export const preferenceStyles = `
         /* 결과 화면 .info-label · 폼 label 과 같은 표기(작고 굵은 대문자, 자간 없음). */
         .section-title {
           font-family: inherit;
-          font-size: 0.7rem;
+          font-size: var(--cp-label-size);
           font-weight: 600;
           letter-spacing: normal;
           text-transform: uppercase;

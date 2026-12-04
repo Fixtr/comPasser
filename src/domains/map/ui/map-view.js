@@ -232,7 +232,7 @@ export class MapView extends HTMLElement {
           margin: 0 auto;
           background: var(--cp-surface);
           border: 1px solid var(--cp-rule-hard);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           color: var(--cp-ink);
         }
         #leg-stepper[hidden], #leg-stepper [hidden], #leg-description:empty { display: none; }
@@ -633,7 +633,8 @@ export class MapView extends HTMLElement {
         ? tokenColor('--cp-pin-anchor', '#5820b0')
         : (isStart ? tokenColor('--cp-pin-start', '#10b981') : tokenColor('--cp-pin-stop', '#3b82f6'));
 
-      const glyphColor = tokenColor('--cp-pin-glyph', '#FFFFFF');
+      // 밝은 초록 위 흰 번호는 2.5:1 이라 첫 장소 핀만 잉크 번호다(일정의 첫 번호 노드와 같다).
+      const glyphColor = !isAnchor && isStart ? tokenColor('--cp-ink', '#101010') : tokenColor('--cp-pin-glyph', '#FFFFFF');
       const pinView = numbers.length > 1
         ? numberPill(numbers.join('·'), fill, glyphColor)
         : new PinElement({ background: fill, borderColor: fill, glyphColor, glyphText: String(numbers[0]) });

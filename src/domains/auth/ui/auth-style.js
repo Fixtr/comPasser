@@ -327,7 +327,7 @@ export const authStyles = `
            아무 스타일 없이 보였다. */
         .join-link,
         .login-link {
-          margin-top: 2rem;
+          margin-top: 1rem;
           font-size: 0.9rem;
           color: var(--cp-muted);
         }
@@ -339,6 +339,23 @@ export const authStyles = `
           text-decoration: underline;
           text-underline-offset: 3px;
           cursor: pointer;
+        }
+
+        /* 법적 링크는 회원가입보다 한 단계 낮춘다. */
+        .legal-links {
+          margin-top: 1rem;
+          color: var(--cp-muted);
+        }
+
+        .legal-links a {
+          display: inline-flex;
+          align-items: center;
+          min-height: 44px;
+          color: var(--cp-muted);
+          font-size: 0.85rem;
+          font-weight: 400;
+          text-decoration: underline;
+          text-underline-offset: 3px;
         }
 
         /* ====== 이메일 인증 ====== */

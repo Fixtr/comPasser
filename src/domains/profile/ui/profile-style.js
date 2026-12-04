@@ -161,7 +161,7 @@ export const profileStyles = `
 
                 .card-header {
                     padding: 1.15rem 1.5rem;
-                    border-bottom: var(--cp-hair) solid var(--cp-rule);
+                    border-bottom: var(--cp-hair) solid var(--cp-sunken);
                 }
 
                 .card-header h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
@@ -171,7 +171,7 @@ export const profileStyles = `
                     display: flex;
                     align-items: center;
                     padding: 1.15rem 1.5rem;
-                    border-bottom: var(--cp-hair) solid var(--cp-rule);
+                    border-bottom: var(--cp-hair) solid var(--cp-sunken);
                 }
 
                 .list-item:last-child { border-bottom: none; }
@@ -182,7 +182,7 @@ export const profileStyles = `
                     font-family: inherit;
                     font-weight: 600;
                     color: var(--cp-muted);
-                    font-size: 0.7rem;
+                    font-size: var(--cp-label-size);
                     text-transform: uppercase;
                     /* 자간을 주지 않는다. 대문자 라틴 라벨에는 어울리는 장식이지만
              한글에는 **음절 사이가 벌어지고 띄어쓰기가 두 칸처럼** 보인다

@@ -1,3 +1,5 @@
+import { t } from '../../../utils/i18n.js';
+
 // The planner is seven steps: country, city and places on /destination, then dates and style
 // (/preference/1 and /2), the details form and the review on /plan. The counter shows 4 to 7, and
 // the bar is drawn from the same count, so the two cannot disagree.
@@ -21,33 +23,24 @@ export const stepProgressStyles = `
           transition: width 0.25s linear;
         }
 
-        .step-badge {
-          display: inline-block;
-          background: transparent;
+        /* 막대 아래 한 줄: "6/7 · 상세 설정". 숫자만 있던 테두리 배지는 막대를 되풀이했다. div 라 스타일 화면의 .preference-header p 가 닿지 않는다. */
+        .step-label {
+          margin: 0 0 1rem;
           color: var(--cp-muted);
-          border: var(--cp-hair) solid var(--cp-rule);
-          border-radius: var(--cp-pill);
-          font-family: inherit;
-          font-size: 0.68rem;
+          font-size: var(--cp-label-size);
           font-weight: 600;
-          padding: 0.25rem 0.75rem;
-          /* 자간을 주지 않는다. 대문자 라틴 라벨에는 어울리는 장식이지만
-             한글에는 **음절 사이가 벌어지고 띄어쓰기가 두 칸처럼** 보인다
-             ("시작 시간" 이 "시작  시간" 으로 읽혔다). 이 앱의 기본 언어가
-             한국어라 여기서는 자간을 빼는 쪽이 맞다. 대문자 표기는
-             그대로 두어 "라벨"이라는 성격은 유지한다. */
-          letter-spacing: normal;
-          text-transform: uppercase;
-          margin-bottom: 1rem;
         }
         .step-progress { text-align: center; }
 `;
 
 const width = step => `${(step * 100 / PLANNER_STEPS).toFixed(2)}%`;
+const STEP_NAMES = { 4: 'flowTravelDate', 5: 'flowStyle', 6: 'stepDetails', 7: 'stepReview' };
+// The name keeps data-i18n so each view's applyTranslations switches it with the language.
+const label = step => `${step}/${PLANNER_STEPS} · <span data-i18n="${STEP_NAMES[step]}">${t(STEP_NAMES[step])}</span>`;
 
-export const stepProgressHtml = step => `<div class="step-progress"><div class="progress-track"><div class="progress-fill" style="width: ${width(step)};"></div></div><span class="step-badge">${step} / ${PLANNER_STEPS}</span></div>`;
+export const stepProgressHtml = step => `<div class="step-progress"><div class="progress-track"><div class="progress-fill" style="width: ${width(step)};"></div></div><div class="step-label">${label(step)}</div></div>`;
 
-export function setStepProgress(fill, badge, step) {
+export function setStepProgress(fill, stepLabel, step) {
   if (fill) fill.style.width = width(step);
-  if (badge) badge.textContent = `${step} / ${PLANNER_STEPS}`;
+  if (stepLabel) stepLabel.innerHTML = label(step);
 }

@@ -90,7 +90,6 @@ export const travelFormStyles = `
             grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
             column-gap: 2rem;
           }
-          #travel-form > .credit-balance,
           #travel-form > .submit-row { grid-column: 1 / -1; }
         }
 
@@ -106,7 +105,9 @@ export const travelFormStyles = `
         #stay-booking-link { color: var(--cp-ink); text-underline-offset: 3px; }
         #stay-dialog .secondary-btn { min-height: 44px; }
         .discovery-modes { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
-        .discovery-modes [aria-pressed="true"] { outline: 2px solid var(--cp-ink); }
+        /* 기간 칩과 같은 세그먼트: 선택은 잉크 채움, 나머지는 실선. 점선은 "추가할 자리"에만 쓴다. */
+        .discovery-modes .secondary-btn { width: auto; min-height: 44px; margin: 0; padding: 0.55rem 1rem; border-style: solid; border-radius: var(--cp-pill); background: var(--cp-surface); }
+        .discovery-modes .secondary-btn[aria-pressed="true"] { background: var(--cp-ink); border-color: var(--cp-ink); color: var(--cp-surface); }
         #destination-suggestions { display: grid; gap: 0.75rem; }
         #destination-suggestions button { text-align: left; white-space: normal; }
         #discovery-dialog [hidden], #stay-dialog [hidden] { display: none; }
@@ -127,7 +128,7 @@ export const travelFormStyles = `
              보였다(자간을 빼도 남던 문제의 진짜 원인이 이것이다).
              크기·굵기·대문자·색으로도 "라벨"이라는 성격은 충분히 남는다. */
           font-family: inherit;
-          font-size: 0.7rem;
+          font-size: var(--cp-label-size);
           font-weight: 600;
           /* 자간을 주지 않는다. 대문자 라틴 라벨에는 어울리는 장식이지만
              한글에는 **음절 사이가 벌어지고 띄어쓰기가 두 칸처럼** 보인다
@@ -343,7 +344,7 @@ export const travelFormStyles = `
         .anchor-item {
           background: var(--cp-sunken);
           border-left: 3px solid var(--cp-anchor);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           padding: 1.15rem 1.25rem;
           margin-bottom: 0.75rem;
           position: relative;
@@ -351,15 +352,15 @@ export const travelFormStyles = `
 
         .flight-entry {
           background: var(--cp-sunken);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           padding: 1.15rem 1.25rem;
           margin-bottom: 0.75rem;
         }
         .flight-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
         .form-group[inert] gmp-place-autocomplete { opacity: 0.6; }
 
-        .anchor-flexible-option, .overnight-option { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; cursor: pointer; }
-        .anchor-flexible-option input, .overnight-option input { width: 20px; height: 20px; padding: 0; flex: none; }
+        .anchor-flexible-option { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; cursor: pointer; }
+        .anchor-flexible-option input { width: 20px; height: 20px; padding: 0; flex: none; }
         .anchor-flexible-hint { display: none; margin: 0 0 0.75rem; color: var(--cp-muted); font-size: 0.8rem; line-height: 1.5; }
         .anchor-item.is-flexible .anchor-flexible-hint { display: block; }
         /* The opening-hours hint is the same for every row, so only the first automatic row shows it. */
@@ -411,6 +412,7 @@ export const travelFormStyles = `
           cursor: pointer;
           user-select: none;
           padding: 0.4rem 0;
+          min-height: 44px;
           margin-bottom: 0;
         }
 
@@ -436,6 +438,8 @@ export const travelFormStyles = `
           border: var(--cp-hair) solid var(--cp-rule);
           border-radius: var(--cp-pill);
           transition: background-color 0.12s linear, border-color 0.12s linear;
+          /* Clicks fall through to the hidden checkbox under it (or the label), so either toggles. */
+          pointer-events: none;
         }
 
         .toggle-switch::after {
@@ -445,7 +449,8 @@ export const travelFormStyles = `
           left: 2px;
           width: 18px;
           height: 18px;
-          background: var(--cp-ink-2);
+          /* 꺼짐은 트랙 테두리와 같은 회색이다. 잉크에 가까우면 켜짐처럼 읽혔다(--cp-muted 는 --cp-ink-2 와 같은 값). */
+          background: var(--cp-rule);
           border-radius: var(--cp-pill);
           transition: transform 0.12s linear, background-color 0.12s linear;
         }
@@ -533,7 +538,7 @@ export const travelFormStyles = `
 
         .daily-time-row {
           background: var(--cp-sunken);
-          border-radius: var(--cp-radius);
+          border-radius: var(--cp-radius-control);
           padding: 1rem;
           margin-bottom: 0.6rem;
         }
@@ -545,7 +550,7 @@ export const travelFormStyles = `
         .daily-time-header {
           font-family: inherit;
           font-weight: 700;
-          font-size: 0.75rem;
+          font-size: var(--cp-label-size);
           letter-spacing: normal;
           text-transform: uppercase;
           color: var(--cp-ink);
@@ -587,10 +592,6 @@ export const travelFormStyles = `
 
           .anchor-item {
             padding-right: 3.25rem;
-          }
-
-          .toggle-container {
-            min-height: 44px;
           }
 
           /* 밑줄 글씨라 눈에는 18px 높이로 보인다. 손가락은 그 두 배가 필요하다. */

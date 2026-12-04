@@ -147,7 +147,7 @@ export function openNavPopup(locationName, googleMapsUrl, anchorEl, shadowRoot, 
         }
         #nav-popup-global .popup-title {
           font-family: inherit;
-          font-size: 0.7rem;
+          font-size: var(--cp-label-size);
           font-weight: 600;
           /* 자간을 주지 않는다. 대문자 라틴 라벨에는 어울리는 장식이지만
              한글에는 **음절 사이가 벌어지고 띄어쓰기가 두 칸처럼** 보인다
@@ -203,6 +203,10 @@ export function openNavPopup(locationName, googleMapsUrl, anchorEl, shadowRoot, 
           border-color: var(--cp-ink);
         }
 
+        /* 테두리 색 변화만으로는 초점이 안 보인다. 앱의 다른 버튼과 같은 잉크 테두리를 쓴다. */
+        #nav-popup-global .popup-close:focus-visible,
+        #nav-popup-global .pop-opt:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
+
         #nav-popup-global .pop-swatch {
           width: 14px; height: 14px;
           flex-shrink: 0;
@@ -212,7 +216,7 @@ export function openNavPopup(locationName, googleMapsUrl, anchorEl, shadowRoot, 
         #nav-popup-global .pop-opt.kakao .pop-swatch { background: var(--cp-kakao); border-color: var(--cp-kakao); }
 
         #nav-popup-global .pop-name { font-weight: 700; font-size: 0.88rem; color: var(--cp-ink); }
-        #nav-popup-global .pop-desc { font-size: 0.68rem; color: var(--cp-muted); }
+        #nav-popup-global .pop-desc { font-size: var(--cp-label-size); color: var(--cp-muted); }
 
         /* 낯선 도시에서 한 손으로 누르는 자리다. */
         @media (pointer: coarse) {

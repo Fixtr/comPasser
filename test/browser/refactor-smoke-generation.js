@@ -7,7 +7,7 @@ async (page) => {
   const loading = page.locator('.ionic-generation:visible');
   await page.evaluate(() => window.navigate('/plan'));
   await form.locator('#start-location input').waitFor({state:'visible'});
-  await form.locator('#generation-credit-balance').filter({hasText:'3장'}).waitFor();
+  await page.waitForFunction(() => document.querySelector('travel-form').generationCredits === 3);
   page.smokePlan = {
     days: [{ day:1, date:'2026-10-20', scheduleItems:[
       {type:'departure',title:'서울역',location:'서울역',time:'09:00',endTime:'09:00'},
@@ -30,7 +30,7 @@ async (page) => {
   });
   await form.locator('.primary-btn').click();
   const generate = form.locator('#final-generate');
-  // The review shows its own copy of the balance; the form's copy is hidden behind it.
+  // Only the review shows the balance.
   const reviewCredits = form.locator('#review-panel .credit-balance strong');
   const submit = async () => {
     await generate.click();

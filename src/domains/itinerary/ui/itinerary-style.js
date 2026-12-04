@@ -167,7 +167,7 @@ export const itineraryStyles = `
         }
 
         .insert-slot {
-          padding-left: calc(100px + 2rem);
+          padding-left: calc(64px + 1.5rem);
           margin-block: -0.35rem;
           position: relative;
           z-index: 1;
@@ -288,7 +288,7 @@ export const itineraryStyles = `
         .timeline::before {
           content: '';
           position: absolute;
-          left: calc(100px + 1rem);
+          left: calc(64px + 0.75rem - 1px);
           top: 0;
           bottom: 0;
           width: 2px;
@@ -297,16 +297,17 @@ export const itineraryStyles = `
         /* A notice card (missing trip, empty day) has no stops for the rail to join. */
         .timeline:has(> .state-block)::before { display: none; }
 
+        /* 번호 노드(24px)가 시간 칸과 카드 사이 틈에 꼭 들어가는 폭이다. 더 좁히면 노드가 시각 글자에 닿는다. */
         .timeline-item {
           display: flex;
-          gap: 2rem;
+          gap: 1.5rem;
           position: relative;
           z-index: 1;
         }
 
         .time-badge {
           flex-shrink: 0;
-          width: 100px;
+          width: 64px;
           font-weight: 600;
           font-size: 0.9rem;
           font-variant-numeric: tabular-nums;
@@ -333,7 +334,8 @@ export const itineraryStyles = `
         .schedule-card::before {
           content: attr(data-index);
           position: absolute;
-          left: -1rem;
+          /* left 는 카드의 3px 왼쪽 띠 안쪽에서 잰다. 띠만큼 빼야 노드가 64~88px 틈 가운데에 온다. */
+          left: calc(-0.75rem - 3px);
           top: 1rem;
           width: 24px;
           height: 24px;
@@ -367,7 +369,7 @@ export const itineraryStyles = `
            색과 글자는 탑승권의 배지와 같고, 모양만 화면의 다른 짧은 라벨처럼 알약이다. */
         .anchor-badge {
           flex-shrink: 0; margin-right: auto; padding: 4px 9px; line-height: 1;
-          font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em;
+          font-size: var(--cp-label-size); font-weight: 700; letter-spacing: 0.12em;
           color: var(--cp-anchor); border: 1px solid var(--cp-anchor); border-radius: var(--cp-pill);
         }
 
@@ -383,7 +385,7 @@ export const itineraryStyles = `
 
         /* ====== Transit Info (Upgraded) ====== */
         .transit-info {
-          padding-left: calc(100px + 2rem);
+          padding-left: calc(64px + 1.5rem);
           margin-block: -0.25rem;
           font-size: 0.85rem;
           color: var(--cp-ink-2);
@@ -643,8 +645,8 @@ export const itineraryStyles = `
           border-radius: var(--cp-pill);
           font-size: 0.8rem;
           font-weight: 700;
-          border: 1.5px solid var(--cp-ink-2);
-          background: var(--cp-sunken);
+          border: var(--cp-hair) solid var(--cp-rule);
+          background: var(--cp-surface);
           color: var(--cp-ink-2);
           cursor: pointer;
           transition: all 0.2s ease;
@@ -698,30 +700,15 @@ export const itineraryStyles = `
           font-size: 0.75rem;
           font-weight: 700;
           text-decoration: none;
-          border: 1.5px solid;
+          border: var(--cp-hair) solid var(--cp-rule);
           cursor: pointer;
-          background: transparent;
+          background: var(--cp-surface);
+          color: var(--cp-ink-2);
           transition: all 0.18s ease;
           line-height: 1.4;
         }
 
-        .rec-btn.review {
-          color: var(--cp-ink-2);
-          border-color: var(--cp-rule);
-          background: var(--cp-sunken);
-        }
-
-        .rec-btn.review:hover {
-          background: var(--cp-sunken);
-        }
-
-        .rec-btn.direction {
-          color: var(--cp-ink-2);
-          border-color: var(--cp-rule);
-          background: var(--cp-sunken);
-        }
-
-        .rec-btn.direction:hover {
+        .rec-btn:hover {
           background: var(--cp-sunken);
         }
 
@@ -786,7 +773,7 @@ export const itineraryStyles = `
 
         .info-label {
           font-family: inherit;
-          font-size: 0.68rem;
+          font-size: var(--cp-label-size);
           font-weight: 600;
           /* 자간을 주지 않는다. 대문자 라틴 라벨에는 어울리는 장식이지만
              한글에는 **음절 사이가 벌어지고 띄어쓰기가 두 칸처럼** 보인다
@@ -947,7 +934,7 @@ export const itineraryStyles = `
         .day-tab-btn .tab-date {
           display: block;
           /* 흐리지 않는다. 눌린 회색 위에서 .75 로 흐리면 4.14:1 이다. 작고 가는 글자로 이미 물러나 있다. */
-          font-size: 0.72rem;
+          font-size: var(--cp-label-size);
           font-weight: 400;
         }
 
@@ -1207,6 +1194,7 @@ export const itineraryStyles = `
           }
 
           .nav-btn,
+          .rec-btn,
           .action-link-badge,
           .insert-slot-btn {
             min-height: 44px;
@@ -1346,12 +1334,15 @@ export const itineraryStyles = `
           cursor: not-allowed;
         }
 
-        /* 곁 버튼들 — 테두리만 두르고 카드와 같은 흰색을 쓴다. */
+        /* 곁 버튼들 — 흰 바탕에 회색 테두리, 44px 로 주 버튼보다 한 단 가볍다. */
         .share-btn,
         .download-btn {
+          min-height: 44px;
+          padding: 0.5rem 1rem;
+          font-size: 0.95rem;
           background: var(--cp-surface);
           color: var(--cp-ink);
-          border: var(--cp-hair) solid var(--cp-ink);
+          border: var(--cp-hair) solid var(--cp-rule);
           display: none;
         }
 

@@ -56,10 +56,11 @@ async (page) => {
   check(saved.destination?.id === 'busan' && saved.country === 'KOR' && saved.destinationStage === 'places' && saved.step === '/destination', 'The pick must be saved like the city step saves it');
   results.push('PASS choosing the result opens the /destination places step for Busan');
 
-  // City chips are outlined shortcuts beside the globe button and pick the city like a search result.
+  // City chips are outlined shortcuts (the globe is a text link below their row) and pick the city like a search result.
   await home();
   const looks = locator => locator.evaluate(button => { const style = getComputedStyle(button); return [style.backgroundColor, style.color, style.borderColor].join(); });
-  check(await looks(chip('도쿄')) === await looks(page.locator('.ionic-home-chips:visible .ionic-home-globe')), 'Chips must be outlined like the globe button, never filled');
+  check(await looks(chip('도쿄')) === await looks(search), 'Chips must be outlined like the search field, never filled');
+  check(await page.locator('.ionic-home-chips:visible .ionic-home-globe').count() === 0, 'The globe link must sit outside the chip row');
   await chip('도쿄').click();
   await page.waitForURL('**/destination');
   await page.locator('.flow-page:visible p').filter({ hasText: '도쿄 · 일본' }).waitFor();

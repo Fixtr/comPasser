@@ -4,6 +4,7 @@ import { t, applyTranslations, getLang } from '../../../utils/i18n.js';
 import { isInAppBrowser, handleInAppBrowserEscape } from '../../../utils/browser-utils.js';
 import { showErrorToast, showSuccessToast } from '../../../utils/toast.js';
 import { authStyles } from './auth-style.js';
+import { icons } from '../../../ui/icons.js';
 import { getSafeReturnPath } from '../../../app/route-decision.mjs';
 import { PRIVACY_POLICY_URL } from '../../itinerary/services/share-url.mjs';
 
@@ -92,7 +93,10 @@ export default class LoginView extends HTMLElement {
         </div>
         <div class="input-group">
           <label for="password-input" class="auth-label" data-i18n="passwordPlaceholder">${t('passwordPlaceholder')}</label>
-          <input type="password" id="password-input" class="auth-input" autocomplete="current-password" required />
+          <div class="password-wrapper">
+            <input type="password" id="password-input" class="auth-input" autocomplete="current-password" required />
+            <button type="button" id="toggle-password-btn" class="toggle-password" data-i18n-aria="togglePassword" aria-label="${t('togglePassword')}" aria-pressed="false">${icons.eye}</button>
+          </div>
         </div>
         <div class="btn-group">
           <button id="email-login-btn" class="auth-btn login-btn" data-i18n="authEmailLoginBtn">${t('authEmailLoginBtn')}</button>
@@ -115,12 +119,11 @@ export default class LoginView extends HTMLElement {
       </div>
 
       <div class="join-link">
-        <a href="${PRIVACY_POLICY_URL}" target="_blank" rel="noopener noreferrer" data-i18n="authPrivacyLink">${t('authPrivacyLink')}</a>
-      </div>
-      <div class="join-link">
         <span data-i18n="loginNoAccount">${t('loginNoAccount')}</span> <a href="#" id="go-to-join" data-i18n="loginGoToJoin">${t('loginGoToJoin')}</a>
       </div>
-      <div class="join-link">
+      <div class="legal-links">
+        <a href="${PRIVACY_POLICY_URL}" target="_blank" rel="noopener noreferrer" data-i18n="authPrivacyLink">${t('authPrivacyLink')}</a>
+        <span aria-hidden="true">·</span>
         <a href="/account-deletion-status" data-i18n="accountDeletionStatusLink">${t('accountDeletionStatusLink')}</a>
       </div>
     `;
@@ -132,6 +135,7 @@ export default class LoginView extends HTMLElement {
     const goToJoin = this.shadowRoot.getElementById('go-to-join');
     const emailInput = this.shadowRoot.getElementById('email-input');
     const passwordInput = this.shadowRoot.getElementById('password-input');
+    const togglePasswordBtn = this.shadowRoot.getElementById('toggle-password-btn');
     const errorMsg = this.shadowRoot.getElementById('error-msg');
     const returnPath = () => getSafeReturnPath(new URLSearchParams(window.location.search).get('next'));
 
@@ -157,6 +161,13 @@ export default class LoginView extends HTMLElement {
       } finally {
         googleBtn.disabled = false;
       }
+    });
+
+    togglePasswordBtn.addEventListener('click', () => {
+      const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+      passwordInput.setAttribute('type', type);
+      togglePasswordBtn.innerHTML = type === 'password' ? icons.eye : icons.eyeOff;
+      togglePasswordBtn.setAttribute('aria-pressed', String(type === 'text'));
     });
 
     if (goToJoin) {

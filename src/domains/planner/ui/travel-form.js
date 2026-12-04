@@ -387,8 +387,8 @@ export default class TravelForm extends HTMLElement {
     const line=value => escapeHtml(String(value || t('locationUnset')));
     const time=value => escapeHtml(value || t('timeUnset'));
     const tripTimes=draft.dailyTimes?.some(day=>day.isCustom) ? draft.dailyTimes.map(day=>`<p>${t('day_n').replace('{0}', day.day)} · ${time(day.startTime)} – ${time(day.endTime)}</p>`).join('') : `<p>${time(draft.startTime)} – ${time(draft.endTime)}</p>`;
-    const section=(key,content,target='details') => `<section><h3>${t(key)}</h3>${content}<button type="button" data-review-edit="${target}" data-review-group="${REVIEW_GROUPS[key] || ''}">${t('flowEdit')}</button></section>`;
-    root.innerHTML=(this.hasAttribute('handoff-flow') ? stepProgressHtml(7) : '')+`<h1>${t('flowReviewTitle')}</h1>`
+    const section=(key,content,target='details') => `<section><h3>${t(key)}</h3><button type="button" data-review-edit="${target}" data-review-group="${REVIEW_GROUPS[key] || ''}">${t('flowEdit')}</button>${content}</section>`;
+    root.innerHTML=(this.hasAttribute('handoff-flow') ? stepProgressHtml(7) : '')+`<h1>${t('flowReviewTitle')}</h1><div class="review-sections">`
       +section('flowTravelDate',`<p>${line(this.shadowRoot.getElementById('trip-destination').textContent)}</p><p>${line(draft.date[0])} → ${line(draft.date.at(-1))}</p>`)
       +section('reviewEndpoints',`<p>${line(getLocationName(draft.startLocation))} → ${line(getLocationName(draft.endLocation))}</p>${tripTimes}`)
       +section('flowStays', (draft.stays || []).length ? draft.stays.map(stay=>`<p>${line(getLocationName(stay.location))} · ${line(stay.checkin)} → ${line(stay.checkout)}</p>`).join('') : `<p>${t('flowStayUnset')}</p>`)
@@ -396,7 +396,7 @@ export default class TravelForm extends HTMLElement {
         +(mergedSameDayVisits(draft.anchorSchedules) ? `<p class="review-merged" role="note">${t('reviewMergedVisits')}</p>` : ''))
       +section('flowStyle',`<p>${draft.theme?t('theme_'+draft.theme):t('no_preference')} · ${draft.budget?t('budget_'+draft.budget):t('no_preference')}${draft.companion?' · '+t('companion_'+draft.companion):''} · ${t(`pace_${draft.pace || 'balanced'}`)}</p>`,'style')
       +(draft.dailyLocations?.some(day=>getLocationName(day.startLocation)||getLocationName(day.endLocation)) ? section('dailyLocationsToggle',draft.dailyLocations.map(day=>`<p>${t('day_n').replace('{0}', day.day)} · ${line(getLocationName(day.startLocation))} → ${line(getLocationName(day.endLocation))}</p>`).join('')):'')
-      +`<div id="review-issues" role="alert" hidden></div><p class="credit-balance" role="status">${t('generationCreditsLabel')}: <strong></strong><span class="credit-empty" id="review-credit-empty" hidden>${t('generationCreditsEmpty')}</span></p><button type="button" id="final-generate">${t('flowGenerate')}</button>`;
+      +`</div><div id="review-issues" role="alert" hidden></div><p class="credit-balance" role="status">${t('generationCreditsLabel')}: <strong></strong><span class="credit-empty" id="review-credit-empty" hidden>${t('generationCreditsEmpty')}</span></p><button type="button" id="final-generate">${t('flowGenerate')}</button>`;
     this.shadowRoot.getElementById('travel-form').hidden=true;root.hidden=false;
     root.querySelectorAll('[data-review-edit]').forEach(button=>button.onclick=()=>{ this.hideReview();this._openGroup(button.dataset.reviewGroup);if(button.dataset.reviewEdit==='style')window.navigate('/preference/2', { state: { returnTo: '/plan' } }); });
     root.querySelector('#final-generate').onclick=()=> { if(this.isSubmitting)return; const form=this.shadowRoot.getElementById('travel-form'); if(!form.reportValidity())return; form.dispatchEvent(new Event('submit',{cancelable:true})); };

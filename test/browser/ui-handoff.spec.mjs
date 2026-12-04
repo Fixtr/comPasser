@@ -460,9 +460,10 @@ test('country cards share region groups and responsive columns across discovery 
   expect(await cityGrid.evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(4);
   await page.setViewportSize({width:320,height:760});
   expect(await cityGrid.evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(2);
-  expect((await cityGrid.locator('button').first().boundingBox()).height).toBe(52);
+  // Cities read like the country cards: 64px, left aligned.
+  expect((await cityGrid.locator('button').first().boundingBox()).height).toBe(64);
   await expect(cityGrid.locator('button').first()).toHaveText('서울');
-  expect(await cityGrid.locator('button').first().evaluate(element=>getComputedStyle(element).textAlign)).toBe('center');
+  expect(await cityGrid.locator('button').first().evaluate(element=>getComputedStyle(element).textAlign)).toBe('left');
   await page.getByRole('button',{name:'뒤로',exact:true}).click();
  }
  await page.setViewportSize({width:1200,height:900});await page.screenshot({path:testInfo.outputPath('country-cards-desktop.png'),fullPage:true});
@@ -632,7 +633,7 @@ test('320px wizard restores destination, shifts stays, preserves overrides, revi
  await expect.poll(()=>form.evaluate(element=>element.getFormData().dailyLocations?.[1]?.startLocation?.placeId)).toBe('custom');
  await form.locator('button[type=submit].primary-btn').click();await expect(form.locator('#review-panel')).toBeVisible();
  expect(await page.evaluate(()=>window.generationCalls||0)).toBe(0);await page.screenshot({path:testInfo.outputPath('review-ko-light-320.png'),fullPage:true});
- await page.evaluate(()=>window.navigate('/home'));await expect(page.getByRole('alertdialog')).toContainText('이 창을 나가면 입력값이 삭제됩니다. 나가시겠습니까?');await page.getByRole('button',{name:'아니오',exact:true}).click();await expect(page).toHaveURL(/plan$/);await expect(form.locator('#review-panel')).toBeVisible();
+ await page.evaluate(()=>window.navigate('/home'));await expect(page.getByRole('alertdialog')).toContainText('이 창을 나가면 입력값이 삭제됩니다. 나가시겠습니까?');await page.getByRole('button',{name:'계속 작성',exact:true}).click();await expect(page).toHaveURL(/plan$/);await expect(form.locator('#review-panel')).toBeVisible();
  await form.locator('#final-generate').click();await expect(page).toHaveURL(/view$/);expect(await page.evaluate(()=>window.generationCalls)).toBe(1);
  expect(await page.evaluate(()=>window.generatedRequest.destination.country)).toBe('FRA');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('compasser.planner.v1')||'null'))).toBeNull();
@@ -903,12 +904,12 @@ test('plan exit No preserves typed values; Yes deletes the entire draft and cach
  const draft=await page.evaluate(()=>sessionStorage.getItem('currentFormData'));
  await page.evaluate(()=>window.navigate('/home'));
  const dialog=page.getByRole('alertdialog');await expect(dialog).toContainText('이 창을 나가면 입력값이 삭제됩니다. 나가시겠습니까?');
- await expect(dialog.getByRole('button',{name:'아니오',exact:true})).toBeFocused();
+ await expect(dialog.getByRole('button',{name:'계속 작성',exact:true})).toBeFocused();
  await page.screenshot({path:testInfo.outputPath('plan-exit-confirmation.png'),fullPage:true});
- await dialog.getByRole('button',{name:'아니오',exact:true}).click();
+ await dialog.getByRole('button',{name:'계속 작성',exact:true}).click();
  await expect(page).toHaveURL(/plan$/);await expect(form.locator('#start-time')).toHaveValue('10:30');
  expect(await page.evaluate(()=>sessionStorage.getItem('currentFormData'))).toBe(draft);
- await page.evaluate(()=>window.navigate('/home'));await dialog.getByRole('button',{name:'예',exact:true}).click();
+ await page.evaluate(()=>window.navigate('/home'));await dialog.getByRole('button',{name:'나가기(입력값 삭제)',exact:true}).click();
  await expect(page).toHaveURL(/home$/);await expectEmptyPlanner(page);
  expect(await page.evaluate(()=>[sessionStorage.getItem('currentFormData'),sessionStorage.getItem('userPreference'),localStorage.getItem('compasser.planner.v1')])).toEqual([null,null,null]);
  await expect(form.locator('#start-time')).toHaveValue('');await expect(form.locator('.anchor-item')).toHaveCount(0);
@@ -919,8 +920,8 @@ test('browser Back from plan restores the URL on No and leaves cleanly on Yes', 
  const form=await openExitTestForm(page);
  await page.evaluate(()=>history.back());
  const dialog=page.getByRole('alertdialog');await expect(dialog).toBeVisible();await expect(page).toHaveURL(/plan$/);
- await dialog.getByRole('button',{name:'아니오',exact:true}).click();await expect(form.locator('#start-time')).toHaveValue('09:00');
- await page.evaluate(()=>history.back());await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'예',exact:true}).click();
+ await dialog.getByRole('button',{name:'계속 작성',exact:true}).click();await expect(form.locator('#start-time')).toHaveValue('09:00');
+ await page.evaluate(()=>history.back());await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'나가기(입력값 삭제)',exact:true}).click();
  await expect(page).toHaveURL(/home$/);await expectEmptyPlanner(page);
  await page.goForward();await expect(page).toHaveURL(/plan$/);await expect(form.locator('#start-time')).toHaveValue('');await expectEmptyPlanner(page);
 });
@@ -1129,7 +1130,7 @@ for (const reducedMotion of ['no-preference','reduce']) {
   await expect(preference.locator('#next-step-btn')).toHaveText('Apply dates');
   await preference.locator('#next-step-btn').click();await expect(page).toHaveURL(/plan$/);await expect(form.locator('#travel-form')).toBeVisible();
   // The cached date page must restore normal creation mode on an ordinary visit.
-  await page.evaluate(()=>window.navigate('/home'));await page.getByRole('alertdialog').getByRole('button',{name:'Yes',exact:true}).click();await expect(page).toHaveURL(/home$/);
+  await page.evaluate(()=>window.navigate('/home'));await page.getByRole('alertdialog').getByRole('button',{name:'Leave (discard input)',exact:true}).click();await expect(page).toHaveURL(/home$/);
   await page.evaluate(async()=>{(await import('/src/domains/planner/services/planner-draft.mjs')).plannerDraftStore.save({date:['2030-10-22']});window.navigate('/preference/1');});
   await expect(preference.locator('#next-step-btn')).toHaveText('Choose your travel theme');
   await preference.locator('#next-step-btn').click();await expect(page).toHaveURL(/preference\/2$/);
@@ -1143,13 +1144,13 @@ test('date edit warns on page Back, browser Back, reload and tab close; cancelli
  const before=await page.evaluate(()=>sessionStorage.getItem('currentFormData'));
  await page.getByRole('button',{name:'뒤로',exact:true}).click();
  const dialog=page.getByRole('alertdialog');await expect(dialog).toContainText('이 창을 나가면 입력값이 삭제됩니다. 나가시겠습니까?');
- await dialog.getByRole('button',{name:'아니오',exact:true}).click();await expect(page).toHaveURL(/preference\/1$/);
+ await dialog.getByRole('button',{name:'계속 작성',exact:true}).click();await expect(page).toHaveURL(/preference\/1$/);
  await page.evaluate(()=>history.back());await expect(dialog).toBeVisible();await expect(page).toHaveURL(/preference\/1$/);await page.keyboard.press('Escape');
  const closing=page.waitForEvent('dialog');await page.close({runBeforeUnload:true});const closeDialog=await closing;expect(closeDialog.type()).toBe('beforeunload');await closeDialog.dismiss();
  expect(page.isClosed()).toBe(false);
  const reloading=page.waitForEvent('dialog');const reload=page.reload({timeout:3000}).catch(()=>{});const reloadDialog=await reloading;expect(reloadDialog.type()).toBe('beforeunload');await reloadDialog.dismiss();await reload;
  expect(await page.evaluate(()=>sessionStorage.getItem('currentFormData'))).toBe(before);
- await page.evaluate(()=>history.back());await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'예',exact:true}).click();
+ await page.evaluate(()=>history.back());await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'나가기(입력값 삭제)',exact:true}).click();
  await expect(page).toHaveURL(/plan$/);await expect(form.locator('#start-time')).toHaveValue('');await expectEmptyPlanner(page);
 });
 
@@ -1214,7 +1215,7 @@ for (const back of ['button','history']) {
   await expect(page).toHaveURL(/plan$/);await expect(form.locator('#review-panel')).toBeVisible();
   // The usual exit question is back once nothing is generating.
   await page.evaluate(()=>window.navigate('/home'));await expect(page.getByRole('alertdialog')).toContainText('이 창을 나가면 입력값이 삭제됩니다');
-  await page.getByRole('button',{name:'예',exact:true}).click();await expect(page).toHaveURL(/home$/);await expectEmptyPlanner(page);
+  await page.getByRole('button',{name:'나가기(입력값 삭제)',exact:true}).click();await expect(page).toHaveURL(/home$/);await expectEmptyPlanner(page);
  });
 }
 
@@ -1223,14 +1224,14 @@ test('a stopped generation ignores its late result even after leaving the planne
  const form=await openExitTestForm(page);await startGeneration(page,form);
  await page.evaluate(()=>window.navigate('/home'));await page.getByRole('alertdialog').getByRole('button',{name:'멈추기',exact:true}).click();
  await expect(form.locator('#review-panel')).toBeVisible();
- await page.evaluate(()=>window.navigate('/home'));await page.getByRole('button',{name:'예',exact:true}).click();await expect(page).toHaveURL(/home$/);
+ await page.evaluate(()=>window.navigate('/home'));await page.getByRole('button',{name:'나가기(입력값 삭제)',exact:true}).click();await expect(page).toHaveURL(/home$/);
  await page.evaluate(()=>window.releaseGeneration());await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,200)));
  await expect(page).toHaveURL(/home$/);await expectEmptyPlanner(page);
 });
 
 test('the stop question leaves out credits for an unlimited account', async ({page}) => {
  await page.route('**/src/domains/planner/services/gemini-optimizer.js',route=>route.fulfill({contentType:'text/javascript',body:slowGeneration.replace('getGenerationCredits=async()=>3','getGenerationCredits=async()=>"unlimited"')}));
- const form=await openExitTestForm(page);await expect(form.locator('#travel-form > .credit-balance')).toContainText('무제한');await startGeneration(page,form);
+ const form=await openExitTestForm(page);await expect.poll(()=>form.evaluate(el=>el.generationCredits)).toBe('unlimited');await startGeneration(page,form);
  await page.getByRole('button',{name:'뒤로',exact:true}).click();
  await expect(page.getByRole('alertdialog')).toContainText('입력한 내용은 그대로 남아요');await expect(page.getByRole('alertdialog')).not.toContainText('생성권');
 });
@@ -1323,12 +1324,10 @@ test('a flight airport picked after its time fills the locked first departure', 
 });
 
 for (const [credits,shown,blocked] of [[0,'0장',true],['unlimited','무제한',false],['fail','확인 불가',false]]) {
- test(`credit balance leads the plan form and the review; only a known zero blocks generation: ${credits}`, async ({page}) => {
+ test(`credit balance shows only on the review; only a known zero blocks generation: ${credits}`, async ({page}) => {
   await page.route('**/src/domains/planner/services/gemini-optimizer.js',route=>route.fulfill({contentType:'text/javascript',body:`export const getGenerationCredits=async()=>{if(${JSON.stringify(credits)}==='fail')throw new Error('offline');return ${JSON.stringify(credits)}};export async function generateOptimizedItinerary(request){window.generationCalls=(window.generationCalls||0)+1;return {...${JSON.stringify(trip.itineraryPlan)},request}}`}));
   const form=await openExitTestForm(page);
-  const top=form.locator('#travel-form > .credit-balance');await expect(top).toContainText(shown);
-  expect((await top.boundingBox()).y).toBeLessThan((await form.locator('#travel-form > .form-section').first().boundingBox()).y);
-  await expect(top.locator('.credit-empty')).toBeVisible({visible:blocked});
+  await expect(form.locator('#travel-form .credit-balance')).toHaveCount(0);
   await form.evaluate(el=>el.showReview());
   const review=form.locator('#review-panel');await expect(review.locator('.credit-balance')).toContainText(shown);
   const generate=review.locator('#final-generate');
@@ -1344,7 +1343,7 @@ for (const [credits,shown,blocked] of [[0,'0장',true],['unlimited','무제한',
 
 test('a failed generation re-reads the credit balance, so the returned review blocks at zero', async ({page}) => {
  await page.route('**/src/domains/planner/services/gemini-optimizer.js',route=>route.fulfill({contentType:'text/javascript',body:`let balance=1;export const getGenerationCredits=async()=>balance;export async function generateOptimizedItinerary(){balance=0;throw new Error('남은 생성권이 없어 일정을 만들 수 없습니다.')}`}));
- const form=await openExitTestForm(page);await expect(form.locator('#travel-form > .credit-balance')).toContainText('1장');
+ const form=await openExitTestForm(page);await expect.poll(()=>form.evaluate(el=>el.generationCredits)).toBe(1);
  await form.evaluate(el=>el.showReview());
  await form.evaluate(el=>el.dispatchEvent(new CustomEvent('generate-itinerary',{detail:el.getFormData(),bubbles:true,composed:true})));
  await expect(page.getByRole('button',{name:'다시 시도'})).toHaveCount(0);await page.getByRole('button',{name:'입력으로 돌아가기'}).click();
@@ -1384,10 +1383,10 @@ test('unsaved result Back asks first; No keeps the result, Yes returns to the re
  await expect(page).toHaveURL(/view$/);await expect(page.getByText('Museum 1').first()).toBeVisible();await expectEmptyPlanner(page);
  const back=page.locator('.ionic-result-back:visible');const dialog=page.getByRole('alertdialog');
  await back.click();await expect(dialog).toContainText('이 일정은 아직 저장하지 않아 내 일정에 남지 않습니다.');
- await expect(dialog.getByRole('button',{name:'아니오',exact:true})).toBeFocused();
+ await expect(dialog.getByRole('button',{name:'계속 보기',exact:true})).toBeFocused();
  await page.keyboard.press('Escape');await expect(page).toHaveURL(/view$/);await expectEmptyPlanner(page);
- await back.click();await dialog.getByRole('button',{name:'아니오',exact:true}).click();await expect(page).toHaveURL(/view$/);
- await back.click();await dialog.getByRole('button',{name:'예',exact:true}).click();
+ await back.click();await dialog.getByRole('button',{name:'계속 보기',exact:true}).click();await expect(page).toHaveURL(/view$/);
+ await back.click();await dialog.getByRole('button',{name:'나가기(일정 삭제)',exact:true}).click();
  await expect(page).toHaveURL(/plan$/);await expect(dialog).toHaveCount(0);
  const review=form.locator('#review-panel');await expect(review).toBeVisible();
  await expect(review).toContainText('Booked visit');await expect(review).toContainText('09:00');
@@ -1411,12 +1410,12 @@ test('saved trip with unsaved edits asks before leaving; No keeps them, Yes drop
  const dialog=page.getByRole('alertdialog');const back=page.locator('.ionic-result-back:visible');
  const remove=async()=>{await view.evaluate(element=>{void element.handleItemEdit('remove',1);});await page.locator('#app-confirm-host .confirm-ok').click();await expect(save).toHaveText('변경 사항 저장');};
  await expect(timeline).toContainText('Museum 1');await view.locator('#edit-mode-btn').click();await remove();
- const asked=async()=>{await expect(dialog).toContainText('나가면 이 일정에서 바꾼 내용이 사라집니다.');await dialog.getByRole('button',{name:'아니오',exact:true}).click();
+ const asked=async()=>{await expect(dialog).toContainText('나가면 이 일정에서 바꾼 내용이 사라집니다.');await dialog.getByRole('button',{name:'계속 편집',exact:true}).click();
   await expect(page).toHaveURL(/view\/own123$/);await expect(timeline).not.toContainText('Museum 1');await expect(save).toHaveText('변경 사항 저장');};
  await back.click();await asked();
  await page.evaluate(()=>history.back());await asked();
  await page.evaluate(()=>window.navigate('/home'));await asked();
- await back.click();await dialog.getByRole('button',{name:'예',exact:true}).click();
+ await back.click();await dialog.getByRole('button',{name:'나가기(변경 삭제)',exact:true}).click();
  await expect(page).toHaveURL(/profile\/trips$/);await expect(dialog).toHaveCount(0);
  await profile.locator('.btn-view').click();await expect(page).toHaveURL(/view\/own123$/);
  await expect(timeline).toContainText('Museum 1');await expect(save).toHaveText('저장됨');
@@ -1637,15 +1636,17 @@ test('the planner counts 4/7 to 7/7 with a matching bar and speaks one term for 
  await page.getByRole('button',{name:'장소 선택 없이 다음',exact:true}).click();
  const preference=page.locator('preference-view:visible');
  const bar=()=>preference.evaluate(view=>{const fill=view.shadowRoot.getElementById('progress-bar');return Math.round(fill.getBoundingClientRect().width/fill.parentElement.getBoundingClientRect().width*7);});
- await expect(preference.locator('#step-badge')).toHaveText('4 / 7');await expect.poll(bar).toBe(4);
+ await expect(preference.locator('#step-label')).toHaveText('4/7 · 여행 날짜');await expect.poll(bar).toBe(4);
  await expect(preference.getByRole('heading',{level:1,name:'여행 날짜'})).toBeVisible();
  await preference.locator('#custom-date-input').fill('2030-10-17');await preference.locator('#custom-date-input').dispatchEvent('change');await preference.locator('[data-duration="3"]').click();
  await preference.locator('#next-step-btn').click();
  const style=page.locator('preference-view').filter({has:page.locator('#step2-container:visible')});
- await expect(style.locator('#step-badge')).toHaveText('5 / 7');await expect(style.getByRole('heading',{level:1,name:'여행 스타일'})).toBeVisible();await expect.poll(()=>style.evaluate(view=>{const fill=view.shadowRoot.getElementById('progress-bar');return Math.round(fill.getBoundingClientRect().width/fill.parentElement.getBoundingClientRect().width*7);})).toBe(5);
+ await expect(style.locator('#step-label')).toHaveText('5/7 · 여행 스타일');await expect(style.getByRole('heading',{level:1,name:'여행 스타일'})).toBeVisible();await expect.poll(()=>style.evaluate(view=>{const fill=view.shadowRoot.getElementById('progress-bar');return Math.round(fill.getBoundingClientRect().width/fill.parentElement.getBoundingClientRect().width*7);})).toBe(5);
  await style.locator('#theme-grid [data-value=food]').click();await style.locator('#budget-grid [data-value=standard]').click();await style.locator('#submit-btn').click();
  const form=page.locator('travel-form:visible');
- await expect(form.locator('#travel-form .step-badge')).toHaveText('6 / 7');
+ await expect(form.locator('#travel-form .step-label')).toHaveText('6/7 · 상세 설정');
+ // The credit balance waits for the final review.
+ await expect(form.locator('#travel-form .credit-balance')).toHaveCount(0);
  await expect(form.locator('#travel-form').getByRole('heading',{level:1,name:/일정 상세 설정하기/})).toBeVisible();
  await expect(form.locator('#travel-form')).not.toContainText(/Anchor|Optional|\(Day\)|Day \d/);
  await expect(form.getByRole('heading',{name:/^꼭 갈 장소/})).toBeVisible();
@@ -1655,7 +1656,7 @@ test('the planner counts 4/7 to 7/7 with a matching bar and speaks one term for 
  await expect(form.locator('.anchor-day option').first()).toHaveText('1일차');
  // Day labels built in code follow a language switch, then switch back.
  await page.locator('.ion-page:visible').getByRole('button',{name:'English',exact:true}).click();
- await expect(form.locator('.anchor-day option').first()).toHaveText('Day 1');
+ await expect(form.locator('.anchor-day option').first()).toHaveText('Day 1');await expect(form.locator('#travel-form .step-label')).toHaveText('6/7 · Details');
  await page.locator('.ion-page:visible').getByRole('button',{name:'한국어',exact:true}).click();
  await expect(form.locator('.anchor-day option').first()).toHaveText('1일차');
  await expect(form.locator('#travel-form')).not.toContainText(/Anchor|Optional|\(Day\)|Day \d/);
@@ -1663,9 +1664,13 @@ test('the planner counts 4/7 to 7/7 with a matching bar and speaks one term for 
  await form.locator('#start-time').fill('09:00');await form.locator('#end-time').fill('18:00');
  await form.locator('button[type=submit].primary-btn').click();
  const review=form.locator('#review-panel');await expect(review).toBeVisible();
- await expect(review.locator('.step-badge')).toHaveText('7 / 7');
+ await expect(review.locator('.step-label')).toHaveText('7/7 · 최종 확인');
  await expect(review.getByRole('heading',{level:1,name:'일정 생성 전 최종 확인'})).toBeVisible();
  await expect(review.getByRole('heading',{name:'출발·도착',exact:true})).toBeVisible();
+ // 수정 sits at the end of its heading line and keeps a 44px touch target.
+ const endpoints=review.locator('section').filter({has:page.locator('h3',{hasText:'출발·도착'})});
+ const [heading,edit]=[await endpoints.locator('h3').boundingBox(),await endpoints.locator('[data-review-edit]').boundingBox()];
+ expect(Math.abs(heading.y+heading.height/2-(edit.y+edit.height/2))).toBeLessThan(2);expect(edit.x).toBeGreaterThan(heading.x+heading.width);expect(edit.height).toBeGreaterThanOrEqual(44);
  await expect(review).not.toContainText(/Day \d/);
 });
 

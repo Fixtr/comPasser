@@ -269,3 +269,8 @@ test('companion survives draft storage, saved-trip edit, preference updates and 
   assert.equal(store.resetDetails().companion, 'parents');
   assert.equal(store.updatePreferences({ companion: null }).companion, null);
 });
+
+test('초안의 나라는 아는 나라만 남긴다: 목록에 없는 코드는 도시 단계 부제가 읽다가 멈추므로 비운다', () => {
+  assert.equal(toPlannerDraft({ country: 'ZZZ', destination: { id: 'x', country: 'ZZZ' }, destinationStage: 'city' }).country, '');
+  assert.equal(toPlannerDraft({ destination: { id: 'tokyo', country: 'JPN' } }).country, 'JPN');
+});

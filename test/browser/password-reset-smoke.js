@@ -14,6 +14,17 @@ async (page) => {
   check(await login.locator('#forgot-password').textContent()==='비밀번호를 잊으셨나요?','Login must offer a password reset');
   check(await error.getAttribute('role')==='alert','Reset failures must be announced to screen readers');
 
+  // Login shows the password like join does; the toggle never submits the form.
+  const password=login.locator('#password-input');
+  const eye=login.getByRole('button',{name:'비밀번호 숨기기/보이기'});
+  await eye.click();
+  check(await password.getAttribute('type')==='text','The eye toggle must reveal the login password');
+  await eye.click();
+  check(await password.getAttribute('type')==='password'&&!await error.isVisible(),'The eye toggle must hide it again without submitting');
+  const legal=login.locator('.legal-links');
+  check((await legal.textContent()).replace(/\s+/g,' ').trim()==='개인정보처리방침 · 탈퇴 진행 상태 확인','Privacy and deletion-status links share one line');
+  for(const box of await Promise.all((await legal.locator('a').all()).map(a=>a.boundingBox())))check(box.height>=44,'Legal links stay 44px tall');
+
   for(const email of ['','not-an-email']){
     await login.locator('#email-input').fill(email);
     await forgot();

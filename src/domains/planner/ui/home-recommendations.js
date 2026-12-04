@@ -78,7 +78,7 @@ class HomeRecommendations extends HTMLElement {
         article { display: flex; flex-direction: column; min-width: 0; padding: 24px; border-radius: var(--cp-radius-card); background: var(--cp-surface); }
         .photo { margin: -24px -24px 20px; }
         .photo img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: var(--cp-rule); }
-        .photo figcaption { padding: 6px 24px 0; color: var(--cp-muted); font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+        .photo figcaption { padding: 6px 24px 0; color: var(--cp-muted); font-size: var(--cp-label-size); line-height: 1.5; overflow-wrap: anywhere; }
         .photo a { color: inherit; text-underline-offset: 2px; }
         .place-details { margin: 14px 0; }
         .place-details summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-size: 13px; color: var(--cp-ink-2); }

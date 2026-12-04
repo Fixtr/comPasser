@@ -904,7 +904,8 @@ test('화면 밖으로 스크롤해도 뒤로 버튼이 닿고 내용을 가리�
       const scroller = await content.getScrollElement();
       scroller.scrollTop = 1500;
       await new Promise(requestAnimationFrame);
-      const control = element.querySelector('button, a');
+      // The first shown control: on the profile only the language switch is left (its hidden desktop tabs come first).
+      const control = [...element.querySelectorAll('button, a')].find(node => node.getClientRects().length);
       const box = control.getBoundingClientRect();
       const bar = element.getBoundingClientRect();
       const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
@@ -1695,7 +1696,7 @@ test('홈의 지구본은 버튼을 누르기 전에는 그리지도 받지도 �
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/home');
   const toggle = page.locator('.ionic-home-globe:visible');
-  await expect(toggle).toHaveText('지구본으로 나라 고르기');
+  await expect(toggle).toHaveText('또는 지구본으로 나라 고르기 ›');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.travel-globe')).toHaveCount(0);
   expect(globeRequests).toEqual([]);
@@ -2053,9 +2054,9 @@ test('로그인·가입 칸은 보이는 이름표가 있고 Enter 로 제출되
   await expect(login.getByRole('heading', { level: 1, name: '로그인' })).toBeVisible();
   await expect(login.getByText('이메일 주소', { exact: true })).toBeVisible();
   await login.getByLabel('이메일 주소').fill('test@example.com');
-  await login.getByLabel('비밀번호').fill('password');
+  await login.getByLabel('비밀번호', { exact: true }).fill('password');
   await expect(login.getByText('이메일 주소', { exact: true })).toBeVisible();
-  await login.getByLabel('비밀번호').press('Enter');
+  await login.getByLabel('비밀번호', { exact: true }).press('Enter');
   await expect(page).toHaveURL(/\/profile\/security$/);
 });
 

@@ -91,7 +91,7 @@ const BORDER = /(?:^|[;\s])border\s*:/;
 
 test('카드는 회색 지면 위의 선 없는 흰 카드다', () => {
   // 선이 없으니 지면과의 명도 차와 모서리가 카드의 윤곽이다. 색이나 모서리가 빠지면 카드가 사라진다.
-  for (const [source, selector] of [[css, ':host'], [logic, ':host\\(\\[handoff-flow\\]\\) \\.form-section, #review-panel section']]) {
+  for (const [source, selector] of [[css, ':host'], [logic, ':host\\(\\[handoff-flow\\]\\) \\.form-section, \\.review-sections']]) {
     const rule = body(source, selector);
     assert.match(rule, /background:\s*var\(--cp-surface\)/, selector);
     assert.match(rule, /border-radius:\s*var\(--cp-radius-card\)/, selector);
@@ -108,8 +108,8 @@ test('버튼과 입력칸은 테두리와 14px 모서리를 갖는다', () => {
     assert.match(rule, /border-radius:\s*var\(--cp-radius-control\)/, selector);
   }
   // 템플릿의 <style> 은 공용 스타일 뒤에 온다. 여기서 8px 를 다시 주면 위의 14px 가 조용히 덮인다.
-  // 8px 를 쓰는 곳은 카드 안의 판(.trip-stay) 하나다.
-  assert.equal(logicStyles.split('var(--cp-radius)').length - 1, 1);
+  // 카드 안의 판(.trip-stay)도 14px 이상이라 8px 는 쓰지 않는다(디자인 리뷰 32).
+  assert.equal(logicStyles.split('var(--cp-radius)').length - 1, 0);
 });
 
 test('카드 안의 판은 선 없는 눌린 회색이다', () => {
@@ -117,7 +117,7 @@ test('카드 안의 판은 선 없는 눌린 회색이다', () => {
   for (const [source, selector] of [[css, '\\.anchor-item'], [css, '\\.flight-entry'], [css, '\\.daily-time-row'], [logic, '\\.trip-stay']]) {
     const rule = body(source, selector);
     assert.match(rule, /background:\s*var\(--cp-sunken\)/, selector);
-    assert.match(rule, /border-radius:\s*var\(--cp-radius\)/, selector);
+    assert.match(rule, /border-radius:\s*var\(--cp-radius-control\)/, selector);
     assert.doesNotMatch(rule, BORDER, selector);
   }
 });

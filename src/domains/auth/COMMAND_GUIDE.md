@@ -16,7 +16,7 @@
 ## Form Accessibility
 
 - `/login` and `/join` lead with an `h1`, and each email or password field has a visible `<label>` (the `emailPlaceholder` / `passwordPlaceholder` strings) instead of a placeholder, so the field keeps its name while the user types. The fields are `required` inside a `<form novalidate>`: Enter or the phone's Go key submits, screen readers say the field is required, and the app's own messages (`emailPasswordRequired`, `pwTooShort`) still replace the browser's bubbles.
-- Email login and signup run on the form's `submit` event, never on the button's `click`: with both, one click would run the handler and also submit the form natively. The Google button, the forgot-password link and the join/login links sit outside the form; join's eye toggle is `type="button"`.
+- Email login and signup run on the form's `submit` event, never on the button's `click`: with both, one click would run the handler and also submit the form natively. The Google button, the forgot-password link and the join/login links sit outside the form; the password eye toggle on both screens is `type="button"`. Login keeps the join link emphasized; the privacy policy and deletion-status links share one muted line below it.
 
 ## Password Reset
 

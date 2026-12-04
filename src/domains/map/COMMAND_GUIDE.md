@@ -40,6 +40,7 @@
   - `AnchorSchedule` 일 경우 보라색 핀으로 렌더링.
   - 리스트의 첫 번째 장소일 경우 초록색 핀으로 렌더링.
   - 나머지 일반 장소는 파란색 핀으로 렌더링.
+  - 핀 번호는 흰색(`--cp-pin-glyph`)이고, 초록 첫 장소 핀만 잉크(`--cp-ink`)다. 밝은 초록 위 흰 글자는 2.5:1 이다.
 - **TransitInfo 전달**: 라우팅 결과물(거리, 소요시간)은 전역 이벤트 버스(`transit-info-ready`)를 통해 다른 컴포넌트(예: Timeline)로 전달될 수 있지만, Map 도메인이 소비자의 형태를 알아서는 안 됩니다.
 - **비동기 결과 식별**: `render-map-route`의 `detail`은 `{ plan, context }`입니다. `plan`에는 선택한 하루의 스냅샷이 들어가고, 지도는 `context`를 해석하거나 변경하지 않고 결과에 그대로 돌려줍니다. 결과는 `transit-info-ready: { context, routes }`, `places-resolved: { context, places }`, `transit-unavailable: { context, reason }`입니다.
 - **구간 보기**: 구간마다 그린 선 가운데 하나를 고르고 범위만 맞춘다. Directions·Places 추가 요청은 0회다. `services/map-legs.mjs`의 `buildLegList(routes, scheduleItems, t)`가 넘기기 목록과 한 줄 설명을 만든다. `samePlace`와 결과가 없는 구간은 빠지고, 추정 구간과 시간을 재지 못한 점선 구간은 선이 있으므로 들어간다.

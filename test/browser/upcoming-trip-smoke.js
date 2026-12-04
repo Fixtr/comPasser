@@ -36,6 +36,13 @@ async (page) => {
   check(await page.locator('upcoming-trip').count() === 0, 'Guests must not get the upcoming trip card');
   check(sameFilled(await filled(), true, null), 'Without a card 일정 만들기 must be the filled button');
   results.push('PASS guest home has no upcoming trip card');
+  // The guest's lower half previews curated courses, outlined so 일정 만들기 stays the one filled button.
+  const preview = page.locator('home-courses:visible');
+  await preview.locator('article').nth(2).waitFor();
+  check(await preview.locator('article').count() === 3, 'Guest home must preview three curated courses');
+  check(!await preview.locator('button').first().evaluate(button => getComputedStyle(button).backgroundColor === getComputedStyle(button).borderTopColor), 'Course preview buttons must be outlined, not filled');
+  if (page.smokeOutputDir) await page.screenshot({ path: page.smokeOutputDir + '/home-guest-courses.png', fullPage: true });
+  results.push('PASS guest home previews three outlined curated courses');
 
   await page.evaluate(() => window.__smoke.setUser({ uid: 'smokeOwner', displayName: '검증 계정', emailVerified: true, providerData: [] }));
   const card = page.locator('upcoming-trip');
@@ -45,6 +52,7 @@ async (page) => {
   check(await card.locator('.dates').textContent() === '9월 15일~9월 17일 · 장소 5곳 · 예약 1건', 'Card must show the date range, places and bookings');
   check(await card.locator('.first').textContent() === '첫 예약 2일차 18:00 궁중 만찬', 'Card must name the first booking');
   check(sameFilled(await filled(), false, true), 'While a trip shows, its button is the one filled button and 일정 만들기 is outlined');
+  check(await page.locator('home-courses').count() === 0, 'Signed-in home must not show the guest course preview');
   results.push('PASS nearest future trip with D-2, built title, dates, counts and first booking');
   for (const [width, height] of [[390, 844], [360, 640]]) {
     await page.setViewportSize({ width, height });

@@ -41,6 +41,7 @@ function ensureStyle() {
       border-radius: var(--cp-radius-control); padding: 0.55rem 1.1rem; font-size: 0.9rem;
       font-weight: 700; cursor: pointer; font-family: inherit;
     }
+    #${HOST_ID} button:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
     #${HOST_ID} .confirm-cancel { background: var(--cp-surface); color: var(--cp-ink); border: var(--cp-hair) solid var(--cp-rule); }
     #${HOST_ID} .confirm-ok { background: var(--cp-danger); color: var(--cp-surface); border: var(--cp-hair) solid var(--cp-danger); }
     #${HOST_ID} .confirm-ok.neutral { background: var(--cp-ink); border-color: var(--cp-ink); }

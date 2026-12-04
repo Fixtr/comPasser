@@ -34,7 +34,7 @@ async page => {
     check(await button.evaluate(el => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)'), 'Add buttons must stay secondary (not filled)');
   }
   await review();
-  check(await reviewPanel.locator('.step-badge').innerText() === '7 / 7', 'The empty path must reach the final review');
+  check(await reviewPanel.locator('.step-label').innerText() === '7/7 · 최종 확인', 'The empty path must reach the final review');
   check(!(await reviewPanel.innerText()).includes('방문 시간 자동 배치'), 'The empty path must list no visit');
   results.push('PASS nothing added reaches the final review');
 
@@ -82,7 +82,7 @@ async page => {
   results.push('PASS must-visit button creates an auto-placement item');
 
   await review();
-  check(await reviewPanel.locator('.step-badge').innerText() === '7 / 7', 'The reservation path must reach the final review');
+  check(await reviewPanel.locator('.step-label').innerText() === '7/7 · 최종 확인', 'The reservation path must reach the final review');
   check(await reviewPanel.locator('#review-issues').isHidden() && await form.locator('#final-generate').isEnabled(), 'The reservation path must reach an unblocked review: ' + await reviewPanel.locator('#review-issues').innerText());
   const lines = await reviewPanel.locator('section p').allInnerTexts();
   check(lines.some(line => line.includes('저녁 예약') && line.includes('12:00 – 13:00')), 'The review must show the reservation as start – end: ' + lines.join(' | '));

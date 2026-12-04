@@ -147,8 +147,8 @@ test('프레임의 라운드는 라운드 토큰이다', () => {
   // `0` 은 받지 않는다. 받던 동안에는 알약 칩이나 14px 버튼이 각진 옛 모양으로 돌아가도 통과했다.
   // 유일한 예외: 아래에서 올라오는 결과 시트의 위 모서리. 화면 가장자리에서 떠오른
   // 판이라는 것을 모양으로 알린다. 선택자와 값까지 정확히 맞아야 빠진다.
-  const sheet = /\.ionic-result-sheet\s*\{(?:(?!border-radius)[^}])*--border-radius:\s*(?:22px 22px|18px 18px) 0 0;/g;
-  assert.equal((css.match(sheet) || []).length, 2, '결과 시트의 위 모서리 규칙이 넓은 화면·좁은 화면 두 곳에 있어야 한다');
+  const sheet = /\.ionic-result-sheet\s*\{(?:(?!border-radius)[^}])*--border-radius:\s*var\(--cp-radius-card\) var\(--cp-radius-card\) 0 0;/g;
+  assert.equal((css.match(sheet) || []).length, 1, '결과 시트의 위 모서리는 카드 반경 토큰으로, 화면 폭과 상관없이 한 규칙이다');
   const values = (css.replace(sheet, '').match(/border-radius\s*:\s*[^;]+/g) || []).map(v => v.split(':')[1].trim());
   const bad = values.filter(v => !isRadiusToken(v));
   assert.deepEqual(bad, [], `프레임의 라운드는 값이 못박힌 라운드 토큰이다:\n${[...new Set(bad)].join('\n')}`);

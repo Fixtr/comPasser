@@ -33,6 +33,7 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
   // Not on sign-in: auth settling after a quick tap is not a new account, and the pick waits for it anyway.
   const chipTap = useRef(0);
   const tripOwner = authSettled && user?.uid;
+  const guest = authSettled && !user;
   // Found by the city's name on screen, then its name in the other language, then its country in either language.
   const otherLang = getLang() === 'ko' ? 'en' : 'ko';
   const matches = catalogue ? searchCities(query, catalogue.destinations, city => t(city.key), city => tFor(city.key, otherLang),
@@ -74,6 +75,10 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
   useEffect(() => {
     if (tripOwner) void import('../domains/itinerary/ui/upcoming-trip.js').catch(error => console.error('Upcoming trip card unavailable:', error));
   }, [tripOwner]);
+  // Guests get a preview of the curated courses (static data, no network) so the empty lower half shows what the app makes.
+  useEffect(() => {
+    if (guest) void import('../domains/planner/ui/home-courses.js').catch(error => console.error('Course preview unavailable:', error));
+  }, [guest]);
 
   // The saved draft is restored when auth settles; saving a pick earlier would overwrite it.
   useEffect(() => {
@@ -175,7 +180,7 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
       {/* Below the entries: results grow downwards and never push the two buttons under the tab bar. */}
       <div className="ionic-home-search">
         <label htmlFor={searchId}>{t('homeCitySearch')}</label>
-        <input id={searchId} ref={searchInput} type="search" autoComplete="off" enterKeyHint="search" value={query} onFocus={loadCatalogue} onChange={event => { void loadCatalogue(); setQuery(event.target.value); }} onKeyDown={searchKey} />
+        <input id={searchId} ref={searchInput} type="search" autoComplete="off" enterKeyHint="search" placeholder={t('homeCitySearchPlaceholder')} value={query} onFocus={loadCatalogue} onChange={event => { void loadCatalogue(); setQuery(event.target.value); }} onKeyDown={searchKey} />
         {matches.length > 0 && <ul role="list" className="ionic-home-results" ref={results} aria-label={t('homeCitySearch')}>{matches.map(city => <li key={city.id}><button type="button" onClick={() => setPickedCity(city)}>{t(city.key)} · {t(`country${city.country}`)}</button></li>)}</ul>}
         {/* Always mounted so screen readers announce the text when it appears. */}
         <p role="status">{chipLoading ? t('homeCityLoading') : catalogue === false ? t('homeCityLoadFailed') : noMatch ? t('homeCityNoMatch') : ''}</p>
@@ -183,9 +188,10 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
       </div>
       <div className="ionic-home-chips">
         {CITY_CHIPS.map(([id, key]) => <button type="button" key={id} className="ionic-home-chip" aria-busy={chipLoading === id || undefined} onClick={() => pickChip(id)}>{t(key)}</button>)}
-        <button type="button" className="ionic-home-globe" aria-expanded={globeOpen} onClick={() => setGlobeOpen(open => !open)}>{t('homeGlobeToggle')}</button>
       </div>
+      <button type="button" className="ionic-home-globe" aria-expanded={globeOpen} onClick={() => setGlobeOpen(open => !open)}>{t('homeGlobeToggle')}<span aria-hidden="true">&nbsp;›</span></button>
       {globeOpen && <Suspense fallback={<section className="travel-globe"><div className="globe-stage" /><h2>{t('flowDiscoverTitle')}</h2><p>{t('flowDiscoverDescription')}</p></section>}><TravelGlobe active={active} onChooseCity={setPickedCountry} /></Suspense>}
+      {guest && active && <home-courses city="seoul" heading-key="homeGuestCoursesTitle" />}
     </div>
   </IonContent></IonPage>;
 }

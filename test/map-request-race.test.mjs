@@ -234,15 +234,16 @@ test('전역 취소 이벤트와 컴포넌트 해제도 대기 중인 경로를 
 test('map pins read the pin tokens, not the timeline colour tokens', async () => {
   // The timeline tokens get other values here so a pin that read them would show.
   const styles = { '--cp-anchor': '#a78bfa', '--cp-start': '#34d399', '--cp-stop': '#60a5fa', '--cp-surface': '#1A1A19',
-    '--cp-pin-anchor': '#5820b0', '--cp-pin-start': '#10b981', '--cp-pin-stop': '#3b82f6', '--cp-pin-glyph': '#FFFFFF' };
+    '--cp-pin-anchor': '#5820b0', '--cp-pin-start': '#10b981', '--cp-pin-stop': '#3b82f6', '--cp-pin-glyph': '#FFFFFF', '--cp-ink': '#101010' };
   const app = harness({ styles });
   await app.map.renderMarkers([
     { latLng: { lat: 37, lng: 127 }, displayIndex: 1 },
     { latLng: { lat: 37.1, lng: 127 }, displayIndex: 2 },
     { latLng: { lat: 37.2, lng: 127 }, displayIndex: 3, type: 'AnchorSchedule' },
   ]);
+  // White on the light green start pin is 2.5:1, so only that number is ink (the timeline's first node does the same).
   assert.deepEqual(app.created.markers.map(marker => [marker.content.background, marker.content.glyphColor]),
-    [['#10b981', '#FFFFFF'], ['#3b82f6', '#FFFFFF'], ['#5820b0', '#FFFFFF']]);
+    [['#10b981', '#101010'], ['#3b82f6', '#FFFFFF'], ['#5820b0', '#FFFFFF']]);
 });
 
 test('a merged pin uses a pill that widens with its numbers instead of a pin they overflow', async () => {

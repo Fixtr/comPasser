@@ -8,7 +8,7 @@ const leaveBlockers = new Set();
 
 /**
  * Another screen with unsaved work asks before the app leaves it, through the same history handling as the planner.
- * blocker: { title, message (i18n keys), active({ from, to, state }), discard() }. Returns the unregister function.
+ * blocker: { title, message, confirm, cancel (i18n keys; the buttons say what leaving throws away), active({ from, to, state }), discard() }. Returns the unregister function.
  */
 export function registerLeaveBlocker(blocker) {
   leaveBlockers.add(blocker);
@@ -32,7 +32,7 @@ export function usePlanExitGuard(location, user) {
       plannerDraftStore.clear();
       window.dispatchEvent(new CustomEvent('planner-draft-discarded'));
     };
-    const planBlocker = { title: 'planLeaveTitle', message: 'planLeaveMessage', active: shouldBlock, discard };
+    const planBlocker = { title: 'planLeaveTitle', message: 'planLeaveMessage', confirm: 'planLeaveDiscard', cancel: 'planLeaveKeep', active: shouldBlock, discard };
     const blockerFor = move => {
       const from = current.current.path;
       if (move.to === from) return null;
@@ -47,7 +47,7 @@ export function usePlanExitGuard(location, user) {
       dialog.current = controller;
       const from = current.current.path;
       try {
-        const accepted = await showConfirm({ title: t(blocker.title), message: t(blocker.message), confirmText: t('planLeaveYes'), cancelText: t('planLeaveNo'), signal: controller.signal });
+        const accepted = await showConfirm({ title: t(blocker.title), message: t(blocker.message), confirmText: t(blocker.confirm), cancelText: t(blocker.cancel), signal: controller.signal });
         // Work saved while the question was open has nothing left to discard, but the user still chose to leave.
         if (accepted) {
           if (blocker.active({ from, ...move })) blocker.discard();

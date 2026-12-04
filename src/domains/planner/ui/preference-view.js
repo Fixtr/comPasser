@@ -62,7 +62,7 @@ export default class PreferenceView extends HTMLElement {
         <div class="progress-track">
           <div id="progress-bar" class="progress-fill"></div>
         </div>
-        <span class="step-badge" id="step-badge"></span>
+        <div class="step-label" id="step-label"></div>
         <h1 data-i18n="prefStyleTitle">${t('prefStyleTitle')}</h1>
         <p><span data-i18n="prefStyleSubtitle1">${t('prefStyleSubtitle1')}</span><br><span data-i18n="prefStyleSubtitle2">${t('prefStyleSubtitle2')}</span></p>
       </div>
@@ -573,7 +573,7 @@ export default class PreferenceView extends HTMLElement {
     }
     const step1 = this.shadowRoot.getElementById('step1-container');
     const step2 = this.shadowRoot.getElementById('step2-container');
-    const badge = this.shadowRoot.getElementById('step-badge');
+    const stepLabel = this.shadowRoot.getElementById('step-label');
     const progress = this.shadowRoot.getElementById('progress-bar');
     
     if (!step1 || !step2) return;
@@ -589,12 +589,12 @@ export default class PreferenceView extends HTMLElement {
       step1.style.display = 'block';
       step2.style.display = 'none';
       this.shadowRoot.querySelector('.preference-header h1').textContent = t('flowTravelDate');
-      setStepProgress(progress, badge, 4);
+      setStepProgress(progress, stepLabel, 4);
     } else {
       step1.style.display = 'none';
       step2.style.display = 'block';
       this.shadowRoot.querySelector('.preference-header h1').textContent = t('flowStyle');
-      setStepProgress(progress, badge, 5);
+      setStepProgress(progress, stepLabel, 5);
     }
   }
 

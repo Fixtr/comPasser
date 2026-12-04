@@ -107,4 +107,6 @@
                    'Segoe UI', 'Malgun Gothic', Roboto, 'Noto Sans KR',
                    system-ui, sans-serif;
   --cp-mono:       ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  /* 라벨·배지·단계 표시처럼 작은 글자의 하한. 10~11px 는 야외에서 읽히지 않는다 */
+  --cp-label-size: 0.8rem;
 }

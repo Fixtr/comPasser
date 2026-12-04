@@ -25,7 +25,7 @@ export function toPlannerDraft(request = {}) {
   const stays = Array.isArray(input.overnightLocations) ? input.overnightLocations : [];
   return {
     date,
-    country: Object.hasOwn(TRAVEL_REGIONS, input.country) ? input.country : input.destination?.country || '',
+    country: [input.country, input.destination?.country].find(code => Object.hasOwn(TRAVEL_REGIONS, code)) || '',
     destinationStage: ['country', 'city', 'places'].includes(input.destinationStage) ? input.destinationStage : null,
     destination: input.destination && typeof input.destination.id === 'string' && Object.hasOwn(TRAVEL_REGIONS, input.destination.country)
       ? { id: input.destination.id, country: input.destination.country, name: String(input.destination.name || '').slice(0, 100) } : null,

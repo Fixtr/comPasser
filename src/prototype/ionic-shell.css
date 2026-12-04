@@ -50,7 +50,7 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .ionic-result-back::part(native), .ionic-result-edit::part(native) { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 /* Without blur the tint alone lets the map show through the label. The -webkit- form is in the condition because Safari 15-17 knows only that one. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ionic-result-back, .ionic-result-edit { --background: var(--cp-surface); } }
-.ionic-result-sheet { --width: 100%; --height: calc(100% - env(safe-area-inset-top, 0px)); --border-radius: 22px 22px 0 0; --background: var(--cp-paper); }
+.ionic-result-sheet { --width: 100%; --height: calc(100% - env(safe-area-inset-top, 0px)); --border-radius: var(--cp-radius-card) var(--cp-radius-card) 0 0; --background: var(--cp-paper); }
 .ionic-result-sheet ion-content { --background: var(--cp-paper); }
 .ionic-sheet-settings { display: flex; justify-content: flex-end; padding: 8px 12px; background: var(--cp-paper); }
 .ionic-result-missing-back { margin-right: auto; min-height: 44px; padding: 0 12px; border: 1px solid var(--cp-rule-hard); border-radius: var(--cp-radius-control); background: var(--cp-surface); color: var(--cp-ink); font: inherit; font-weight: 600; }
@@ -58,7 +58,6 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .ionic-result-missing .ionic-map-content { display: none; }
 .ionic-result-sheet itinerary-view { display: block; min-height: 100%; }
 @media (max-width: 899px) {
-  .ionic-result-sheet { --border-radius: 18px 18px 0 0; }
   .ionic-result-sheet::part(handle) { width: 48px; height: 6px; background: var(--cp-ink); opacity: 1; }
   /* The bar stays thin; its tap area fills the sheet's top 44px band (Ionic centres a 13px one on the bar). */
   .ionic-result-sheet::part(handle)::before { top: -5px; left: 50%; height: 44px; padding: 0 4px; transform: translateX(-50%); }
@@ -79,6 +78,10 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .shell-content::part(scroll) { scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px)); }
 .ionic-page-nav { position: sticky; top: 0; z-index: 20; max-width: none; margin-inline: calc(-1 * var(--ion-padding, 16px)); padding: calc(6px + env(safe-area-inset-top, 0px)) max(var(--ion-padding, 16px), calc((100% - 700px) / 2 + var(--ion-padding, 16px))) 6px; background: var(--cp-paper); border-bottom: 1px solid var(--cp-rule); }
 .ionic-page-nav>a { display: inline-flex; align-items: center; text-decoration: none; }
+/* The logo is a wordmark, not a boxed button; the shared control rule still gives it the 44px height. */
+.ionic-page-nav>.ionic-wordmark { border-color: transparent; background: transparent; padding-inline: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+/* A row with only the language switch (profile: the tab bar already has Home) keeps it on the right. */
+.ionic-page-nav>:only-child { margin-left: auto; }
 /* As wide as every other page's top row (700px), so its buttons stay put between pages. */
 .ionic-home-settings { max-width: 700px; }
 /* ...and at the same height: the other rows draw their buttons 6px below the top. */
@@ -109,7 +112,8 @@ button { font: inherit; cursor: pointer; }
 .ionic-home-results button { width: 100%; text-align: left; }
 .ionic-home-search p:empty { margin: 0; }
 .ionic-home-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.ionic-home-chips button { flex: 1 1 auto; border-radius: var(--cp-pill); }
+.ionic-home-chips button { flex: 0 0 auto; border-radius: var(--cp-pill); }
+.ionic-home .ionic-home-globe { display: flex; align-items: center; width: fit-content; min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: none; color: var(--cp-ink-2); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .ionic-home-chips .ionic-home-chip[aria-busy="true"] { cursor: progress; border-color: var(--cp-ink); }
 /* Google sets light dark on the widget itself; the app is light-only. Border and radius match the planner form's place fields (travel-form-style.js). */
 .flow-page gmp-place-autocomplete { display: block; margin-top: 8px; color-scheme: only light; --gmpx-color-surface: var(--cp-surface); --gmpx-color-on-surface: var(--cp-ink); --gmpx-color-on-surface-variant: var(--cp-muted); color: var(--cp-ink); min-height: 48px; box-sizing: border-box; border: var(--cp-hair) solid var(--cp-rule); border-radius: var(--cp-radius-control); background-color: var(--cp-surface); }
@@ -120,7 +124,7 @@ button { font: inherit; cursor: pointer; }
 .country-picker h2 { margin: 0 0 12px; font-size: 15px; color: var(--cp-ink-2); }
 .country-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .flow-page .country-card { display: flex; align-items: center; min-height: 64px; padding: 10px 12px; text-align: left; }
-.flow-page .city-grid button { min-height: 52px; padding: 8px 10px; text-align: center; }
+.flow-page .city-grid button { min-height: 64px; padding: 10px 12px; text-align: left; }
 .country-card-title { display: flex; align-items: center; gap: 8px; font-size: 16px; }
 .country-card-title>span { font-size: 24px; flex-shrink: 0; }
 .country-card:hover { border-color: var(--cp-ink); }
@@ -158,6 +162,9 @@ button { font: inherit; cursor: pointer; }
 /* The search, AI and catalogue blocks stack as the same white card. */
 .flow-place-search, .catalogue-places, .ai-place-recommendations { margin: 20px 0; padding: 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); }
 .ai-place-recommendations h2 { margin: 0; font-size: 18px; }
+/* Offline trip: each stop is the same white card. */
+.offline-day article { margin: 8px 0; padding: 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); }
+.offline-day article h3 { margin: 4px 0; font-size: 16px; }
 .ai-place-recommendations > p, .ai-place-weather { font-size: 13px; color: var(--cp-ink-2); line-height: 1.6; }
 .ai-place-interests { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
 .ai-place-interests legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
@@ -193,12 +200,13 @@ button { font: inherit; cursor: pointer; }
 .globe-stage svg { touch-action: pan-y; max-width: 100%; height: auto; }
 .globe-ocean { fill: var(--cp-sunken); stroke: var(--cp-rule); }
 .globe-stage path { fill: var(--cp-surface); stroke: var(--cp-rule); stroke-width: .5; cursor: pointer; transition: fill 200ms ease-out; }
-.globe-stage path.globe-selected { fill: var(--cp-anchor); }
+.globe-stage path.globe-selected { fill: var(--cp-ink); }
 .globe-marker-area { fill: transparent; cursor: pointer; }
 .globe-marker { fill: var(--cp-ink); cursor: pointer; }
 /* Singapore has no shape of its own on the 110m map, so its dot alone claims a little land: too small to reach Thailand or Vietnam. */
 .globe-marker[data-country=SGP] { stroke: transparent; stroke-width: 16; }
-.globe-marker.globe-selected { fill: var(--cp-anchor); }
+/* Purple is kept for fixed plan items and map pins; the picked country is ink, its dot a white centre with an ink ring. */
+.globe-marker.globe-selected { fill: var(--cp-surface); stroke: var(--cp-ink); stroke-width: 1.5; }
 .globe-auto { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; font-size: 16px; cursor: pointer; }
 .globe-selection { display: flex; gap: 12px; justify-content: center; align-items: center; margin-top: 12px; animation: globe-enter 180ms ease-out; }
 .globe-selection button { min-height: 32px; padding: 5px 10px; border-radius: var(--cp-pill); font-size: 12px; position: relative; }

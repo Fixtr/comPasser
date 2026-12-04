@@ -109,7 +109,7 @@ function ShellPage({ titleKey, routePath, user, authSettled, settings }) {
   if (screen) return <Suspense fallback={<div className="boot" role="status"><strong>ComPasser</strong><p>{t('loadingModal')}</p></div>}>{screen}</Suspense>;
   return <IonPage>
     <IonContent className="ion-padding shell-content">
-      <div className="ionic-page-nav"><Link to="/">ComPasser</Link>{settings}</div>
+      <div className="ionic-page-nav"><Link className="ionic-wordmark" to="/">ComPasser</Link>{settings}</div>
       <section className="ionic-not-found">
         <h1>{t('shellNotFound')}</h1><p>{t('shellCheckAddress')}</p>
         <Link className="flow-primary" to="/">{t('shellGoHomeAction')}</Link>

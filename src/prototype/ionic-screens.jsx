@@ -12,7 +12,7 @@ import { localizeBoundaryItem } from '../domains/planner/services/planner-constr
 import { showConfirm } from '../utils/confirm-dialog.js';
 import { destinations, destinationById, destinationCountries } from '../domains/planner/services/travel-destinations.mjs';
 import { courseCity, filterCourses } from '../domains/itinerary/services/course-community.mjs';
-import { CountryPicker } from './country-picker.jsx';
+import { CountryPicker, CountrySubtitle } from './country-picker.jsx';
 import { DestinationScreen } from './destination-screen.jsx';
 import { useStageTransition } from './screen-transition.js';
 import { registerLeaveBlocker } from './plan-exit-guard.js';
@@ -52,6 +52,7 @@ export function RecommendScreen({ settings, userId }) {
     </div>
     {city ? <DestinationScreen key={city.id} browseCity={city} userId={userId} embedded /> : <section ref={stageRef} className="flow-page">
       {!city && <h1>{t(country ? 'flowCity' : 'flowCountry')}</h1>}
+      {country && !city && <CountrySubtitle code={country} />}
       {!country && <CountryPicker kind="recommend" onSelect={next => pick({ country: next })} />}
       {country && !city && <div className="flow-choices country-grid city-grid">{recommendationCities.map(city => city.country === country ? <button key={city.id} data-recommend-city={city.id} onClick={() => pick({ country, city: city.id })}>{t(city.key)}</button> : null)}</div>}
     </section>}
@@ -111,6 +112,7 @@ export function CoursesScreen({ settings }) {
     </div>
     <section ref={stageRef} className="flow-page">
       <h1>{t(city ? 'courseBrowseTitle' : country ? 'flowCity' : 'courseCountryTitle')}</h1>
+      {country && !city && <CountrySubtitle code={country} />}
       {/* Always mounted: a live region that appears together with its text may never be announced. */}
       <p role="status" className="course-review-notice">{reviewNotice && t(reviewNotice)}</p>
       {!country && <CountryPicker kind="course" onSelect={next => pick({ country: next })} />}
@@ -154,7 +156,7 @@ export function AuthScreen({ kind, search, settings }) {
     return () => { cancelled = true; };
   }, [kind, search]);
   return <IonPage><IonContent className="ion-padding shell-content">
-    <div className="ionic-page-nav"><button onClick={() => window.navigate('/home')}>ComPasser</button>{settings}</div>
+    <div className="ionic-page-nav"><button className="ionic-wordmark" onClick={() => window.navigate('/home')}>ComPasser</button>{settings}</div>
     <div className="ionic-legacy-auth">
       {!!missingFirebaseConfig.length && <p role="alert">{t('configErrorBody').replace('{0}', missingFirebaseConfig.join(', '))}</p>}
       {reason && <p className="ionic-auth-reason">{reason}</p>}
@@ -467,6 +469,8 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
   useEffect(() => registerLeaveBlocker({
     title: 'resultEditsLeaveTitle',
     message: 'resultEditsLeaveMessage',
+    confirm: 'resultEditsLeaveDiscard',
+    cancel: 'resultEditsKeep',
     active: ({ from, to, state }) => {
       if (!activeRef.current || from !== path || state?.keepTrip) return false;
       // Before the element upgrades it has no state yet.
@@ -491,7 +495,7 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
     // Bare /view only shows the unsaved generated draft; saving moves to /view/:id.
     if (editable && path === '/view') {
       leaveDialog.current = new AbortController();
-      const leave = await showConfirm({ title: t('resultLeaveTitle'), message: t('resultLeaveMessage'), confirmText: t('planLeaveYes'), cancelText: t('planLeaveNo'), signal: leaveDialog.current.signal });
+      const leave = await showConfirm({ title: t('resultLeaveTitle'), message: t('resultLeaveMessage'), confirmText: t('resultLeaveDiscard'), cancelText: t('resultLeaveStay'), signal: leaveDialog.current.signal });
       if (!leave || window.location.pathname !== path) return;
       keepInputs(view);
     // Saving a fresh result replaces /view, so the planner sits right behind it and needs its inputs back.
@@ -511,7 +515,7 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
     const saved=offlineTrips.get(user?.uid,id);
     return <IonPage><IonContent className="ion-padding shell-content"><div className="ionic-page-nav"><button onClick={()=>navigate(window.history.state?.idx > 0 ? -1 : '/profile/trips')}><span aria-hidden="true">←</span> {t('shellBack')}</button>{settings}</div><section className="flow-page">
       <h1>{saved?.title || t('tabTrips')}</h1><p role="status">{t('offlineNotice')}</p>
-      {saved ? <><p>{t('offlineSavedAt').replace('{0}',new Date(saved.savedAt).toLocaleString(getLang()==='en'?'en-US':'ko-KR'))}</p>{normalizeData(saved.itineraryPlan).days.map(day=><section key={day.day} className="offline-day"><h2>Day {day.day} · {day.date}</h2>{day.scheduleItems.map(item=>localizeBoundaryItem(item,getLang())).map((item,index)=><article key={index}><strong>{item.time} – {item.endTime}</strong><h3>{(!item.stayUnsetLabel && item.resolvedName) || item.title}</h3><p>{item.stayUnsetLabel || item.selectedPlace?.formattedAddress || item.verifiedPlace?.formattedAddress || item.resolvedAddress || item.location}</p></article>)}</section>)}</> : <p>{t('offlineEmpty')}</p>}
+      {saved ? <><p>{t('offlineSavedAt').replace('{0}',new Date(saved.savedAt).toLocaleString(getLang()==='en'?'en-US':'ko-KR'))}</p>{normalizeData(saved.itineraryPlan).days.map(day=><section key={day.day} className="offline-day"><h2>{t('day_n').replace('{0}', day.day)} · {day.date}</h2>{day.scheduleItems.map(item=>localizeBoundaryItem(item,getLang())).map((item,index)=><article key={index}><strong>{item.time} – {item.endTime}</strong><h3>{(!item.stayUnsetLabel && item.resolvedName) || item.title}</h3><p>{item.stayUnsetLabel || item.selectedPlace?.formattedAddress || item.verifiedPlace?.formattedAddress || item.resolvedAddress || item.location}</p></article>)}</section>)}</> : <p>{t('offlineEmpty')}</p>}
     </section></IonContent></IonPage>;
   }
   return <IonPage className="ionic-result-page">
@@ -546,7 +550,7 @@ export function ProfileScreen({ tab, settings, active, userId }) {
     return () => { cancelled = true; };
   }, [tab, active, location.search, userId]);
   // Keyed here, not on the page: a remounted IonPage loses Ionic's hidden state and covers the current page.
-  return <IonPage><IonContent className="ion-padding shell-content"><div className="ionic-page-nav"><button onClick={() => window.navigate('/home')}>{t('profileGoHome')}</button>{settings}</div><profile-view key={userId} ref={view} data-active={active ? '' : undefined} standalone-trips={tab === 'trips' && location.pathname === '/profile/trips' ? '' : undefined} /></IonContent></IonPage>;
+  return <IonPage><IonContent className="ion-padding shell-content"><div className="ionic-page-nav">{settings}</div><profile-view key={userId} ref={view} data-active={active ? '' : undefined} standalone-trips={tab === 'trips' && location.pathname === '/profile/trips' ? '' : undefined} /></IonContent></IonPage>;
 }
 
 export function AccountDeletionScreen({ settings }) {
@@ -556,5 +560,5 @@ export function AccountDeletionScreen({ settings }) {
     void import('../domains/profile/ui/account-deletion-status-view.js').then(() => { if (!cancelled) void view.current?.refresh(); });
     return () => { cancelled = true; };
   }, []);
-  return <IonPage><IonContent className="ion-padding shell-content"><div className="ionic-page-nav"><button onClick={() => window.navigate('/home')}>ComPasser</button>{settings}</div><account-deletion-status-view ref={view} /></IonContent></IonPage>;
+  return <IonPage><IonContent className="ion-padding shell-content"><div className="ionic-page-nav"><button className="ionic-wordmark" onClick={() => window.navigate('/home')}>ComPasser</button>{settings}</div><account-deletion-status-view ref={view} /></IonContent></IonPage>;
 }

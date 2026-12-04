@@ -85,7 +85,7 @@ export default class JoinView extends HTMLElement {
           <label for="password-input" class="auth-label" data-i18n="passwordPlaceholder">${t('passwordPlaceholder')}</label>
           <div class="password-wrapper">
             <input type="password" id="password-input" class="auth-input" autocomplete="new-password" required />
-            <button type="button" id="toggle-password-btn" class="toggle-password" data-i18n-aria="togglePassword" aria-label="${t('togglePassword')}">${icons.eye}</button>
+            <button type="button" id="toggle-password-btn" class="toggle-password" data-i18n-aria="togglePassword" aria-label="${t('togglePassword')}" aria-pressed="false">${icons.eye}</button>
           </div>
           <div id="password-strength" class="strength-indicator"></div>
         </div>
@@ -126,6 +126,7 @@ export default class JoinView extends HTMLElement {
       const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
       passwordInput.setAttribute('type', type);
       togglePasswordBtn.innerHTML = type === 'password' ? icons.eye : icons.eyeOff;
+      togglePasswordBtn.setAttribute('aria-pressed', String(type === 'text'));
     });
 
     // Password Strength Indicator
