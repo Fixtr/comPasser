@@ -2282,7 +2282,7 @@ test('여러 날 일정의 결과 화면도 h1 제목이 있다', async ({ page 
   // A trip of several days shows its length large and the date range under it (no longer a screen-reader-only heading).
   await expect(heading).toBeVisible();
   await expect(heading.locator('.trip-title')).toContainText('1박 2일');
-  await expect(heading.locator('.trip-dates')).toHaveText('9월 27일~9월 28일');
+  await expect(heading.locator('.trip-dates')).toHaveText('9월 27일 – 9월 28일');
 });
 
 test('영문 페이지 스크립트가 오기 전에 누른 출발지도, 다른 계정의 저장 사본이 있어도 게스트의 출발지가 남는다', async ({ page }) => {

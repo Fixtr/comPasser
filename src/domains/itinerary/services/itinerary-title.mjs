@@ -103,15 +103,30 @@ function datedTitle(itinerary, language) {
 
 /**
  * 결과 화면 맨 위의 큰 제목과 그 아래 날짜 줄. 저장 제목과 달리 날짜를 제목에 넣지 않는다(바로 아래 줄에 있다).
- * @returns {{title: string, dates: string}} 예: {title: "도쿄 3박 4일", dates: "12월 12일~12월 15일"}
+ * 카탈로그에 없는 도시는 요청의 영문 이름 첫 부분('Osaka, Japan' → 'Osaka')을 쓴다.
+ * @returns {{title: string, dates: string}} 예: {title: "도쿄 3박 4일", dates: "12월 12일 – 12월 15일"}
  */
 export function tripHeading(itinerary, language = 'ko') {
   const isKo = language === 'ko';
   const days = normalizeData(itinerary)?.days || [];
-  const city = itineraryCity(itinerary, language);
-  const dates = days.length ? formatDateRange(days, isKo) : '';
+  const name = (itinerary?.itineraryPlan?.request || itinerary?.request)?.destination?.name;
+  const city = itineraryCity(itinerary, language) || (typeof name === 'string' ? name.split(',')[0].trim() : '');
+  const dates = headingDates(days, isKo);
   if (!days.length) return { title: city || (isKo ? '여행 일정' : 'Trip plan'), dates };
   const n = days.length;
   if (isKo) return { title: n > 1 ? (city ? `${city} ${n - 1}박 ${n}일` : `${n - 1}박 ${n}일 여행`) : (city ? `${city} 당일치기` : '당일치기 여행'), dates };
   return { title: n > 1 ? (city ? `${city} · ${n} days` : `${n}-day trip`) : (city ? `${city} day trip` : 'Day trip'), dates };
+}
+
+// 제목 아래 날짜: '12월 12일 – 12월 15일' / 'Dec 12 – Dec 15'. 저장 제목의 formatDateRange 는 그대로 둔다.
+function headingDates(days, isKo) {
+  const one = value => {
+    const d = parseDate(value);
+    if (!d) return '';
+    return isKo ? `${d.month}월 ${d.day}일`
+      : new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(Date.UTC(d.year, d.month - 1, d.day));
+  };
+  const first = one(days[0]?.date);
+  const last = one(days.at(-1)?.date);
+  return first && last && last !== first ? `${first} – ${last}` : first;
 }

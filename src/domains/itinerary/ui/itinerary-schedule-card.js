@@ -58,6 +58,9 @@ export function renderScheduleCard(scheduleItem, idx, editable, visited) {
   const locationStr = typeof scheduleItem.location === 'string'
     ? scheduleItem.location
     : (scheduleItem.location ? JSON.stringify(scheduleItem.location) : '');
+  // 위치가 이름과 같으면('도톤보리' / '📍 도톤보리') 핀 줄은 새 정보가 없어 그리지 않는다.
+  const pin = String(scheduleItem.stayUnsetLabel || locationStr).trim();
+  const pinText = pin === String(scheduleItem.title || '').trim() ? '' : pin;
   const gmapsStr = safeHttpUrl(scheduleItem.googleMapsUrl);
   const officialUrl = safeHttpUrl(scheduleItem.officialWebsiteUrl);
 
@@ -90,8 +93,8 @@ export function renderScheduleCard(scheduleItem, idx, editable, visited) {
         ${editHtml}
       </div>
       ${description ? `<p class="stop-desc">${escapeHtml(description)}</p>` : ''}
-      <!-- 영업 칩은 refreshHours 가 영업시간을 확인한 뒤 켠다. 낭독은 .visit-hours 문장이 맡는다. -->
-      <div class="stop-chips"><span class="stop-chip stop-chip-open" aria-hidden="true" hidden>${escapeHtml(t('hoursOpenChip'))}</span><span class="stop-chip stop-chip-stay"${stay ? '' : ' hidden'}>${escapeHtml(stay)}</span></div>
+      <!-- 영업 칩·미확인 칩은 refreshHours 가 켠다. 낭독은 .visit-hours 문장이 맡는다. -->
+      <div class="stop-chips"><span class="stop-chip stop-chip-open" aria-hidden="true" hidden>${escapeHtml(t('hoursOpenChip'))}</span><span class="stop-chip stop-chip-hours-unknown" aria-hidden="true" hidden>${escapeHtml(t('hoursUnknownChip'))}</span><span class="stop-chip stop-chip-stay"${stay ? '' : ' hidden'}>${escapeHtml(stay)}</span></div>
       <p class="visit-hours" role="status" ${['departure', 'arrival'].includes(scheduleItem.type) ? 'hidden' : ''}></p>
       ${isFixedAnchor(scheduleItem) ? '<p class="fixed-slack" role="status" hidden></p>' : ''}
       ${visited === undefined || !isVisitableStop(scheduleItem) ? '' : `<button type="button" class="visited-btn" aria-pressed="${visited}" aria-label="${escapeHtml(t('visitedAria').replace('{0}', scheduleItem.title))}"><span aria-hidden="true">✓</span> ${escapeHtml(t('visitedBtn'))}</button>`}
@@ -112,10 +115,10 @@ export function renderScheduleCard(scheduleItem, idx, editable, visited) {
       ${editable && !['departure','arrival','AnchorSchedule'].includes(scheduleItem.type) ? `<button type="button" class="visit-time-btn replace-place-btn-style">${escapeHtml(t('visitTimeBtn'))}</button>` : ''}
       ${editable && !['departure', 'arrival', 'AnchorSchedule'].includes(scheduleItem.type) ? `<button type="button" class="replace-place-btn">${escapeHtml(t('replacePlaceBtn'))}</button>` : ''}
       ${editable && !visited && !['departure', 'arrival', 'AnchorSchedule'].includes(scheduleItem.type) ? `<button type="button" class="indoor-alternatives-btn">${escapeHtml(t('indoorAlternativesFind'))}</button>` : ''}
-      <div class="schedule-meta">
-        <span class="meta-item">${icons.pin} ${escapeHtml(scheduleItem.stayUnsetLabel || locationStr)}</span>
+      ${pinText || durationMeta ? `<div class="schedule-meta">
+        ${pinText ? `<span class="meta-item">${icons.pin} ${escapeHtml(pinText)}</span>` : ''}
         ${durationMeta ? `<span class="meta-item">${icons.clock} ${durationMeta}</span>` : ''}
-      </div>
+      </div>` : ''}
       ${(function() {
         const info = scheduleItem.practicalInfo;
         if (!info) return '';

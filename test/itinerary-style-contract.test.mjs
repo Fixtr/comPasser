@@ -244,3 +244,19 @@ test('휴대폰 카드: 넘기기는 날짜 줄 오른쪽, 시각은 카드 안 
   assert.match(time, /font-variant-numeric:\s*tabular-nums/);
   assert.match(time, /pointer-events:\s*none/);
 });
+
+test('카드 내용: 긴 설명이 카드를 넓히지 않고, 영업시간 주의는 데스크톱에서 보인다', () => {
+  // 카드는 줄어들 수 있고, 휴대폰 한 장 카드의 칸도 그렇다. 그래야 한 줄 말줄임이 칸 안에서 일어난다.
+  assert.match(block('.schedule-card {'), /min-width:\s*0/);
+  assert.match(css, /:host\(\[mobile-summary\]:not\(\[sheet-list\]\)\) #timeline-container > \.timeline-item \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
+  // 데스크톱 설명은 줄을 바꿔 다 보인다. 한 줄 말줄임은 휴대폰 한 장 카드뿐이다(나머지는 상세 보기).
+  assert.doesNotMatch(block('.stop-desc {'), /nowrap/);
+  assert.match(block(':host([mobile-summary]:not([sheet-list])) #timeline-container .stop-desc {'), /text-overflow:\s*ellipsis/);
+  // 영업 중 문장(공휴일·마지막 주문 주의)을 숨기는 규칙은 휴대폰 한 장 카드에만 있다. 데스크톱은 상세 보기가 없다.
+  const hidesOpen = css.match(/[^{}]*\.visit-hours:is\(\[data-status="current"\], \[data-status="regular"\]\)[^{]*\{/g) || [];
+  assert.ok(hidesOpen.length > 0 && hidesOpen.every(selector => selector.includes(':host([mobile-summary]:not([sheet-list]))')), hidesOpen.join(' | '));
+  // 숨겨도 display: none 이 아니라 낭독기에 남는다(칩은 aria-hidden).
+  assert.match(css, /:host\(\[mobile-summary\]:not\(\[sheet-list\]\)\) #timeline-container \.schedule-card > :not\([^)]*\.visit-hours,/);
+  // 세로로 쌓인 카드에서 메모 알약과 자세히 버튼은 카드 폭으로 늘어나지 않는다.
+  assert.match(css, /:is\(\.card-detail-btn, \.stop-note-label\) \{ align-self: flex-start; \}/);
+});

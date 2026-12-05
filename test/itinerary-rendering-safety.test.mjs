@@ -193,8 +193,8 @@ test('a stop card shows one start time, a one-line description from existing fie
   const { view, control } = viewHarness();
   view.showResults({ request: { destination: { id: 'tokyo' } }, days: [{ day: 1, date: '2026-09-06', scheduleItems: [
     { type: 'departure', title: '출발', time: '09:00', description: '지정한 출발지에서 일정을 시작합니다.' },
-    { type: 'attraction', title: '센소지', time: '09:30', endTime: '10:30', description: '  천수각 전망대  ', placeIntent: { purpose: '절 구경' } },
-    { type: 'dining', title: '점심', time: '11:00', endTime: '12:30', description: '', placeIntent: { purpose: '라멘 식당' } },
+    { type: 'attraction', title: '센소지', location: '센소지', time: '09:30', endTime: '10:30', description: '  천수각 전망대  ', placeIntent: { purpose: '절 구경' } },
+    { type: 'dining', title: '점심', location: '라멘 골목', time: '11:00', endTime: '12:30', description: '', placeIntent: { purpose: '라멘 식당' } },
     { type: 'AnchorSchedule', title: '예약', time: '13:00', endTime: '14:00', description: '사용자가 지정한 필수 일정입니다.' },
     { type: 'cafe', title: '카페', time: '15:00' },
   ] }] }, { access: 'shared', id: 'public123' });
@@ -210,6 +210,11 @@ test('a stop card shows one start time, a one-line description from existing fie
   assert.equal(stay(cards[4])[1], ' hidden', '끝 시각이 없으면 체류 칩도 없다');
   // 영업 칩은 숨긴 채 그려지고, 영업시간을 확인한 뒤에만 켜진다(refreshHours). 낭독은 영업시간 문장이 맡는다.
   assert.ok(cards.every(html => html.includes('class="stop-chip stop-chip-open" aria-hidden="true" hidden')));
+  // '영업시간 미확인' 칩도 숨긴 채 그려지고, 찾을 장소가 없거나 조회가 아무것도 못 찾았을 때만 켜진다(itinerary-hours-smoke).
+  assert.ok(cards.every(html => html.includes('class="stop-chip stop-chip-hours-unknown" aria-hidden="true" hidden')));
+  // 위치가 이름과 같으면 핀 줄은 이름을 되풀이하므로 없다. 다르면 남는다.
+  assert.doesNotMatch(cards[1], /schedule-meta/);
+  assert.match(cards[2], /class="meta-item">[^<]* 라멘 골목<\/span>/);
   // 체류는 칩이 맡으므로 시계 줄은 저장된 문구가 있을 때만 남는다.
   assert.doesNotMatch(cards[1], /meta-item">[^<]*<\/span>\s*<span class="meta-item">/);
 });

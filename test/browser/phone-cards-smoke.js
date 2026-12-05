@@ -9,7 +9,7 @@ async page => {
     const db = JSON.parse(sessionStorage.getItem('__smoke_db'));
     db.itineraries = { ...db.itineraries, cards: { userId: 'smokeOwner', itineraryPlan: { days: [{ day: 1, date: '2026-09-13', scheduleItems: [
       { type: 'departure', title: '호텔', time: '09:00', location: '호텔' },
-      { type: 'attraction', title: '해변', time: '10:00', endTime: '11:00', location: '해변', stopId: 'beach', practicalInfo: { estimatedCost: '입장료 3,000원', localTip: '오전이 한산해요' } },
+      { type: 'attraction', title: '해변', time: '10:00', endTime: '11:00', location: '해운대 해변', stopId: 'beach', practicalInfo: { estimatedCost: '입장료 3,000원', localTip: '오전이 한산해요' } },
       { type: 'AnchorSchedule', title: '공연', time: '14:00', endTime: '14:40', location: '공연장' },
       { type: 'cafe', title: '카페', time: '15:30', endTime: '16:30', location: '공연장 카페',
         selectedPlace: { placeId: 'cafe-hours', displayName: '카페', formattedAddress: '공연장 카페', lat: 37.5, lng: 127 } },
@@ -82,10 +82,26 @@ async page => {
 
   // Slim card: time, name, a description line, status chips, booking badge, next leg, advice and a details button; an hours problem
   // only when there is one; a private note as a marker. Everything else waits in the details. These fixtures have no description.
+  // A 1px visually-hidden node (the hours sentence kept for screen readers) is not a visible part.
   const parts = index => cards.nth(index).locator('.schedule-card > *').evaluateAll(nodes => nodes
-    .filter(node => getComputedStyle(node).display !== 'none' && node.getClientRects().length).map(node => node.className.split(' ')[0]).sort().join());
+    .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 1).map(node => node.className.split(' ')[0]).sort().join());
   await waitFor(async () => await parts(1) === 'card-departure,card-detail-btn,card-next-leg,schedule-title-row,stop-chips,stop-note-label', 'Card 2 is not slim: ' + await parts(1));
   if (await cards.nth(1).locator('.stop-note-label').textContent() !== '개인 메모') throw Error('The note marker has no words');
+  // The note marker is a pill, not a bar across the stacked card.
+  const [noteBox, slimBox] = await Promise.all([cards.nth(1).locator('.stop-note-label'), cards.nth(1).locator('.schedule-card')].map(part => part.boundingBox()));
+  if (noteBox.width > slimBox.width / 2) throw Error('The note pill stretches across the card: ' + noteBox.width);
+  // No hours to look up: a grey chip instead of the sentence, and the sentence stays for screen readers (not display: none).
+  if (!await cards.nth(1).locator('.stop-chip-hours-unknown').isVisible()) throw Error('The unknown-hours chip is missing');
+  if (await cards.nth(1).locator('.visit-hours').evaluate(node => getComputedStyle(node).display === 'none' || !node.textContent)) throw Error('The hours sentence left the accessibility tree');
+  // A long description is cut with an ellipsis inside the card; it never widens the card past its track.
+  const widths = await cards.nth(1).evaluate(item => {
+    const card = item.querySelector('.schedule-card');
+    const desc = card.querySelector('.schedule-title-row').insertAdjacentElement('afterend', Object.assign(document.createElement('p'), { className: 'stop-desc', textContent: '글리코 사인과 타코야키 골목을 걸으며 강변 야경까지 천천히 즐기는 저녁 산책 코스예요' }));
+    const result = { card: card.getBoundingClientRect().width, item: item.getBoundingClientRect().width, cut: desc.scrollWidth > desc.clientWidth };
+    desc.remove();
+    return result;
+  });
+  if (widths.card > widths.item + 0.5 || !widths.cut) throw Error('A long description widens the card: ' + JSON.stringify(widths));
   // One start time, and the stay as a chip instead of an end time.
   if (await cards.nth(1).locator('.time-badge').textContent() !== '10:00' || await cards.nth(1).locator('.stop-chip-stay').textContent() !== '1시간 체류') throw Error('The card does not show one time and a stay chip');
   await waitFor(async () => await parts(3) === 'card-detail-btn,schedule-title-row,stop-chips,visit-hours', 'The hours problem is not on card 4: ' + await parts(3));
@@ -110,11 +126,11 @@ async page => {
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
   await waitFor(async () => await detailButton.evaluate(button => button.getRootNode().activeElement === button), 'Focus did not return to the card');
-  // Rows with no data are dropped: the hotel has no stay length.
+  // Rows with no new data are dropped: the hotel has no stay length, and its location only repeats its name.
   await cards.nth(0).locator('.card-detail-btn').evaluate(button => button.click());
   const hotel = page.getByRole('dialog', { name: '호텔', exact: true });
   await hotel.waitFor();
-  if (await hotel.locator('.meta-item').count() !== 1) throw Error('An empty stay row is shown in the details');
+  if (await hotel.locator('.meta-item').count() !== 0) throw Error('An empty stay row or a repeated name is shown in the details');
   await hotel.getByRole('button', { name: '닫기' }).click();
   await hotel.waitFor({ state: 'hidden' });
   // The visited toggle in the details does what the card's did: the card dims and the booking's advice goes.

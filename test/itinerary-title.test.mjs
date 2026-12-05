@@ -87,11 +87,13 @@ test('the 100-character cap never splits an emoji in half', () => {
 test('the result screen heading is the city and trip length, with the dates on their own line', () => {
   const days = [day('2026-12-12'), day('2026-12-13'), day('2026-12-14'), day('2026-12-15')];
   const tokyo = { request: { destination: { id: 'tokyo' } }, days };
-  assert.deepEqual(tripHeading(tokyo), { title: '도쿄 3박 4일', dates: '12월 12일~12월 15일' });
-  assert.deepEqual(tripHeading(tokyo, 'en'), { title: 'Tokyo · 4 days', dates: '12/12–12/15' });
+  assert.deepEqual(tripHeading(tokyo), { title: '도쿄 3박 4일', dates: '12월 12일 – 12월 15일' });
+  assert.deepEqual(tripHeading(tokyo, 'en'), { title: 'Tokyo · 4 days', dates: 'Dec 12 – Dec 15' });
+  // A city outside the catalogue keeps its name from the request instead of a generic title.
+  assert.deepEqual(tripHeading({ request: { destination: { id: 'osaka', name: 'Osaka, Japan' } }, days }), { title: 'Osaka 3박 4일', dates: '12월 12일 – 12월 15일' });
   // One day, and a plan with no catalogue city, still get a title. The dates are never in it twice.
   assert.deepEqual(tripHeading({ request: { destination: { id: 'tokyo' } }, days: [day('2026-12-12', stop('도톤보리'))] }), { title: '도쿄 당일치기', dates: '12월 12일' });
-  assert.deepEqual(tripHeading({ days }), { title: '3박 4일 여행', dates: '12월 12일~12월 15일' });
-  assert.deepEqual(tripHeading({ days: [day('2026-12-12')] }, 'en'), { title: 'Day trip', dates: '12/12' });
+  assert.deepEqual(tripHeading({ days }), { title: '3박 4일 여행', dates: '12월 12일 – 12월 15일' });
+  assert.deepEqual(tripHeading({ days: [day('2026-12-12')] }, 'en'), { title: 'Day trip', dates: 'Dec 12' });
   assert.deepEqual(tripHeading(null), { title: '여행 일정', dates: '' });
 });

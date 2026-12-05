@@ -21,6 +21,13 @@ async page => {
   await page.waitForFunction(() => document.querySelector('itinerary-view').shadowRoot.querySelectorAll('.time-badge')[4]?.textContent === '16:00');
   const first = await page.evaluate(() => ({plan:document.querySelector('itinerary-view').state.snapshot().plan,requests:window.__fitMapRequests.length}));
   if (first.requests !== 1 || first.plan.days[0].scheduleItems[3].endTime !== '15:19') throw new Error('Auto fit must update state and recheck transport once');
+  // The card's stay chip follows the measured times in place, like the start time.
+  const mall = first.plan.days[0].scheduleItems[3];
+  const minutes = ([h, m]) => h * 60 + m;
+  const stay = minutes(mall.endTime.split(':').map(Number)) - minutes(mall.time.split(':').map(Number));
+  const expected = `${Math.floor(stay / 60) ? `${Math.floor(stay / 60)}시간${stay % 60 ? ' ' : ''}` : ''}${stay % 60 ? `${stay % 60}분` : ''} 체류`;
+  const chip = await page.locator('itinerary-view .schedule-card').nth(3).locator('.stop-chip-stay').textContent();
+  if (chip !== expected) throw new Error(`Stay chip did not follow the measured times: ${chip} vs ${expected}`);
   // Four measured adjustments can follow changed bus departures. The fifth
   // response still warns when a further fit would violate minimum stay.
   await dispatch([35,27,10,51]);

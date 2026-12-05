@@ -128,7 +128,7 @@ export const itineraryStyles = `
           padding: 1rem 0 0;
           color: var(--cp-ink);
         }
-        .trip-title { display: block; font-size: 1.5rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+        .trip-title { display: block; font-size: 1.5rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
         .trip-dates { display: block; margin-top: 0.15rem; font-size: 0.9rem; font-weight: 400; line-height: 1.4; color: var(--cp-ink-2); }
 
         .rain-banner, .stop-notes-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; padding: 0.6rem 0.9rem;
@@ -310,6 +310,8 @@ export const itineraryStyles = `
 
         .schedule-card {
           flex-grow: 1;
+          /* 긴 설명·주소가 카드를 칸 밖으로 넓히지 않게 줄어들 수 있다. */
+          min-width: 0;
           background: var(--cp-surface);
           padding: 1.15rem 1.25rem;
           border-radius: var(--cp-radius-card);
@@ -517,23 +519,20 @@ export const itineraryStyles = `
         }
 
         .schedule-title {
-          font-weight: 700;
-          font-size: 1.1rem;
+          font-weight: 600;
+          font-size: 1.05rem;
           margin-bottom: 0.25rem;
           color: var(--cp-ink);
         }
 
-        /* 설명은 한 줄. 넘치면 말줄임하고, 휴대폰 상세 보기에서는 다 보인다. */
+        /* 설명은 다 보이게 줄을 바꾼다. 휴대폰 한 장 카드만 한 줄로 말줄임하고, 다 보는 곳은 상세 보기다. */
         .stop-desc {
           margin: 0.1rem 0 0;
           font-size: 0.9rem;
           line-height: 1.45;
           color: var(--cp-ink-2);
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
+          overflow-wrap: anywhere;
         }
-        .card-detail-body .stop-desc { white-space: normal; }
 
         /* 상태 칩: 작은 알약. 체류는 지면 회색에 보조 글자(6.45:1), 영업은 옅은 초록에 초록 글자. 칩마다 위 여백을 둬 칩이 없으면 자리도 없다. */
         .stop-chips { display: flex; flex-wrap: wrap; gap: 0 0.3rem; }
@@ -543,16 +542,16 @@ export const itineraryStyles = `
           padding: 3px 9px;
           border-radius: var(--cp-pill);
           font-size: var(--cp-label-size);
-          font-weight: 600;
+          font-weight: 500;
           line-height: 1.4;
           background: var(--cp-paper);
           color: var(--cp-ink-2);
         }
         .stop-chip-open { background: var(--cp-ok-bg); color: var(--cp-ok); }
-        .stop-chip[hidden], .card-detail-body .stop-chip-open { display: none; }
-        /* 영업시간 안에 드는 방문은 긴 문장 대신 칩 하나다(refreshHours 가 켠다). 문장(주의 사항 포함)은 낭독기에 남기고, 휴대폰 상세 보기에서는 칩 없이 문장이 보인다.
-           확인 못 함·휴업·충돌은 문장이 그대로 보인다. */
-        #timeline-container .visit-hours:is([data-status="current"], [data-status="regular"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .stop-chip[hidden], .card-detail-body :is(.stop-chip-open, .stop-chip-hours-unknown) { display: none; }
+        /* 영업시간을 모르면 긴 문장 대신 '영업시간 미확인' 칩이다(refreshHours 가 켠다). 문장은 낭독기에 남고, 휴대폰 상세 보기에서는 칩 없이 문장이 보인다.
+           영업 중 문장은 공휴일·마지막 주문 주의를 담아 데스크톱에서는 칩 아래 그대로 보인다(휴대폰 한 장 카드만 칩 하나, 아래 @media). 휴업·충돌은 늘 문장이다. */
+        #timeline-container .visit-hours[data-status="unknown"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
         .schedule-desc {
           color: var(--cp-ink-2);
@@ -982,11 +981,15 @@ export const itineraryStyles = `
           :host([mobile-summary]:not([sheet-list])) .notice-line[data-tone="warn"]:not([hidden]) { color: var(--cp-warn); background: var(--cp-warn-bg); border-color: var(--cp-warn); }
           :host([mobile-summary]) .notice-line-icon { flex-shrink: 0; }
           /* 카드 한 장: 시각·이름·설명 한 줄·칩·예약 배지·예약까지 여유/늦음·다음 구간·출발 안내·자세히. 영업시간 문장은 문제가 있을 때만, 개인 메모는 표시만. 나머지는 상세 보기로. */
-          :host([mobile-summary]:not([sheet-list])) #timeline-container .schedule-card > :not(.schedule-title-row, .stop-desc, .stop-chips, .card-detail-btn, .card-next-leg, .card-departure, .visit-hours[data-status="closed"], .visit-hours[data-status="conflict"], .fixed-slack, .stop-note-label:not([hidden])) { display: none; }
+          :host([mobile-summary]:not([sheet-list])) #timeline-container .schedule-card > :not(.schedule-title-row, .stop-desc, .stop-chips, .card-detail-btn, .card-next-leg, .card-departure, .visit-hours, .fixed-slack, .stop-note-label:not([hidden])) { display: none; }
+          /* 영업 중이면 칩 하나다. 문장은 낭독기에 남고(칩은 aria-hidden) 주의 사항은 상세 보기에 보인다. */
+          :host([mobile-summary]:not([sheet-list])) #timeline-container .visit-hours:is([data-status="current"], [data-status="regular"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+          :host([mobile-summary]:not([sheet-list])) #timeline-container .stop-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           :host([mobile-summary]:not([sheet-list])) #timeline-container .item-edit-actions { display: none; }
           :host([mobile-summary]) #timeline-container .schedule-card { cursor: pointer; padding: 0.6rem 0.9rem; }
           /* 시트 45% 안에 카드가 들어오게: 시작 시각은 카드 안 제목 위에 둔다. 같은 칸에 겹쳐 놓아 카드 DOM(상세 사본·실측 시각 갱신)은 그대로다. */
-          :host([mobile-summary]:not([sheet-list])) #timeline-container > .timeline-item { display: grid; gap: 0; }
+          /* minmax(0, 1fr): 긴 설명 한 줄이 칸을 넓히지 않고 말줄임된다. */
+          :host([mobile-summary]:not([sheet-list])) #timeline-container > .timeline-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
           :host([mobile-summary]:not([sheet-list])) #timeline-container > .timeline-item > * { grid-area: 1 / 1; }
           /* 카드의 왼쪽 띠(3px)·위 선·안쪽 여백만큼 들여 카드 글과 줄을 맞춘다. 누르면 아래 카드가 받는다. */
           :host([mobile-summary]:not([sheet-list])) #timeline-container .time-badge {
@@ -997,9 +1000,12 @@ export const itineraryStyles = `
           :host([mobile-summary]:not([sheet-list])) #timeline-container .schedule-card { padding-top: calc(0.8rem + 1.19rem); display: flex; flex-direction: column; }
           /* '자세히'는 제목 바로 뒤에 붙는다(card-carousel.js). 이름·설명·칩을 한 덩어리로 읽히게 그 아래로 내린다. */
           :host([mobile-summary]:not([sheet-list])) #timeline-container :is(.card-detail-btn, .card-next-leg, .card-departure) { order: 1; }
-          :host([mobile-summary]:not([sheet-list])) #timeline-container .card-detail-btn { align-self: flex-start; }
-          :host([mobile-summary]) .trip-title { font-size: 1.375rem; }
-          :host([mobile-summary]) #timeline-container .schedule-title { font-size: 1.2rem; }
+          /* 세로 flex 는 자식을 카드 폭으로 늘린다. 버튼과 메모 알약은 제 폭이다. */
+          :host([mobile-summary]:not([sheet-list])) #timeline-container :is(.card-detail-btn, .stop-note-label) { align-self: flex-start; }
+          /* 기본 시트(45%)에서 카드의 칩까지 보이게 머리를 줄인다. */
+          :host([mobile-summary]) #day-title-header { padding-top: 0.25rem; margin-bottom: 0.5rem; }
+          :host([mobile-summary]) .trip-title { font-size: 1.25rem; }
+          :host([mobile-summary]) .trip-dates { margin-top: 0; }
           :host([mobile-summary]) #timeline-container .stop-note-label:not([hidden]) { display: inline-block; margin: 0.5rem 0 0; padding: 2px 8px; font-size: 0.8rem; font-weight: 700; color: var(--cp-ink-2); background: var(--cp-sunken); border: 1px solid transparent; border-radius: var(--cp-pill); }
           :host([mobile-summary]) #timeline-container .card-detail-btn {
             display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.25rem; padding: 0 0.75rem; font: inherit; font-size: 0.9rem; font-weight: 700;
