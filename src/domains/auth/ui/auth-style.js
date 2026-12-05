@@ -286,6 +286,7 @@ export const authStyles = `
           font-family: inherit;
           font-size: 1rem;
           font-weight: 600;
+          word-break: keep-all;
           border-radius: var(--cp-radius-control);
           border: var(--cp-hair) solid transparent;
           cursor: pointer;
@@ -391,6 +392,13 @@ export const authStyles = `
         @container (max-width: 520px) {
           .btn-group {
             flex-direction: column;
+          }
+        }
+
+        /* 320px 폰에서 32px 여백이면 Google 버튼 글자가 한 줄에 들어가지 않는다. */
+        @media (max-width: 359px) {
+          :host {
+            padding-inline: 1.25rem;
           }
         }
 

@@ -59,3 +59,11 @@ test('16: 하단 법적 링크는 낮은 무게이고 터치 높이는 44px 이�
   assert.match(links, /min-height:\s*44px/);
   assert.match(rule(authCss, '.join-link, .login-link'), /margin-top:\s*1rem/);
 });
+
+test('로그인 Google 버튼 글자는 320px 화면에서도 한 줄이고, 넘쳐도 단어 중간에서 끊기지 않는다', () => {
+  // 320px 에서 카드 좌우 여백이 32px 이면 버튼이 224px 라, 아이콘·간격·글자(약 238px)가 들어가지 않았다.
+  const narrow = /@media \(max-width: 359px\) \{\s*:host \{([^}]*)\}\s*\}/.exec(authCss);
+  assert.ok(narrow, '360px 미만 화면 규칙이 있어야 한다');
+  assert.match(narrow[1], /padding-inline:\s*1\.25rem/);
+  assert.match(rule(authCss, '.social-btn'), /word-break:\s*keep-all/);
+});
