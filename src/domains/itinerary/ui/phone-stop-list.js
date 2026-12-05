@@ -55,8 +55,17 @@ export function setupPhoneList(view) {
   });
 }
 
+// 목록에서 지도가 따라가는 카드를 알린다(aria-current, 잉크 테두리). 다시 그린 카드에도 다시 붙인다.
+function markCurrent(view) {
+  cardsOf(view).forEach((card, at) => {
+    if (at === view._cardIndex) card.setAttribute('aria-current', 'true');
+    else card.removeAttribute('aria-current');
+  });
+}
+
 function select(view, index) {
   view._cardIndex = index;
+  markCurrent(view);
   lastShown = { plan: view.currentItinerary, day: view.activeDayIndex, index };
   // 이미 그린 선과 핀만 고른다: 경로 요청도, 일정 변경도, 분석 이벤트도 없다.
   window.dispatchEvent(new CustomEvent('show-map-stop', { detail: { index } }));
@@ -259,7 +268,9 @@ export function syncPhoneList(view) {
   const index = Math.min(Math.max(remembered ?? (reset ? startIndex(view, activeDay(view)) : before || 0), 0), Math.max(cards.length - 1, 0));
   // 지도는 고른 자리를 다시 그려도 지킨다. 바뀐 때만 알린다.
   if (reset || index !== before) select(view, index);
-  else announceStop(view);
+  else { markCurrent(view); announceStop(view); }
+  // 여행 당일에 첫 카드가 아닌 곳에서 열면 그 카드를 목록 맨 위로 굴린다(지난 카드는 위로 올려 보면 있다).
+  if (reset && index > 0) cards[index]?.scrollIntoView?.({ block: 'start' });
   // 다시 그려도 상세 보기는 같은 장소를 따라간다. 빠졌으면 닫는다.
   const dialog = view.shadowRoot.getElementById('card-detail');
   if (!dialog?.open) return;

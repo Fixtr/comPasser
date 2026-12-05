@@ -165,7 +165,7 @@ export function wireScheduleCard(view, ctx, card, scheduleItem, idx) {
     navBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      // A missing or coordinate-only location falls back to the title (the cards' next-leg line does the same).
+      // A missing or coordinate-only location falls back to the title (the map's next-place panel, openNextDirections, does the same).
       const loc = typeof scheduleItem.location === 'string' && scheduleItem.location ? scheduleItem.location : scheduleItem.title;
       const gmaps = navBtn.getAttribute('data-gmaps');
       // 상세 보기(모달)에서는 팝업이 막히므로 닫고, 보이는 카드의 '자세히'에 붙여 연다(닫으면 초점도 그리로 간다).

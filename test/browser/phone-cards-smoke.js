@@ -47,6 +47,9 @@ async page => {
   await cards.nth(4).waitFor({ state: 'attached' });
   await waitFor(async () => await current() === 1, 'The day does not open on the way to the next stop: ' + await current());
   if (await stops() !== '1') throw Error('The map was not asked for the opening stop');
+  // The list marks the card the map follows, and only that one.
+  const marked = () => cards.evaluateAll(items => items.map(item => item.getAttribute('aria-current')).join());
+  await waitFor(async () => await marked() === ',true,,,', 'The opening card is not marked current: ' + await marked());
   // The map shows the day and the next stop on glass; nothing measured yet, so the panel names the stop only.
   await waitFor(async () => await panelText() === '다음 장소까지 공연 길찾기', 'The next-place panel is wrong: ' + await panelText());
   if (await pill.textContent() !== '1일차 · 09.13') throw Error('The day pill is wrong: ' + await pill.textContent());
@@ -80,7 +83,8 @@ async page => {
   const rows = await legRows.evaluateAll(buttons => buttons.map(button => [button.tagName, button.textContent.trim(), button.previousElementSibling.querySelector('.schedule-title').textContent, button.ariaLabel]));
   const expected = [['BUTTON', '도보 18분', '호텔', '도보 18분 · 해변 · 지도에서 보기'], ['BUTTON', '도보 18분', '해변', '도보 18분 · 공연 · 지도에서 보기'], ['BUTTON', '18번 버스 18분', '공연', '18번 버스 18분 · 카페 · 지도에서 보기']];
   if (JSON.stringify(rows) !== JSON.stringify(expected)) throw Error('Leg rows wrong: ' + JSON.stringify(rows));
-  if ((await legRows.nth(0).boundingBox()).height < 44) throw Error('A leg row is shorter than 44px');
+  // Rounded: a card scrolled to the top sits at a fractional offset, which shaves a few millionths off the box.
+  if (Math.round((await legRows.nth(0).boundingBox()).height) < 44) throw Error('A leg row is shorter than 44px');
   if (await root.locator('#timeline-container > .transit-info').first().isVisible()) throw Error('The desktop leg box shows on the phone');
   // The panel takes the measured leg out of the chosen stop.
   await waitFor(async () => await panelText() === '다음 장소까지 공연 · 도보 18분 길찾기', 'The panel did not take the measured leg: ' + await panelText());
@@ -115,6 +119,7 @@ async page => {
   await legRows.nth(2).click();
   await waitFor(async () => await current() === 2, 'A leg row did not choose its stop');
   if (await stops() !== '2') throw Error('The map did not follow the leg row');
+  if (await marked() !== ',,true,,') throw Error('The current mark did not follow the leg row: ' + await marked());
   if (await legFocus() !== JSON.stringify([{ opened_from: 'timeline' }])) throw Error('Leg row tracking wrong');
   await waitFor(async () => await panelText() === '다음 장소까지 카페 · 18번 버스 18분 길찾기', 'The panel did not follow the leg row: ' + await panelText());
   // Directions in the panel opens the next stop (no request data: the Naver/Kakao popup).
@@ -133,7 +138,20 @@ async page => {
   await waitFor(async () => await breakpoint() === 0.45, 'A card tap did not bring the sheet down');
   await waitFor(async () => await cards.nth(1).locator('.schedule-title').isVisible() && (await cards.nth(1).boundingBox()).y < 812, 'The chosen card left the sheet');
   if (await stops() !== '1') throw Error('The map did not follow the card at full height');
+  // ...and lands below the sheet's handle band, not under it.
+  const handleBottom = await sheet.evaluate(modal => modal.shadowRoot.querySelector('.modal-wrapper').getBoundingClientRect().top + 44);
+  await waitFor(async () => (await cards.nth(1).boundingBox()).y >= handleBottom - 1, 'The chosen card scrolled under the sheet handle');
   await legFocus();
+  // At the lowest height the next-place panel rides down with the sheet and the floating bar steps aside for the day tabs.
+  const sheetTop = () => sheet.evaluate(modal => modal.shadowRoot.querySelector('.modal-wrapper').getBoundingClientRect().top);
+  const panelGap = async () => await sheetTop() - (await panel.boundingBox()).y - (await panel.boundingBox()).height;
+  if (await panelGap() < 0 || await panelGap() > 24) throw Error('The panel does not sit on the default sheet: ' + await panelGap());
+  await sheet.evaluate(modal => modal.setCurrentBreakpoint(0.2));
+  await waitFor(async () => await breakpoint() === 0.2, 'The sheet did not go down');
+  await waitFor(async () => await panelGap() >= 0 && await panelGap() <= 24, 'The panel did not follow the low sheet: ' + await panelGap());
+  if (await root.locator('#actions-primary').isVisible()) throw Error('The floating bar covers the day tabs on the low sheet');
+  await sheet.evaluate(modal => modal.setCurrentBreakpoint(0.45));
+  await waitFor(async () => await root.locator('#actions-primary').isVisible(), 'The floating bar did not come back');
 
   // '자세히' opens the stop's details as a modal dialog over the sheet, with the rest of the stop.
   const dialog = page.getByRole('dialog', { name: '해변', exact: true });
@@ -299,6 +317,21 @@ async page => {
   await dialog.waitFor({ state: 'hidden' });
   // A shared copy cannot be rebuilt here: the floating bar holds only the save.
   if (await root.locator('#rebuild-trip-btn').isVisible() || !await root.locator('#save-itinerary-btn').isVisible()) throw Error('The shared copy offers a rebuild or hides its save');
+
+  // A short phone (iPhone SE): the default sheet is taller, so one whole card shows between the day row and the floating bar.
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.reload();
+  await cards.nth(4).waitFor({ state: 'attached' });
+  await waitFor(async () => await breakpoint() === 0.6, 'A short phone kept the low default sheet: ' + await breakpoint());
+  const bar = root.locator('#actions-primary');
+  await bar.waitFor();
+  const whole = async () => {
+    const barTop = (await bar.boundingBox()).y;
+    const top = await sheetTop();
+    const boxes = await cards.evaluateAll(items => items.map(item => item.querySelector('.schedule-card').getBoundingClientRect()).map(box => [box.top, box.bottom]));
+    return boxes.some(([cardTop, cardBottom]) => cardTop >= top && cardBottom <= barTop);
+  };
+  await waitFor(whole, 'No whole card shows above the floating bar on a short phone');
 
   // Desktop is unchanged: a vertical timeline with its own leg boxes, no phone leg rows and no map overlay but Back.
   await page.setViewportSize({ width: 1280, height: 900 });

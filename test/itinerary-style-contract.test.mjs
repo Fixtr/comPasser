@@ -247,3 +247,24 @@ test('휴대폰 목록: 왼쪽 시각 칸과 흰 카드의 세로 목록, 데스
   assert.match(css, /:host\(\[mobile-summary\]\) \.timeline > \.transit-info \{ display: none; \}/);
   assert.doesNotMatch(css, /card-nav|card-row|card-next-leg|sheet-list/);
 });
+
+test('휴대폰 목록: 따라가는 카드 표시, 손잡이 아래 멈춤, 터치에 남지 않는 hover, 떠 있는 줄이 비킨 자리', () => {
+  // 지도가 따라가는 카드는 잉크 테두리다(예약 보라도 그림자도 아니다).
+  assert.match(css, /:host\(\[mobile-summary\]\) #timeline-container > \.timeline-item\[aria-current\] \.schedule-card \{ outline: 2px solid var\(--cp-ink\); outline-offset: -2px; \}/);
+  assert.match(css, /:host\(\[mobile-summary\]\) #timeline-container > \.timeline-item \{ scroll-margin-top: 3rem; \}/);
+  // 터치 기기는 누른 뒤에도 :hover 가 남는다. 회색 채움은 hover 가 있는 기기에서만.
+  assert.doesNotMatch(css.replace(/@media \(hover: hover\) \{[^{}]*\{[^}]*\} \}/g, ''), /\.(leg-row|rebuild-btn):hover/);
+  assert.match(css, /@media \(hover: hover\) \{ :host\(\[mobile-summary\]\) \.leg-row:hover \{ background: var\(--cp-sunken\); \} \}/);
+  assert.match(css, /@media \(hover: hover\) \{ \.rebuild-btn:hover \{ background: var\(--cp-sunken\); \} \}/);
+  // 편집 중에는 떠 있는 줄이 숨으니 목록 끝 버튼 줄이 홈 표시줄을 비킨다.
+  assert.match(css, /:host\(\[mobile-summary\]\[edit-mode\]\) \.itinerary-actions \{ padding-bottom: calc\(0\.6rem \+ env\(safe-area-inset-bottom, 0px\)\); \}/);
+  // 가장 낮은 시트에서는 떠 있는 줄이 날짜 탭을 덮지 않는다. 저장한 뒤 혼자 남은 다시 만들기는 글자만큼의 알약이다.
+  assert.match(css, /:host\(\[mobile-summary\]\[sheet-peek\]\) #actions-primary \{ display: none; \}/);
+  assert.match(css, /:host\(\[mobile-summary\]\) #results\[data-saved\] #actions-primary \{ width: fit-content; margin-inline-start: auto; \}/);
+  // 목록 아래 편집·남은 일정 맞추기도 이미지·캘린더·공유와 같은 44px 알약이다.
+  const pills = css.match(/:host\(\[mobile-summary\]:not\(\[edit-mode\]\)\) #edit-mode-btn, :host\(\[mobile-summary\]\) #results-content > :is\(#replan-trip-btn, #recalculate-times-btn, #improve-route-btn\) \{([^}]*)\}/);
+  assert.ok(pills, '편집·남은 일정 맞추기의 알약 규칙이 없다');
+  assert.match(pills[1], /justify-self:\s*start;/);
+  assert.match(pills[1], /min-height:\s*44px;/);
+  assert.match(pills[1], /border-radius:\s*var\(--cp-pill\);/);
+});

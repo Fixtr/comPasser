@@ -50,10 +50,10 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 /* Ionic paints the background and the radius on the native button in its shadow root, so the blur goes there, not on the host. */
 .ionic-result-back::part(native), .ionic-result-share::part(native) { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 /* The day pill and the next-place panel are not buttons: ink text on the tint (over a black map 0.8 white still reads 12:1), a white hairline like the mockup.
-   The panel sits on the map just above the sheet at its default height (0.45 of the sheet, RESULT_SHEET_DEFAULT in ionic-screens.jsx). */
+   The panel sits on the map just above the sheet at whatever height it rests (--sheet-cover, set by ResultScreen in ionic-screens.jsx). */
 .ionic-day-pill, .ionic-next-place { position: absolute; z-index: 2; box-sizing: border-box; margin: 0; color: var(--cp-ink); background: var(--cp-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--cp-surface); }
 .ionic-day-pill { top: max(16px, calc(env(safe-area-inset-top) + 2px)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 136px); padding: 9px 16px; overflow: hidden; border-radius: var(--cp-pill); font-weight: 700; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
-.ionic-next-place { left: 12px; right: 12px; bottom: calc((100% - env(safe-area-inset-top, 0px)) * 0.45 + 12px); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--cp-radius-card); }
+.ionic-next-place { left: 12px; right: 12px; bottom: calc((100% - env(safe-area-inset-top, 0px)) * var(--sheet-cover, 0.45) + 12px); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--cp-radius-card); }
 .ionic-next-place-icon { display: flex; flex-shrink: 0; }
 .ionic-next-place-icon svg { width: 22px; height: 22px; }
 .ionic-next-place p { flex: 1; min-width: 0; margin: 0; display: grid; }

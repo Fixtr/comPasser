@@ -53,7 +53,9 @@ test('머무는 막대는 유리다: 틴트는 흐림과 함께만, 못 흐리�
   assert.match(body, /background\s*:\s*var\(--cp-glass\)/, '유리 틴트 토큰을 읽어야 한다');
   assert.match(body, /-webkit-backdrop-filter\s*:\s*blur\(12px\)/, 'Safari·WKWebView 15~17 은 접두사 꼴만 안다');
   assert.match(body, /[;\s]backdrop-filter\s*:\s*blur\(12px\)/, '틴트는 흐림과 함께만 쓴다');
-  assert.match(body, /border\s*:\s*var\(--cp-hair\) solid var\(--cp-surface\)/, '회색 지면 위에서 알약 가장자리가 서야 한다');
+  // 흰 선은 흰 카드가 밑으로 지나갈 때 사라졌다. 회색 선은 흰 카드 위에서도, 회색 지면 위에서도 남는다.
+  assert.match(body, /border\s*:\s*var\(--cp-hair\) solid var\(--cp-sunken\)/, '흰 카드 위에서도 알약 가장자리가 서야 한다');
+  assert.doesNotMatch(body, /solid var\(--cp-surface\)/);
   // 흐림을 못 쓰는 브라우저는 예전의 불투명한 지면색으로 돌아간다.
   assert.match(css, /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)\s*\{\s*\.actions-primary\s*\{\s*background\s*:\s*var\(--cp-paper\)/);
 });

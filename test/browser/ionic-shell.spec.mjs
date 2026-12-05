@@ -1489,9 +1489,11 @@ async function openPhoneSummaryTrip(page, firstDayItems, dayCount = 2) {
 }
 // 기본 시트 높이에서 목록 첫 카드의 시각·제목이 떠 있는 저장 줄 위에 다 보이고, 지도 위 '다음 장소' 패널은 시트 바로 위에 있고,
 // 지도가 화면의 절반 넘게 남는다.
-const expectFirstCardInSheet = async view => {
+const expectCurrentCardInSheet = async view => {
   const page = view.page();
-  const card = view.locator('#timeline-container > .timeline-item').first();
+  // The card the map follows: the first one, or on the trip day the stop the list scrolled to (the earlier ones sit above it).
+  const card = view.locator('#timeline-container > .timeline-item[aria-current="true"]');
+  await expect(card).toHaveCount(1);
   const [title, saveBar] = await Promise.all([card.locator('.schedule-title'), view.locator('#actions-primary')].map(part => part.boundingBox()));
   // 시각 칸은 카드 높이만큼 늘어나므로 글자 자체의 자리를 잰다.
   const time = await card.locator('.time-badge').evaluate(badge => { const range = document.createRange(); range.selectNodeContents(badge); const { x, y, width, height } = range.getBoundingClientRect(); return { x, y, width, height }; });
@@ -1527,7 +1529,7 @@ test('휴대폰 기본 시트는 목록 첫 카드를 보이고, 지도 위 유�
   await expect(view.locator('#timeline-container > .leg-row').first()).toHaveText('도보 10분');
   await expect(page.locator('.ionic-next-place')).toContainText('경복궁 · 도보 10분');
   await expect(page.locator('.ionic-day-pill')).toHaveText('1일차 · 09.27');
-  await expectFirstCardInSheet(view);
+  await expectCurrentCardInSheet(view);
   // '편집'은 줄 높이만 낮췄다. 누르는 영역은 44px 그대로여야 한다(카드 아래로 내려갔으니 시트를 굴려 본다).
   const tap = await view.locator('#edit-mode-btn').evaluate(async button => {
     button.scrollIntoView({ block: 'center' });
@@ -1556,7 +1558,7 @@ test('지도가 이동 시간을 재지 못했다는 안내가 떠 있어도 휴
   await expect(line).toHaveAttribute('aria-expanded', 'false');
   await expect(view.locator('#transit-notice')).toBeHidden();
   await expect(view.locator('.leg-row')).toHaveCount(0);
-  await expectFirstCardInSheet(view);
+  await expectCurrentCardInSheet(view);
   await line.click();
   await expect(line).toHaveAttribute('aria-expanded', 'true');
   await expect(view.locator('#transit-notice')).toBeVisible();
@@ -1578,7 +1580,7 @@ test('지도가 이동 시간을 재지 못했다는 안내가 떠 있어도 휴
     return { height: button.getBoundingClientRect().height, sameLine: date.top < day.bottom && date.left >= day.right, date: button.querySelector('.tab-date').textContent };
   });
   expect(tab).toEqual({ height: 44, sameLine: true, date: '2026-09-27' });
-  await expectFirstCardInSheet(view);
+  await expectCurrentCardInSheet(view);
 });
 
 for (const dayCount of [2, 1]) test(`여행 당일에는 다음 예약으로 가는 장소에서 시작하고, 그 카드에 출발 안내가 들어간다 (${dayCount}일 일정)`, async ({ page }) => {
@@ -1593,7 +1595,7 @@ for (const dayCount of [2, 1]) test(`여행 당일에는 다음 예약으로 가
   // 다음 예약(경복궁 관람)으로 가는 장소: 지금 있을 곳이다. 지도 위 패널이 다음 장소를 말한다.
   await expect.poll(() => view.evaluate(element => element._cardIndex)).toBe(1);
   await expect(page.locator('.ionic-next-place')).toContainText('경복궁 관람');
-  await expectFirstCardInSheet(view);
+  await expectCurrentCardInSheet(view);
   await view.evaluate(element => window.dispatchEvent(new CustomEvent('transit-info-ready', { detail: { context: element._mapRequest, routes: [
     { fromIndex: 0, toIndex: 1, durationMinutes: 10, displayMinutes: 10, mode: 'WALKING', steps: [] },
     { fromIndex: 1, toIndex: 2, durationMinutes: 18, displayMinutes: 18, mode: 'TRANSIT', vehicleType: 'BUS', lineName: '1711', steps: [] },
@@ -1610,7 +1612,7 @@ for (const dayCount of [2, 1]) test(`여행 당일에는 다음 예약으로 가
   expect(await detail.evaluate(line => line.scrollWidth <= line.clientWidth + 1)).toBe(true);
   await expect(view.locator('.card-departure')).toHaveCount(1);
   await expect(view.locator('#departure-card')).toBeHidden();
-  await expectFirstCardInSheet(view);
+  await expectCurrentCardInSheet(view);
 });
 
 test('휴대폰 시트를 끝까지 끌어 올려도 같은 목록이고, 카드를 누르면 시트가 내려와 지도가 그 장소를 보인다', async ({ page }) => {
@@ -1683,7 +1685,7 @@ test('일정 생성 결과가 Ionic 지도·시트 화면으로 이어진다', a
   await expect(page.locator('itinerary-view')).toBeVisible();
   // The default sheet height shows the day's first card, the map names the next stop on glass, and frames above the sheet and that panel.
   await expect(page.locator('.ionic-next-place')).toContainText('경복궁');
-  await expectFirstCardInSheet(page.locator('itinerary-view'));
+  await expectCurrentCardInSheet(page.locator('itinerary-view'));
   const insets = await page.locator('map-view').evaluate(map => ({ padding: map.getFrameInsets(), height: map.getBoundingClientRect().height }));
   expect(insets.padding.bottom).toBeGreaterThan(insets.height * 0.45);
   expect(insets.padding.top).toBeGreaterThan(44);
@@ -2672,6 +2674,13 @@ test('휴대폰에서는 저장한 뒤 저장 버튼이 물러나고 다시 만�
   expect(Math.abs(rebuildBox.y - saveBox.y)).toBeLessThanOrEqual(1);
   for (const box of [rebuildBox, saveBox]) expect(box.height).toBeGreaterThanOrEqual(44);
   expect(rebuildBox.height, 'one line').toBeLessThan(56);
+  // 320px 영어에서도 두 버튼이 한 줄이다('Save this Itinerary' 가 두 줄로 꺾이지 않는다).
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('en'));
+  await expect(save).toHaveText('Save this Itinerary');
+  for (const box of await Promise.all([rebuild.boundingBox(), save.boundingBox()])) expect(box.height, 'one line at 320px in English').toBeLessThan(56);
+  await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('ko'));
+  await page.setViewportSize({ width: 375, height: 812 });
   // 저장 줄은 유리다: 틴트는 흐림과 함께만 쓴다. 홈 표시줄 자리를 피해 떠 있다(테스트 화면은 안전 영역이 0 이라 0.75rem).
   expect(await bar.evaluate(row => [getComputedStyle(row).backgroundColor, getComputedStyle(row).backdropFilter, getComputedStyle(row).position, getComputedStyle(row).bottom])).toEqual(['rgba(255, 255, 255, 0.8)', 'blur(12px)', 'sticky', '12px']);
   await save.click();
@@ -2688,6 +2697,9 @@ test('휴대폰에서는 저장한 뒤 저장 버튼이 물러나고 다시 만�
     await expect(rebuild).toBeVisible();
   };
   await hiddenBecauseSaved();
+  // 혼자 남은 다시 만들기는 줄을 채운 흐린 띠가 아니라 글자만큼의 알약이다.
+  const [barBox, loneBox] = await Promise.all([bar.boundingBox(), rebuild.boundingBox()]);
+  expect(barBox.width).toBeLessThan(loneBox.width + 20);
   // 넓은 화면은 바뀌지 않는다: 저장된 상태에서도 저장 버튼이 상태를 말한다.
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(save).toBeVisible();

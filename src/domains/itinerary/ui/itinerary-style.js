@@ -84,6 +84,9 @@ export const itineraryStyles = `
           :host([mobile-summary][edit-mode]) #edit-bar > button { min-height: 44px; margin: 0; padding: 0 0.6rem; }
           :host([mobile-summary][edit-mode]) #undo-deletion-btn { border: 1px solid transparent; border-radius: var(--cp-radius-control); background: var(--cp-sunken); color: var(--cp-ink); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
           :host([mobile-summary][edit-mode]) #actions-primary { display: none; }
+          /* 그때는 떠 있는 줄이 홈 표시줄 자리를 비켜 주지 않으니, 목록 끝 버튼 줄이 스스로 비킨다. */
+          :host([mobile-summary][edit-mode]) .itinerary-actions { padding-bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px)); }
+          /* 다시 만들기도 이 줄에 있어 편집 중에는 숨는다: 편집을 끄면(위 줄의 편집 토글) 돌아온다. 편집한 내용을 둔 채 조건을 다시 짜는 일은 드물다. */
           /* 저장할 것이 있을 때만 나온다. 편집 모드는 일정이 있고 고칠 수 있을 때만 켜진다(refreshAccessControls).
              :has() 로 아래 줄을 살피지 않는다: iOS 15.0-15.3·오래된 Android WebView 는 규칙째 버려 저장 버튼이 아예 사라진다. */
           :host([mobile-summary][edit-mode]) #results:not([data-saved]) #edit-bar-save-btn {
@@ -970,13 +973,18 @@ export const itineraryStyles = `
             font-size: 0.8rem; line-height: 1.4; color: var(--cp-ink-2); font-variant-numeric: tabular-nums;
           }
           :host([mobile-summary]) #timeline-container .schedule-card { flex: 1; min-width: 0; cursor: pointer; padding: 0.8rem 1rem; }
+          /* 고른 카드를 맨 위로 굴릴 때 시트 손잡이(위 44px 띠) 아래에 멈춘다. */
+          :host([mobile-summary]) #timeline-container > .timeline-item { scroll-margin-top: 3rem; }
+          /* 지도와 '다음 장소' 패널이 따라가는 카드. 보라(예약)도 그림자도 아닌 잉크 테두리다. */
+          :host([mobile-summary]) #timeline-container > .timeline-item[aria-current] .schedule-card { outline: 2px solid var(--cp-ink); outline-offset: -2px; }
           /* 카드 아래 이동 줄: '지하철 12분'. 누르면 지도가 그 구간을 연다. 글자 버튼이라 채움 없이 둔다(누르는 높이는 44px). */
           :host([mobile-summary]) .leg-row {
             display: inline-flex; align-self: flex-start; align-items: center; gap: 0.4rem; min-height: 44px; margin: -0.4rem 0 -0.4rem 5.5rem; padding: 0 0.5rem;
             font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--cp-ink-2); text-align: left; cursor: pointer;
             background: transparent; border: 1px solid transparent; border-radius: var(--cp-radius-control);
           }
-          :host([mobile-summary]) .leg-row:hover { background: var(--cp-sunken); }
+          /* 터치 기기는 누른 뒤에도 :hover 가 남아 누른 줄만 회색으로 남는다. */
+          @media (hover: hover) { :host([mobile-summary]) .leg-row:hover { background: var(--cp-sunken); } }
           :host([mobile-summary]) .leg-row:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
           /* 편집 중에는 카드 사이에서 장소를 넣는다. 읽기 모드는 위의 공통 규칙대로 숨는다. */
           :host([mobile-summary]) .timeline > .insert-slot { padding-left: 5.5rem; margin-block: 0; }
@@ -1016,11 +1024,18 @@ export const itineraryStyles = `
           }
           /* 여행 당일 예약으로 떠나는 카드의 출발 안내. 보라는 예약이라는 뜻(출발 카드와 같다). */
           :host([mobile-summary]) .card-departure { display: grid; gap: 0.15rem; margin: 0.5rem 0 0; color: var(--cp-anchor); }
-          :host([mobile-summary]) .card-departure strong { font-size: 1.25rem; line-height: 1.3; }
-          :host([mobile-summary]) .card-departure span { font-size: 0.9rem; font-weight: 600; }
+          /* 목록의 카드 이름(1.05rem)보다 크지 않게 한다. 한 장씩 보던 때의 큰 글씨는 목록에서 가장 시끄러운 줄이 된다. */
+          :host([mobile-summary]) .card-departure strong { font-size: 0.95rem; font-weight: 700; line-height: 1.3; }
+          :host([mobile-summary]) .card-departure span { font-size: 0.8rem; font-weight: 600; }
           /* 공유는 지도 위 둥근 버튼이 맡고, 이미지·캘린더·공유는 목록 끝의 작은 회색 알약으로 남는다(전체 폭 버튼 더미가 아니다). */
           :host([mobile-summary]) .itinerary-actions { flex-direction: row; flex-wrap: wrap; margin-top: 0.5rem; }
           :host([mobile-summary]) .itinerary-actions > button { width: auto; min-height: 44px; padding: 0 1rem; font-size: 0.9rem; border-radius: var(--cp-pill); }
+          /* 목록 아래 편집·남은 일정 맞추기(편집 중에는 시각 다시 조정·동선 개선도) 같은 줄 버튼도 같은 알약이다(전체 폭 막대가 아니다). */
+          :host([mobile-summary]:not([edit-mode])) #edit-mode-btn, :host([mobile-summary]) #results-content > :is(#replan-trip-btn, #recalculate-times-btn, #improve-route-btn) { justify-self: start; min-height: 44px; margin: 0 0 0.5rem; padding: 0 1rem; font-size: 0.9rem; border-radius: var(--cp-pill); }
+          /* 시트를 가장 낮게 내리면 날짜 탭만 보인다. 떠 있는 줄이 그 위를 덮지 않게 물린다(올리면 돌아온다). */
+          :host([mobile-summary][sheet-peek]) #actions-primary { display: none; }
+          /* 저장한 뒤에는 다시 만들기 하나만 남는다. 줄 전체를 채운 흐린 띠가 아니라 글자만큼의 알약으로 오른쪽(엄지 쪽)에 둔다. */
+          :host([mobile-summary]) #results[data-saved] #actions-primary { width: fit-content; margin-inline-start: auto; }
         }
         @media (max-width: 899px) {
           /* 여러 날짜 일정은 상자·버튼 줄·비용·날짜 탭이 쌓여 첫 방문지가 시트 기본 높이 밖으로 밀린다. 휴대폰 요약에서는 그 사이 여백을 줄인다.
@@ -1040,7 +1055,7 @@ export const itineraryStyles = `
           :host([mobile-summary]) .day-tab-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding-block: 0; }
         }
 
-        /* 휴대폰 카드의 상세 보기(card-carousel.js). 데스크톱에서는 열리지 않는다. */
+        /* 휴대폰 카드의 상세 보기(phone-stop-list.js). 데스크톱에서는 열리지 않는다. */
         .card-detail { width: min(32rem, calc(100% - 1rem)); max-height: calc(100% - 2rem); padding: 0; border: 0; border-radius: var(--cp-radius-card); background: var(--cp-paper); color: var(--cp-ink); }
         .card-detail::backdrop { background: var(--cp-ink); opacity: 0.45; }
         .card-detail-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.25rem 0.25rem 1rem; background: var(--cp-paper); }
@@ -1256,13 +1271,14 @@ export const itineraryStyles = `
           background: var(--cp-glass);
           -webkit-backdrop-filter: blur(12px);
           backdrop-filter: blur(12px);
-          /* 흰 실선은 흰 카드가 지나갈 때 사라지고, 회색 지면 위에서만 알약 가장자리를 살짝 세운다. */
-          border: var(--cp-hair) solid var(--cp-surface);
+          /* 회색 실선: 흰 카드가 밑으로 지나가도 알약의 가장자리가 남는다(흰 선은 그때 사라졌다). */
+          border: var(--cp-hair) solid var(--cp-sunken);
         }
-        .actions-primary > button { flex: 1; width: auto; min-height: 44px; padding: 0.75rem 1rem; font-size: 0.95rem; border-radius: var(--cp-pill); }
+        /* 글자 폭에서 시작해 남는 자리를 나눈다: 320px 영어에서도 'Save this Itinerary' 가 한 줄이고, 글자를 키우면 그때만 줄을 바꾼다. */
+        .actions-primary > button { flex: 1 1 auto; width: auto; min-height: 44px; padding: 0.75rem 1rem; font-size: 0.95rem; border-radius: var(--cp-pill); }
         /* 다시 만들기: 유리 위의 잉크 글자 버튼. 채운 버튼은 저장 하나다. */
         .rebuild-btn { font: inherit; font-weight: 700; color: var(--cp-ink); background: transparent; border: var(--cp-hair) solid transparent; cursor: pointer; }
-        .rebuild-btn:hover { background: var(--cp-sunken); }
+        @media (hover: hover) { .rebuild-btn:hover { background: var(--cp-sunken); } }
         .rebuild-btn:focus-visible, .actions-primary > .save-btn:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
         .rebuild-btn[hidden] { display: none; }
         /* 흐림을 못 쓰는 브라우저에서는 틴트만 남아 글자가 비친다. 예전처럼 불투명한 지면색으로 돌아간다. */

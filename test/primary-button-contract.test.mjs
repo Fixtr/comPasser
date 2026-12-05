@@ -63,11 +63,14 @@ test("일정 카드의 '확정' 배지는 보라 글자·테두리에 글자를 
 test('출발 카드의 보라는 예약일 때만이고 배경에는 쓰지 않는다', () => {
   assert.match(rule(css, '.departure-card:not([data-state="next"])'), /border-color:\s*var\(--cp-anchor\)/);
   assert.match(rule(css, '.departure-card:not([data-state="next"]) span:first-child'), /color:\s*var\(--cp-anchor\)/);
-  // 휴대폰 카드: 예약으로 떠나는 카드 안의 출발 안내. 출발 시각이 제목 크기의 큰 줄이고 이동·여유는 그 아래 작은 줄이다.
+  // 휴대폰 목록의 카드: 예약으로 떠나는 카드 안의 출발 안내. 목록에서 카드 이름보다 크지 않은 굵은 줄이고 이동·여유는 그 아래 작은 줄이다.
   assert.match(rule(css, ':host([mobile-summary]) .card-departure'), /color:\s*var\(--cp-anchor\)/);
-  assert.match(rule(css, ':host([mobile-summary]) .card-departure strong'), /font-size:\s*1\.25rem/);
+  const rem = (selector, property = 'font-size') => Number(rule(css, selector).match(new RegExp(`${property}:\\s*([\\d.]+)rem`))[1]);
+  assert.equal(rem(':host([mobile-summary]) .card-departure strong'), 0.95);
+  assert.match(rule(css, ':host([mobile-summary]) .card-departure strong'), /font-weight:\s*700/);
+  assert.ok(rem(':host([mobile-summary]) .card-departure strong') <= rem(':host([mobile-summary]) #timeline-container .schedule-title'), 'departure advice outgrows the card title');
   assert.match(rule(css, '.departure-card strong'), /font-size:\s*1\.25rem/);
-  assert.match(rule(css, ':host([mobile-summary]) .card-departure span'), /font-size:\s*0\.9rem/);
+  assert.equal(rem(':host([mobile-summary]) .card-departure span'), 0.8);
   const card = read('domains/itinerary/ui/departure-card.js');
   assert.match(card, /querySelectorAll\('#timeline-container > \.timeline-item > \.schedule-card'\)\[legIndex\]/);
   assert.match(card, /\[main, detail\]\.filter\(Boolean\)\.forEach\(\(text, index\) => box\.append\(Object\.assign\(document\.createElement\(index \? 'span' : 'strong'\)/);

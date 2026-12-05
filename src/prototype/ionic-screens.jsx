@@ -318,8 +318,10 @@ export function PlanScreen({ user, settings }) {
   </IonContent></IonPage>;
 }
 
-// 휴대폰 기본 시트는 목록 첫 카드들이 보이는 높이다. 지도가 화면의 약 55%를 갖는다. ionic-shell.css 의 '다음 장소' 패널 자리도 이 값이다.
-const RESULT_SHEET_DEFAULT = 0.45;
+// 휴대폰 기본 시트는 목록 첫 카드들이 보이는 높이다. 보통 지도가 화면의 약 55%를 갖는다.
+// 낮은 화면(SE 667px 등)에서는 언어·날짜 줄과 떠 있는 저장 줄 사이에 카드 한 장이 다 들어가도록 시트를 더 올린다.
+// shortcut: 앱을 연 때의 높이로 한 번 정한다(회전해도 그대로), 가로 사용이 흔해지면 회전 때 다시 정한다.
+const RESULT_SHEET_DEFAULT = window.innerHeight < 750 ? 0.6 : 0.45;
 
 export function ResultScreen({ path, active, user, authSettled, settings }) {
   const itinerary = useRef(null);
@@ -334,6 +336,8 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
   const [loaded, setLoaded] = useState(false);
   // 휴대폰 지도 위 날짜 알약과 '다음 장소' 패널의 내용(itinerary-view 의 stop-focus).
   const [stop, setStop] = useState(null);
+  // 시트가 지금 덮은 높이. '다음 장소' 패널이 시트 바로 위에 따라 붙는다(--sheet-cover).
+  const [cover, setCover] = useState(RESULT_SHEET_DEFAULT);
   const [sharing, setSharing] = useState(false);
   // A missing or failed trip has no map to show: the card takes the full width and carries its own Back.
   const [missing, setMissing] = useState(false);
@@ -343,7 +347,7 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
   const mapView = useRef(null);
   const fullSheet = useRef(false);
   // Ionic leaves the sheet unnamed and its handle in English, with no prop for either, so set them in its shadow root
-  // after every render (a language switch re-renders). Below full height the map's Back and Edit stay usable beside it,
+  // after every render (a language switch re-renders). Below full height the map's Back and share stay usable beside it,
   // so it is modal only at full height, where Ionic covers the map and traps focus.
   const nameSheet = () => {
     const root = sheet.current?.shadowRoot;
@@ -371,7 +375,7 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
   // `ready`: the sheet renders a new view each time it presents.
   }, [loaded, desktop, offlineMode, ready]);
   // A page kept in the outlet must not carry the last trip's state into the next one.
-  useEffect(() => { if (!active) setMissing(false); }, [active]);
+  useEffect(() => { if (!active) { setMissing(false); setStop(null); } }, [active]);
   // On a phone the missing-trip card opens to full height instead of leaving an empty map above it.
   useEffect(() => { if (missing && ready && active && !desktop) void sheet.current?.setCurrentBreakpoint(1); }, [missing, ready, active, desktop]);
 
@@ -508,7 +512,7 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
   };
   // On a phone the map carries the day, share and the next stop (soft minimal); the desktop keeps them in its schedule column.
   const overlay = !desktop && !missing && stop;
-  const map = <IonContent fullscreen scrollY={false} className="ionic-map-content">
+  const map = <IonContent fullscreen scrollY={false} className="ionic-map-content" style={{ '--sheet-cover': cover }}>
       <map-view ref={mapView} />
       <IonButton className="ionic-result-back" aria-label={t('shellBack')} onClick={() => void back()}><span aria-hidden="true">←</span></IonButton>
       {overlay && <p className="ionic-day-pill">{stop.day}</p>}
@@ -520,7 +524,7 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
         <button type="button" onClick={event => itinerary.current?.openNextDirections(event.currentTarget)}>{t('directionsBtn')}</button>
       </section>}
     </IonContent>;
-  const schedule = <><div className="ionic-sheet-settings">{missing && <button className="ionic-result-missing-back" onClick={() => void back()}><span aria-hidden="true">←</span> {t('shellBack')}</button>}{settings}</div>{loaded === false && <p className="ionic-result-loading" role="status">{t('resultLoading')}</p>}{loaded === null && <div role="alert"><p>{t('discoveryScreenFailed')}</p><button onClick={() => window.location.reload()}>{t('discoveryScreenReload')}</button></div>}<itinerary-view ref={itinerary} day-editing="" mobile-summary={desktop ? undefined : ''} /></>;
+  const schedule = <><div className="ionic-sheet-settings">{missing && <button className="ionic-result-missing-back" onClick={() => void back()}><span aria-hidden="true">←</span> {t('shellBack')}</button>}{settings}</div>{loaded === false && <p className="ionic-result-loading" role="status">{t('resultLoading')}</p>}{loaded === null && <div role="alert"><p>{t('discoveryScreenFailed')}</p><button onClick={() => window.location.reload()}>{t('discoveryScreenReload')}</button></div>}<itinerary-view ref={itinerary} day-editing="" mobile-summary={desktop ? undefined : ''} sheet-peek={!desktop && cover < RESULT_SHEET_DEFAULT ? '' : undefined} /></>;
 
   if (offlineMode) {
     const id=path.match(/^\/view\/([a-zA-Z0-9]+)$/)?.[1];
@@ -538,8 +542,8 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
       {map}
       <IonModal ref={sheet} className="ionic-result-sheet" canDismiss={!active} isOpen={active} animated={!reducedMotion}
       breakpoints={[0.2, RESULT_SHEET_DEFAULT, 1]} initialBreakpoint={RESULT_SHEET_DEFAULT} backdropBreakpoint={RESULT_SHEET_DEFAULT}
-      handle handleBehavior="cycle" expandToScroll={false} onDidPresent={() => { nameSheet(); setReady(true); }}
-      onIonBreakpointDidChange={event => { fullSheet.current = event.detail.breakpoint > RESULT_SHEET_DEFAULT; nameSheet(); }}
+      handle handleBehavior="cycle" expandToScroll={false} onDidPresent={() => { nameSheet(); setReady(true); setCover(RESULT_SHEET_DEFAULT); }}
+      onIonBreakpointDidChange={event => { fullSheet.current = event.detail.breakpoint > RESULT_SHEET_DEFAULT; setCover(event.detail.breakpoint); nameSheet(); }}
       onDidDismiss={() => setReady(false)}>
         <IonContent className="ionic-result-sheet-content">{schedule}</IonContent>
       </IonModal>
