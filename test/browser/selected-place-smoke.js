@@ -42,7 +42,7 @@ async page => {
     return (await service.geocodeSchedule(plan.days[0].scheduleItems)).map(i=>({id:i.selectedPlace?.placeId,lat:i.latLng.lat}));
   });
   if(result.map(i=>i.id).join()!=='start-id,anchor-id,end-id'||result.some(i=>i.lat!==37.5)) throw Error('Saved selected places must drive map coordinates');
-  await page.locator('.ionic-result-edit:visible').click();
+  await page.locator('itinerary-view:visible #rebuild-trip-btn').click();
   await page.openPlanGroups();
   await page.locator('travel-form:visible #start-location input').fill('수동 수정');
   if(typeof (await read()).startLocation!=='string') throw Error('Typing must clear the old ID');

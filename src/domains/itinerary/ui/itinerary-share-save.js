@@ -133,30 +133,35 @@ export async function getShareUrl(view) {
 }
 
 export function setupShareListener(view) {
+  view.shadowRoot.getElementById('share-itinerary-btn')?.addEventListener('click', () => shareItinerary(view));
+}
+
+/** 링크를 만들어 복사한다. 일정의 공유 버튼과 휴대폰 지도 위 공유 버튼이 함께 쓴다. 진행 중에는 일정의 버튼이 그 상태를 보인다. */
+export async function shareItinerary(view) {
   const shareBtn = view.shadowRoot.getElementById('share-itinerary-btn');
-  if (shareBtn) {
-    shareBtn.addEventListener('click', async () => {
-      if (!view.currentItinerary) return;
+  // 꺼진 버튼 = 다른 쪽 버튼으로 시작한 공유가 진행 중이다. 두 번째 호출이 그 상태 글자를 지우지 않게 한다.
+  if (!view.currentItinerary || shareBtn?.disabled) return;
+  const originalText = shareBtn?.textContent;
+  try {
+    if (shareBtn) {
+      shareBtn.textContent = t('creatingLink');
+      shareBtn.disabled = true;
+    }
 
-      const originalText = shareBtn.textContent;
-      try {
-        shareBtn.textContent = t('creatingLink');
-        shareBtn.disabled = true;
+    const shareUrl = await view.getShareUrl();
+    if (!shareUrl) return;
 
-        const shareUrl = await view.getShareUrl();
-        if (!shareUrl) return;
-
-        await itineraryShareDelivery.copyLink(shareUrl);
-        if (!await view.actions.linkDelivered(shareUrl)) throw new Error('The shared trip no longer opens');
-        showGlobalToast(t('shareSuccessAlert') || "공유 링크가 클립보드에 복사되었습니다!", { tone: 'success' });
-      } catch (error) {
-        console.error("Share error:", error);
-        view.showToast(t('shareLinkFailed'), true);
-      } finally {
-        shareBtn.textContent = originalText;
-        shareBtn.disabled = false;
-      }
-    });
+    await itineraryShareDelivery.copyLink(shareUrl);
+    if (!await view.actions.linkDelivered(shareUrl)) throw new Error('The shared trip no longer opens');
+    showGlobalToast(t('shareSuccessAlert') || "공유 링크가 클립보드에 복사되었습니다!", { tone: 'success' });
+  } catch (error) {
+    console.error("Share error:", error);
+    view.showToast(t('shareLinkFailed'), true);
+  } finally {
+    if (shareBtn) {
+      shareBtn.textContent = originalText;
+      shareBtn.disabled = false;
+    }
   }
 }
 

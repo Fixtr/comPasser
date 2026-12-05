@@ -200,14 +200,14 @@ test('휴대폰 안내 한 줄: 경고가 먼저, 경고색을 이어받고, 고
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   assert.match(view, /id="anchor-time-warning" class="end-time-warning" role="alert"/);
   assert.match(view, /id="boundary-route-warning" class="end-time-warning" role="alert"/);
-  const carousel = readFileSync(new URL('../src/domains/itinerary/ui/card-carousel.js', import.meta.url), 'utf8');
+  const carousel = readFileSync(new URL('../src/domains/itinerary/ui/phone-stop-list.js', import.meta.url), 'utf8');
   // 비 소식·메모 불러오기 실패도 경고색 상자(role=alert)라 공유·대중교통 안내보다 앞이다.
   assert.match(carousel, /const WARNINGS = \['#anchor-time-warning', '#boundary-route-warning', '#end-time-warning', '#rain-banner', '\.stop-notes-status'\];/);
   assert.match(carousel, /const NOTICES = \[\.\.\.WARNINGS, '#shared-notice', '#transit-notice'\];/);
   // 경고색은 클래스 하나가 아니라 경고 모양인 안내 모두에서 이어받는다.
   assert.match(carousel, /line\.dataset\.tone = shown\[0\]\?\.matches\(WARNINGS\.join\(\)\) \? 'warn' : '';/);
   assert.match(css, /\.rain-banner, \.stop-notes-status \{[^}]*background: var\(--cp-warn-bg\); border: 1px solid var\(--cp-warn\)/);
-  assert.match(css, /:host\(\[mobile-summary\]:not\(\[sheet-list\]\)\) \.notice-line\[data-tone="warn"\]:not\(\[hidden\]\) \{ color: var\(--cp-warn\); background: var\(--cp-warn-bg\); border-color: var\(--cp-warn\); \}/);
+  assert.match(css, /:host\(\[mobile-summary\]\) \.notice-line\[data-tone="warn"\]:not\(\[hidden\]\) \{ color: var\(--cp-warn\); background: var\(--cp-warn-bg\); border-color: var\(--cp-warn\); \}/);
   // 데스크톱 안내처럼 ⓘ 로 시작한다. 끝의 ▾ 는 고르는 칸처럼 보여 뺀다.
   assert.match(view, /<span class="notice-line-icon" aria-hidden="true">ⓘ<\/span>/);
   assert.doesNotMatch(css, /\.notice-line[^{}]*::after/);
@@ -221,24 +221,29 @@ test('휴대폰 안내 한 줄: 경고가 먼저, 경고색을 이어받고, 고
   assert.match(tFor('transitEstimatePartial', 'en'), /^Some transit times are AI estimates\. .*\{1\}.*\{0\}/);
 });
 
-test('휴대폰 카드의 넘기기·자세히는 주 버튼보다 옅은 선 없는 회색 채움이다', () => {
-  for (const selector of [':host([mobile-summary]) .card-nav button {', ':host([mobile-summary]) #timeline-container .card-detail-btn {']) {
-    assert.match(block(selector), /background:\s*var\(--cp-sunken\)/, selector);
-    assert.match(block(selector), /border:\s*1px solid transparent/, selector);
-  }
+test('휴대폰 목록의 자세히는 주 버튼보다 옅은 선 없는 회색 채움이고, 이동 줄은 채움 없는 글자 버튼이다', () => {
+  const detail = block(':host([mobile-summary]) #timeline-container .card-detail-btn {');
+  assert.match(detail, /background:\s*var\(--cp-sunken\)/);
+  assert.match(detail, /border:\s*1px solid transparent/);
+  const leg = block(':host([mobile-summary]) .leg-row {');
+  assert.match(leg, /background:\s*transparent/);
+  assert.match(leg, /color:\s*var\(--cp-ink-2\)/);
+  assert.match(leg, /min-height:\s*44px/);
+  assert.match(css, /:host\(\[mobile-summary\]\) \.leg-row:focus-visible \{ outline: 2px solid var\(--cp-ink\);/);
 });
 
-test('휴대폰 카드: 넘기기는 날짜 줄 오른쪽, 시각은 카드 안 제목 위', () => {
-  assert.match(block(':host([mobile-summary]) #results-content {'), /display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\) auto;/);
-  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > \* \{ order: 5; grid-column: 1 \/ -1; \}/);
-  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > :is\(#day-title-header, #day-tabs-container\) \{ order: 0; grid-column: 1; \}/);
-  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > #card-nav \{ order: 0; grid-column: 2; \}/);
-  // 읽기 모드의 #edit-bar 는 display: contents 라 그 자식도 줄 전체를 쓴다.
-  assert.match(css, /:host\(\[mobile-summary\]\) #edit-bar > \* \{ order: 5; grid-column: 1 \/ -1; \}/);
-  // 시각은 같은 칸에 겹쳐 카드 안 맨 위에 놓인다(카드 DOM·탑승권은 그대로).
-  assert.match(css, /:host\(\[mobile-summary\]:not\(\[sheet-list\]\)\) #timeline-container > \.timeline-item > \* \{ grid-area: 1 \/ 1; \}/);
-  const time = block(':host([mobile-summary]:not([sheet-list])) #timeline-container .time-badge {');
+test('휴대폰 목록: 왼쪽 시각 칸과 흰 카드의 세로 목록, 데스크톱 구간 상자 대신 이동 줄', () => {
+  // 한 칸 그리드: 날짜 → 안내 한 줄 → 목록 → 나머지 버튼. 넘기기 칸은 없다.
+  assert.match(block(':host([mobile-summary]) #results-content {'), /display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
+  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > \* \{ order: 5; \}/);
+  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > :is\(#day-title-header, #day-tabs-container\) \{ order: 0; \}/);
+  // 읽기 모드의 #edit-bar 는 display: contents 라 그 자식도 목록 아래로 간다.
+  assert.match(css, /:host\(\[mobile-summary\]\) #edit-bar > \* \{ order: 5; \}/);
+  assert.match(css, /:host\(\[mobile-summary\]\) #timeline-container > \.timeline-item \{ flex-direction: row; gap: 0\.5rem; \}/);
+  const time = block(':host([mobile-summary]) #timeline-container .time-badge {');
+  assert.match(time, /width:\s*3rem/);
   assert.match(time, /color:\s*var\(--cp-ink-2\)/);
   assert.match(time, /font-variant-numeric:\s*tabular-nums/);
-  assert.match(time, /pointer-events:\s*none/);
+  assert.match(css, /:host\(\[mobile-summary\]\) \.timeline > \.transit-info \{ display: none; \}/);
+  assert.doesNotMatch(css, /card-nav|card-row|card-next-leg|sheet-list/);
 });

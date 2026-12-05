@@ -10,20 +10,25 @@ async page => {
     window.open = (...args) => { window.__opened.push(args); return null; };
     document.getElementById('nav-popup-global')?.remove();
     await window.__smoke.openPlan(plan);
-    // The phone card's next-leg line opens directions to the next stop; give the first card a measured leg.
+    // The glass next-place panel on the phone map opens directions to the next stop; give the first stop a measured leg.
     const view = document.querySelector('ion-modal itinerary-view');
     view.lastTransitRoutes = [{ fromIndex: 0, toIndex: 1, durationMinutes: 10, displayMinutes: 10, mode: 'WALKING' }];
     view.renderTransitInfo(view.lastTransitRoutes);
   }, plan);
   const opened = () => page.evaluate(() => window.__opened.splice(0));
   const navButton = title => page.locator('ion-modal itinerary-view .schedule-card').filter({ has: page.locator('.schedule-title', { hasText: title }) }).locator('.nav-btn');
-  const nextStop = page.locator('ion-modal itinerary-view .timeline-item').first().locator('.card-next-leg');
+  const panel = page.locator('.ionic-next-place');
   const popup = page.locator('#nav-popup-global');
-  const clickNextStop = () => nextStop.evaluate(button => button.click());
+  // The panel follows the trip just opened; wait for it to name that trip's first visit.
+  const clickNextStop = async title => {
+    const button = panel.filter({ hasText: title }).getByRole('button');
+    await button.waitFor();
+    await button.evaluate(element => element.click());
+  };
 
-  // Phone cards: every stop's 길찾기 and the first card's next-leg line (to the first visit).
+  // Phone list: every stop's 길찾기 and the map panel's (to the first visit).
   await page.setViewportSize({ width: 375, height: 812 });
-  // Outside Korea: no popup, Google Maps opens in a new tab from the card and from the next-leg line.
+  // Outside Korea: no popup, Google Maps opens in a new tab from the card and from the next-place panel.
   await open(plan({ id: 'tokyo', country: 'JPN' }, [
     { type: 'attraction', time: '10:00', endTime: '11:00', title: 'Senso-ji', location: 'Senso-ji', googleMapsUrl: saved },
     { type: 'attraction', time: '12:00', endTime: '13:00', title: 'Ueno Park', location: 'Ueno Park' },
@@ -32,7 +37,7 @@ async page => {
   const fromCard = await opened();
   // The saved address is a place page; the button opens the route to that exact place instead.
   if (JSON.stringify(fromCard) !== JSON.stringify([['https://www.google.com/maps/dir/?api=1&destination=Senso-ji&destination_place_id=sensoji', '_blank', 'noopener,noreferrer']])) throw Error('Tokyo card did not open a route to the saved place: ' + JSON.stringify(fromCard));
-  await clickNextStop();
+  await clickNextStop('Senso-ji');
   const fromNextStop = await opened();
   if (JSON.stringify(fromNextStop) !== JSON.stringify(fromCard)) throw Error('Next stop and card disagree: ' + JSON.stringify(fromNextStop));
   await navButton('Ueno Park').evaluate(button => button.click());
@@ -52,7 +57,7 @@ async page => {
   const { request, days } = plan({ id: 'tokyo', country: 'JPN' }, [{ type: 'attraction', time: '10:00', endTime: '11:00', title: 'Senso-ji', location: 'Senso-ji', googleMapsUrl: saved }]);
   await open({ metadata: { request }, days });
   await navButton('Senso-ji').evaluate(button => button.click());
-  await clickNextStop();
+  await clickNextStop('Senso-ji');
   const fromMetadata = await opened();
   if (JSON.stringify(fromMetadata) !== JSON.stringify([...fromCard, ...fromCard])) throw Error('Plan with metadata.request: ' + JSON.stringify(fromMetadata));
 
@@ -81,7 +86,7 @@ async page => {
   await popup.waitFor({ state: 'detached' });
   await navButton('Gyeongbokgung').evaluate(button => button.click());
   await checkPopup('card');
-  await clickNextStop();
+  await clickNextStop('Gyeongbokgung');
   await checkPopup('next stop');
   if ((await opened()).length) throw Error('Seoul trip opened a window directly');
 
@@ -96,7 +101,7 @@ async page => {
   if ((await opened()).length) throw Error('Legacy trip opened a window directly');
   await popup.locator('.popup-close').click();
   await popup.waitFor({ state: 'detached' });
-  await clickNextStop();
+  await clickNextStop('경복궁');
   await popup.waitFor({ state: 'visible' });
   if (await popup.getAttribute('aria-label') !== '경복궁 길찾기' || (await opened()).length) throw Error('Legacy next stop did not open the popup');
   await popup.locator('.popup-close').click();

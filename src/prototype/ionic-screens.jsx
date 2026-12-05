@@ -318,7 +318,7 @@ export function PlanScreen({ user, settings }) {
   </IonContent></IonPage>;
 }
 
-// 휴대폰 기본 시트는 카드 한 장 높이다. 지도가 화면의 약 55%를 갖는다(디자인 C).
+// 휴대폰 기본 시트는 목록 첫 카드들이 보이는 높이다. 지도가 화면의 약 55%를 갖는다. ionic-shell.css 의 '다음 장소' 패널 자리도 이 값이다.
 const RESULT_SHEET_DEFAULT = 0.45;
 
 export function ResultScreen({ path, active, user, authSettled, settings }) {
@@ -332,7 +332,9 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
   // The sheet unmounts without onDidDismiss on desktop and offline; the next sheet must present before it loads.
   if (ready && (desktop || offlineMode)) setReady(false);
   const [loaded, setLoaded] = useState(false);
-  const [showEdit, setShowEdit] = useState(false);
+  // 휴대폰 지도 위 날짜 알약과 '다음 장소' 패널의 내용(itinerary-view 의 stop-focus).
+  const [stop, setStop] = useState(null);
+  const [sharing, setSharing] = useState(false);
   // A missing or failed trip has no map to show: the card takes the full width and carries its own Back.
   const [missing, setMissing] = useState(false);
   const navigate = useNavigate();
@@ -355,21 +357,17 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
   useEffect(() => {
     const view = itinerary.current;
     const onMissing = () => setMissing(true);
-    const onRecovered = () => { setMissing(false); setShowEdit(view.canEdit()); void sheet.current?.setCurrentBreakpoint(RESULT_SHEET_DEFAULT); };
-    // A row picked in the full-height list goes back to its card at the card height.
-    const onCardChosen = () => {
-      void sheet.current?.setCurrentBreakpoint(RESULT_SHEET_DEFAULT);
-      // A row far down a long list leaves the sheet scrolled; the card sits at the top of the sheet.
-      void sheet.current?.querySelector('ion-content')?.scrollToTop(0);
+    const onRecovered = () => { setMissing(false); void sheet.current?.setCurrentBreakpoint(RESULT_SHEET_DEFAULT); };
+    // A card or leg row picked at full height brings the sheet down so the map shows it, and keeps that card in sight.
+    const onCardChosen = event => {
+      if (!fullSheet.current) return;
+      void sheet.current?.setCurrentBreakpoint(RESULT_SHEET_DEFAULT).then(() => event.detail?.card?.scrollIntoView({ block: 'start' }));
     };
-    view?.addEventListener('itinerary-missing', onMissing);
-    view?.addEventListener('itinerary-recovered', onRecovered);
-    view?.addEventListener('card-chosen', onCardChosen);
-    return () => {
-      view?.removeEventListener('itinerary-missing', onMissing);
-      view?.removeEventListener('itinerary-recovered', onRecovered);
-      view?.removeEventListener('card-chosen', onCardChosen);
-    };
+    const onStop = event => setStop(event.detail);
+    const onRebuild = () => edit();
+    const events = { 'itinerary-missing': onMissing, 'itinerary-recovered': onRecovered, 'card-chosen': onCardChosen, 'stop-focus': onStop, 'rebuild-trip': onRebuild };
+    Object.entries(events).forEach(([name, handler]) => view?.addEventListener(name, handler));
+    return () => Object.entries(events).forEach(([name, handler]) => view?.removeEventListener(name, handler));
   // `ready`: the sheet renders a new view each time it presents.
   }, [loaded, desktop, offlineMode, ready]);
   // A page kept in the outlet must not carry the last trip's state into the next one.
@@ -389,8 +387,13 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
     const view = mapView.current;
     if (!view) return undefined;
     view.getFrameInsets = desktop ? undefined : () => {
-      const backBottom = view.closest('.ionic-result-page')?.querySelector('.ionic-result-back')?.getBoundingClientRect().bottom;
-      return sheetFramePadding(view.getBoundingClientRect(), backBottom ?? 0, RESULT_SHEET_DEFAULT);
+      const page = view.closest('.ionic-result-page');
+      const backBottom = page?.querySelector('.ionic-result-back')?.getBoundingClientRect().bottom;
+      // The next-place panel sits on the map just above the sheet; frame the route above it too.
+      const stage = view.getBoundingClientRect();
+      const panelTop = page?.querySelector('.ionic-next-place')?.getBoundingClientRect().top;
+      const cover = panelTop ? Math.max(RESULT_SHEET_DEFAULT, (stage.bottom - panelTop) / (stage.height || 1)) : RESULT_SHEET_DEFAULT;
+      return sheetFramePadding(stage, backBottom ?? 0, cover);
     };
     if (desktop) return undefined;
     // Rotation keeps the map's centre, which pushes a route framed above the sheet off the top.
@@ -432,12 +435,9 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
     const view = itinerary.current;
     if (!view) return;
     view.setSessionUser(user?.uid || null);
-    let cancelled = false;
-    setShowEdit(false);
     setMissing(false);
     const match = path.match(/^\/(view|share)\/([a-zA-Z0-9]+)$/);
-    if (match) void view.loadItineraryById(match[2], { sharedOnly: match[1] === 'share', userId: user?.uid })
-      .then(() => { if (!cancelled) setShowEdit(view.canEdit()); });
+    if (match) void view.loadItineraryById(match[2], { sharedOnly: match[1] === 'share', userId: user?.uid });
     else if (path === '/view') {
       if (generatedPlan?.userId === user?.uid) {
         view.showResults(generatedPlan.plan);
@@ -446,9 +446,8 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
         generatedPlan = null;
         if (!view.restoreDraft()) navigate(view.state.savedDraftId ? `/view/${view.state.savedDraftId}` : '/plan', { replace: true });
       }
-      setShowEdit(view.canEdit());
     }
-    return () => { cancelled = true; view.cancelPendingLoad(); };
+    return () => view.cancelPendingLoad();
   }, [ready, desktop, loaded, active, authSettled, path, user?.uid, navigate, offlineMode]);
 
   // Generation success clears the planner, so the result's own request is the only copy of the inputs.
@@ -503,10 +502,23 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
     navigate(window.history.state?.idx > 0 ? -1 : '/');
   };
 
+  const share = async () => {
+    setSharing(true);
+    try { await itinerary.current?.shareItinerary(); } finally { setSharing(false); }
+  };
+  // On a phone the map carries the day, share and the next stop (soft minimal); the desktop keeps them in its schedule column.
+  const overlay = !desktop && !missing && stop;
   const map = <IonContent fullscreen scrollY={false} className="ionic-map-content">
       <map-view ref={mapView} />
-      <IonButton className="ionic-result-back" size="small" onClick={() => void back()}>{t('shellBack')}</IonButton>
-      {showEdit && <IonButton className="ionic-result-edit" size="small" onClick={edit}>{t('editItineraryBtn')}</IonButton>}
+      <IonButton className="ionic-result-back" aria-label={t('shellBack')} onClick={() => void back()}><span aria-hidden="true">←</span></IonButton>
+      {overlay && <p className="ionic-day-pill">{stop.day}</p>}
+      {overlay && <IonButton className="ionic-result-share" aria-label={t('shareItineraryBtn')} disabled={sharing} onClick={() => void share()}><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg></IonButton>}
+      {overlay && stop.next && <section className="ionic-next-place" aria-label={t('nextPlaceLabel')}>
+        {/* A constant SVG from itinerary-render-helpers.js ICON, never trip data. */}
+        <span className="ionic-next-place-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stop.next.icon }} />
+        <p><span>{t('nextPlaceLabel')}</span><strong>{[stop.next.title, stop.next.travel].filter(Boolean).join(' · ')}</strong></p>
+        <button type="button" onClick={event => itinerary.current?.openNextDirections(event.currentTarget)}>{t('directionsBtn')}</button>
+      </section>}
     </IonContent>;
   const schedule = <><div className="ionic-sheet-settings">{missing && <button className="ionic-result-missing-back" onClick={() => void back()}><span aria-hidden="true">←</span> {t('shellBack')}</button>}{settings}</div>{loaded === false && <p className="ionic-result-loading" role="status">{t('resultLoading')}</p>}{loaded === null && <div role="alert"><p>{t('discoveryScreenFailed')}</p><button onClick={() => window.location.reload()}>{t('discoveryScreenReload')}</button></div>}<itinerary-view ref={itinerary} day-editing="" mobile-summary={desktop ? undefined : ''} /></>;
 
@@ -527,8 +539,8 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
       <IonModal ref={sheet} className="ionic-result-sheet" canDismiss={!active} isOpen={active} animated={!reducedMotion}
       breakpoints={[0.2, RESULT_SHEET_DEFAULT, 1]} initialBreakpoint={RESULT_SHEET_DEFAULT} backdropBreakpoint={RESULT_SHEET_DEFAULT}
       handle handleBehavior="cycle" expandToScroll={false} onDidPresent={() => { nameSheet(); setReady(true); }}
-      onIonBreakpointDidChange={event => { fullSheet.current = event.detail.breakpoint > RESULT_SHEET_DEFAULT; nameSheet(); itinerary.current?.toggleAttribute('sheet-list', fullSheet.current); }}
-      onDidDismiss={() => { setReady(false); itinerary.current?.removeAttribute('sheet-list'); }}>
+      onIonBreakpointDidChange={event => { fullSheet.current = event.detail.breakpoint > RESULT_SHEET_DEFAULT; nameSheet(); }}
+      onDidDismiss={() => setReady(false)}>
         <IonContent className="ionic-result-sheet-content">{schedule}</IonContent>
       </IonModal>
     </>}

@@ -36,12 +36,13 @@ test('상세 폼의 생성 복구 버튼은 테두리다(주 버튼은 폼의 �
   assert.match(read('prototype/ionic-screens.jsx'), /phase === 'form' && canRecover && <IonButton fill="outline"/);
 });
 
-test('휴대폰 일정 카드: 넘기기 버튼과 다음 구간 줄은 채우지 않는다(채운 버튼은 저장 하나)', () => {
-  const nav = rule(css, ':host([mobile-summary]) .card-nav button');
-  assert.match(nav, /background:\s*var\(--cp-sunken\)/);
-  assert.match(nav, /color:\s*var\(--cp-ink\)/);
-  assert.match(rule(css, ':host([mobile-summary]) .card-next-leg'), /background:\s*var\(--cp-sunken\)/);
-  assert.doesNotMatch(css, /\.card-(nav|next-leg)[^{}]*\{[^}]*background:\s*var\(--cp-ink\)/);
+test('휴대폰 일정 목록: 이동 줄과 다시 만들기는 채우지 않는다(시트의 채운 버튼은 저장 하나, 지도 위는 길찾기 하나)', () => {
+  assert.match(rule(css, ':host([mobile-summary]) .leg-row'), /background:\s*transparent/);
+  assert.match(rule(css, '.rebuild-btn'), /background:\s*transparent/);
+  assert.doesNotMatch(css, /\.(leg-row|rebuild-btn)[^{}]*\{[^}]*background:\s*var\(--cp-ink\)/);
+  // 지도 위에서 잉크로 채운 것은 '다음 장소' 패널의 길찾기뿐이다(둥근 버튼·날짜 알약은 유리).
+  const mapFilled = (shell.match(/[^{}]*\.ionic-(?:result-(?:back|share)|day-pill|next-place)[^{}]*\{[^}]*background:\s*var\(--cp-ink\)[^}]*\}/g) || []).map(found => found.slice(0, found.indexOf('{')).trim());
+  assert.deepEqual(mapFilled, ['.ionic-next-place button']);
 });
 
 test("일정 카드의 '확정' 배지는 보라 글자·테두리에 글자를 함께 둔다", () => {
@@ -75,5 +76,5 @@ test('출발 카드의 보라는 예약일 때만이고 배경에는 쓰지 않�
   assert.equal(backgrounds.length, 1);
   assert.match(backgrounds[0], /[^-]color:\s*var\(--cp-surface\)/);
   // 초록과 파랑은 버튼·배지에 쓰지 않는다.
-  assert.doesNotMatch(css, /\.(anchor-badge|departure-card|card-departure|card-nav|card-next-leg)[^{}]*\{[^}]*--cp-(start|stop)/);
+  assert.doesNotMatch(css, /\.(anchor-badge|departure-card|card-departure|leg-row)[^{}]*\{[^}]*--cp-(start|stop)/);
 });

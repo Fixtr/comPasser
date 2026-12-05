@@ -8,7 +8,7 @@ import { refreshHours } from './itinerary-hours.js';
 import { refreshRainBanner } from './rain-banner.js';
 import { refreshReplanButton } from './itinerary-replan.js';
 import { refreshDepartureCard } from './departure-card.js';
-import { syncCardCarousel } from './card-carousel.js';
+import { syncPhoneList } from './phone-stop-list.js';
 import { openVisitTimeEditor } from './visit-time-editor.js';
 import { attachStopNoteControl } from './stop-note-editor.js';
 import { stopNoteKeys } from '../services/stop-notes.mjs';
@@ -109,7 +109,7 @@ function emptyDayItem() {
   return fallbackItem;
 }
 
-/** 그날 카드의 버튼을 잇는 데 필요한 값. 휴대폰 상세 보기(card-carousel.js)도 같은 값을 쓴다. */
+/** 그날 카드의 버튼을 잇는 데 필요한 값. 휴대폰 상세 보기(phone-stop-list.js)도 같은 값을 쓴다. */
 export function cardContext(view, dayData) {
   const tripId = view.visitTripId;
   const userId = view.state.userId;
@@ -229,7 +229,7 @@ export function renderActiveDay(view, safePlan) {
     
     const dayData = safePlan.days[view.activeDayIndex];
     if (!dayData) {
-      syncCardCarousel(view);
+      syncPhoneList(view);
       container.style.opacity = '1';
       return;
     }
@@ -242,7 +242,7 @@ export function renderActiveDay(view, safePlan) {
     
     if (items.length === 0) {
       container.appendChild(emptyDayItem());
-      syncCardCarousel(view);
+      syncPhoneList(view);
       container.style.opacity = '1';
       return;
     }
@@ -257,8 +257,8 @@ export function renderActiveDay(view, safePlan) {
     view.renderTransitInfo(view.lastTransitRoutes);
     view.refreshEndTimeWarning(); // reservation slack is written into the cards just built
     refreshHours(view);
-    // 휴대폰 카드: 보던 카드로 돌리고, 출발 안내를 그 카드 안에 넣는다(카드가 있어야 들어간다).
-    syncCardCarousel(view);
+    // 휴대폰 목록: 이동 줄과 고른 장소를 맞추고, 출발 안내를 그 카드 안에 넣는다(카드가 있어야 들어간다).
+    syncPhoneList(view);
     refreshDepartureCard(view);
 
     // Fade In

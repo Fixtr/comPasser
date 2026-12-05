@@ -7,7 +7,7 @@ import { minutesOf } from '../services/itinerary-schedule-adjust.mjs';
 import { visitedStops } from '../services/visited-stops.mjs';
 import { transitDurationText, legModeText } from './itinerary-render-helpers.js';
 import { refreshReplanButton } from './itinerary-replan.js';
-import { isPhoneCards } from './card-carousel.js';
+import { isPhoneCards } from './phone-stop-list.js';
 
 // The advice follows the clock: run on each minute a card is up and when the screen comes back.
 export function tickDepartureCard(view) {
@@ -61,7 +61,7 @@ export function refreshDepartureCard(view) {
   view._departureLeg = legIndex;
   view._departureTimer = setTimeout(() => tickDepartureCard(view), 60000);
   if (isPhoneCards(view)) {
-    // 카드 N 의 한 줄이 N → 예약 구간이고, 그 카드를 보이면 지도도 그 구간이다. 다음 방문(next)은 카드 줄이 이미 보여 준다.
+    // 카드 N 다음의 이동 줄이 N → 예약 구간이고, 그 카드를 고르면 지도도 그 구간이다. 다음 방문(next)은 지도 위 '다음 장소' 패널이 보여 준다.
     const from = view.shadowRoot.querySelectorAll('#timeline-container > .timeline-item > .schedule-card')[legIndex];
     if (!from) return;
     const box = document.createElement('p');
