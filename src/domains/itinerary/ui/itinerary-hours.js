@@ -11,6 +11,9 @@ export function refreshHours(view) {
     if (!node || ['departure', 'arrival'].includes(item.type)) return;
     const resolved = view.lastResolvedPlaces?.find(result => result.index === index);
     const id = hoursPlaceId({ ...item, resolvedPlace: resolved?.resolvedPlace || item.resolvedPlace });
+    // The card's chip says only what the hours confirm: the visit falls inside them.
+    const openChip = node.parentElement?.querySelector('.stop-chip-open');
+    if (openChip) openChip.hidden = true;
     node.textContent = t(id ? 'hoursLoading' : 'hoursUnknown');
     node.dataset.status = 'unknown';
     if (!id) return;
@@ -19,6 +22,7 @@ export function refreshHours(view) {
         || view.activeDayIndex !== dayIndex) return;
       const status = assessVisitHours(item, day.date, data);
       node.dataset.status = status;
+      if (openChip) openChip.hidden = !['current', 'regular'].includes(status);
       node.textContent = t(item.flexible === true && ['closed', 'conflict'].includes(status) ? 'automaticVisitUnavailable'
         : {unknown:'hoursUnknown', closed:'hoursClosed', conflict:'hoursConflict', current:'hoursCurrent', regular:'hoursRegular'}[status]);
     });

@@ -952,9 +952,11 @@ test('언어가 모든 Ionic 화면에서 유지된다', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'AI plans your trip, day by day' })).toBeVisible();
   await page.goto('/login');
   await expect(page.locator('login-view h1').last()).toHaveText('Log in');
+  // The result screen keeps the language but has no switch of its own: the trip's title leads it.
   await page.goto('/share/abc123');
-  await expect(page.locator('.ionic-desktop-schedule .ionic-settings')).toBeVisible();
-  await expect(page.locator('.ionic-desktop-schedule .ionic-settings').getByRole('button', { name: '한국어' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Itinerary' })).toBeVisible();
+  await expect(page.locator('.ionic-result-page .ionic-settings')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '한국어', exact: true })).toHaveCount(0);
 });
 
 test('손님도 화면 설정의 언어 버튼으로 언어를 바꾸고 ?lang=ko 주소로 한국어를 연다', async ({ page }) => {
@@ -1681,7 +1683,8 @@ test('일정 생성 결과가 Ionic 지도·시트 화면으로 이어진다', a
   await page.setViewportSize({ width: 800, height: 390 });
   await expect.poll(() => page.evaluate(() => window.__reframed === true)).toBe(true);
   await page.setViewportSize(portrait);
-  await expect(page.locator('ion-modal.ionic-result-sheet itinerary-view').getByRole('heading', { level: 1 })).toContainText('2026-09-27');
+  // The sheet leads with the trip's title, its dates on the line under it.
+  await expect(page.locator('ion-modal.ionic-result-sheet itinerary-view').getByRole('heading', { level: 1 })).toContainText('9월 27일');
   await page.screenshot({ path: testInfo.outputPath('result-mobile.png'), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.locator('.ionic-desktop-schedule')).toBeVisible();
@@ -2113,8 +2116,10 @@ test('휴대폰 결과 시트는 이름이 있고 손잡이를 한국어로 말�
   // A missing trip says so as the page's heading and is announced.
   await expect(sheet.getByRole('heading', { level: 1, name: '일정을 찾을 수 없거나 접근 권한이 없습니다.' })).toBeVisible();
   await expect(sheet.locator('itinerary-view').getByRole('alert')).toContainText('일정을 찾을 수 없거나 접근 권한이 없습니다.');
-  // The timeline's rail line belongs to stops, not to a notice card.
-  expect(await sheet.locator('itinerary-view').evaluate(view => getComputedStyle(view.shadowRoot.getElementById('timeline-container'), '::before').display)).toBe('none');
+  // The timeline has no rail line, so none runs through a notice card either.
+  expect(await sheet.locator('itinerary-view').evaluate(view => getComputedStyle(view.shadowRoot.getElementById('timeline-container'), '::before').content)).toBe('none');
+  // The result sheet has no language switch; home and the profile keep it.
+  await expect(sheet.getByRole('button', { name: 'English', exact: true })).toHaveCount(0);
   // A missing trip opens the sheet to full height. It then covers the map and Ionic traps focus there, so it is modal.
   await expect.poll(() => sheet.evaluate(modal => modal.getCurrentBreakpoint())).toBe(1);
   await expect(page.getByRole('dialog', { name: '일정 보기' })).toHaveAttribute('aria-modal', 'true');
@@ -2133,19 +2138,23 @@ test('휴대폰 결과 시트는 이름이 있고 손잡이를 한국어로 말�
     const style = getComputedStyle(button.shadowRoot.querySelector('.button-native'));
     return [style.backgroundColor, style.backdropFilter];
   })).toEqual(['rgba(255, 255, 255, 0.8)', 'blur(12px)']);
-  await page.getByRole('button', { name: 'English' }).last().click();
+  await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('en'));
   await expect(page.getByRole('dialog', { name: 'Itinerary' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Resize itinerary sheet' })).toBeVisible();
 });
 
-test('좁은 휴대폰에서 시트 손잡이의 터치 영역이 언어 버튼을 가리지 않는다', async ({ page }) => {
+test('좁은 휴대폰에서 시트 손잡이의 터치 영역이 시트의 뒤로 버튼을 가리지 않는다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.route('**/src/domains/auth/services/firebase-auth.js', route => route.fulfill({ contentType: 'text/javascript', body: authModule }));
   await page.route('**/src/domains/itinerary/services/firestore-service.js', route => route.fulfill({ contentType: 'text/javascript', body: missingItineraryStore }));
   await page.goto('/share/abc123');
   const sheet = page.locator('ion-modal.ionic-result-sheet');
   await expect(sheet.getByRole('button', { name: '새 일정 만들기' })).toBeVisible();
-  const box = await sheet.getByRole('button', { name: 'English' }).boundingBox();
+  const back = sheet.locator('.ionic-result-missing-back');
+  await expect(back).toBeVisible();
+  const box = await back.boundingBox();
+  // The sheet's transform leaves sub-pixel heights (43.999996 for a 44px min-height).
+  expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
   const hit = await sheet.evaluate((modal, point) => modal.shadowRoot.elementFromPoint(point.x, point.y)?.className || '', { x: box.x + 2, y: box.y + 2 });
   expect(hit).not.toContain('modal-handle');
 });
@@ -2270,8 +2279,10 @@ test('여러 날 일정의 결과 화면도 h1 제목이 있다', async ({ page 
   });
   await expect(page).toHaveURL(/\/view$/);
   const heading = page.locator('ion-modal.ionic-result-sheet itinerary-view').getByRole('heading', { level: 1 });
-  await expect(heading).toContainText('2026-09-27');
-  await expect(heading).toContainText('2026-09-28');
+  // A trip of several days shows its length large and the date range under it (no longer a screen-reader-only heading).
+  await expect(heading).toBeVisible();
+  await expect(heading.locator('.trip-title')).toContainText('1박 2일');
+  await expect(heading.locator('.trip-dates')).toHaveText('9월 27일~9월 28일');
 });
 
 test('영문 페이지 스크립트가 오기 전에 누른 출발지도, 다른 계정의 저장 사본이 있어도 게스트의 출발지가 남는다', async ({ page }) => {
@@ -2580,11 +2591,12 @@ test('다시 시도 중 사용자가 옮겨 간 곳의 초점을 뺏지 않는�
   await expect(view.getByRole('button', { name: '다시 시도' })).toBeVisible();
   await page.evaluate(() => { window.holdLoad = new Promise(done => { window.releaseLoad = done; }); });
   await view.getByRole('button', { name: '다시 시도' }).click();
-  const language = page.getByRole('button', { name: 'English' }).first();
-  await language.focus();
+  // Somewhere else on the page: the sheet's own Back (a missing trip hides the map, and the result screen has no language switch).
+  const elsewhere = page.locator('.ionic-result-missing-back:visible');
+  await elsewhere.focus();
   await page.evaluate(() => window.releaseLoad());
   await expect(view.getByRole('button', { name: '다시 시도' })).toBeVisible();
-  await expect(language).toBeFocused();
+  await expect(elsewhere).toBeFocused();
 });
 
 test('다시 시도한 일정이 없으면 복구로 치지 않고 초점을 잃지 않는다', async ({ page }) => {
@@ -2832,8 +2844,9 @@ test('OS 다크와 저장된 옛 테마 값에도 홈·결과·공유 화면이 
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('theme', 'dark');
   });
-  const expectLight = async () => {
-    await expect(page.locator('.ionic-settings:visible button[lang]').first()).toBeVisible();
+  // Result screens have no settings group (no language switch); home has one with the language button only.
+  const expectLight = async ({ settings = true } = {}) => {
+    if (settings) await expect(page.locator('.ionic-settings:visible button[lang]').first()).toBeVisible();
     await expect(page.locator('.ionic-settings button:not([lang])')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /다크 모드|라이트 모드|Dark mode|Light mode/ })).toHaveCount(0);
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F2F4F6');
@@ -2854,11 +2867,11 @@ test('OS 다크와 저장된 옛 테마 값에도 홈·결과·공유 화면이 
   await page.locator('.ionic-home h1:visible').waitFor();
   await expectLight();
   await openUnsavedDraft(page);
-  await expectLight();
+  await expectLight({ settings: false });
   await page.route('**/src/domains/itinerary/services/firestore-service.js', route => route.fulfill({ contentType: 'text/javascript', body: missingItineraryStore }));
   await page.goto('/share/abc123');
   await expect(page.locator('ion-modal.ionic-result-sheet').getByRole('button', { name: '새 일정 만들기' })).toBeVisible();
-  await expectLight();
+  await expectLight({ settings: false });
 });
 
 test('/ 다음 /home 으로 가면 숨은 / 페이지는 코스를 다시 가져오지 않는다', async ({ page }) => {

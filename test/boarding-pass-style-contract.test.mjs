@@ -68,7 +68,7 @@ test('탑승권이 읽는 토큰과 그 값이 그대로다', () => {
   const used = [...new Set([...source.matchAll(/var\(--cp-([a-z0-9-]+)\)/g)].map(m => m[1]))].sort();
   assert.deepEqual(used, ['anchor', 'font', 'ink', 'mono', 'muted', 'radius', 'rule', 'rule-hard', 'surface']);
   const pinned = {
-    surface: '#FFFFFF', ink: '#101010', muted: '#45454b', rule: '#808087', 'rule-hard': '#101010', anchor: '#5820b0', radius: '8px',
+    surface: '#FFFFFF', ink: '#101010', muted: '#4E5968', rule: '#808087', 'rule-hard': '#101010', anchor: '#5820b0', radius: '8px',
     // 글꼴이 바뀌어도 공유 이미지가 바뀐다. 여러 줄로 적힌 값이라 공백을 한 칸으로 줄여 비교한다.
     font: "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Segoe UI', 'Malgun Gothic', Roboto, 'Noto Sans KR', system-ui, sans-serif",
     mono: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",

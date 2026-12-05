@@ -321,7 +321,7 @@ export function PlanScreen({ user, settings }) {
 // 휴대폰 기본 시트는 카드 한 장 높이다. 지도가 화면의 약 55%를 갖는다(디자인 C).
 const RESULT_SHEET_DEFAULT = 0.45;
 
-export function ResultScreen({ path, active, user, authSettled, settings }) {
+export function ResultScreen({ path, active, user, authSettled }) {
   const itinerary = useRef(null);
   const location = useLocation();
   const [offline, setOffline]=useState(navigator.onLine===false);
@@ -508,12 +508,13 @@ export function ResultScreen({ path, active, user, authSettled, settings }) {
       <IonButton className="ionic-result-back" size="small" onClick={() => void back()}>{t('shellBack')}</IonButton>
       {showEdit && <IonButton className="ionic-result-edit" size="small" onClick={edit}>{t('editItineraryBtn')}</IonButton>}
     </IonContent>;
-  const schedule = <><div className="ionic-sheet-settings">{missing && <button className="ionic-result-missing-back" onClick={() => void back()}><span aria-hidden="true">←</span> {t('shellBack')}</button>}{settings}</div>{loaded === false && <p className="ionic-result-loading" role="status">{t('resultLoading')}</p>}{loaded === null && <div role="alert"><p>{t('discoveryScreenFailed')}</p><button onClick={() => window.location.reload()}>{t('discoveryScreenReload')}</button></div>}<itinerary-view ref={itinerary} day-editing="" mobile-summary={desktop ? undefined : ''} /></>;
+  // No language switch here: the trip's title leads the sheet; the switch stays on home and the profile.
+  const schedule = <>{missing && <div className="ionic-sheet-settings"><button className="ionic-result-missing-back" onClick={() => void back()}><span aria-hidden="true">←</span> {t('shellBack')}</button></div>}{loaded === false && <p className="ionic-result-loading" role="status">{t('resultLoading')}</p>}{loaded === null && <div role="alert"><p>{t('discoveryScreenFailed')}</p><button onClick={() => window.location.reload()}>{t('discoveryScreenReload')}</button></div>}<itinerary-view ref={itinerary} day-editing="" mobile-summary={desktop ? undefined : ''} /></>;
 
   if (offlineMode) {
     const id=path.match(/^\/view\/([a-zA-Z0-9]+)$/)?.[1];
     const saved=offlineTrips.get(user?.uid,id);
-    return <IonPage><IonContent className="ion-padding shell-content"><div className="ionic-page-nav"><button onClick={()=>navigate(window.history.state?.idx > 0 ? -1 : '/profile/trips')}><span aria-hidden="true">←</span> {t('shellBack')}</button>{settings}</div><section className="flow-page">
+    return <IonPage><IonContent className="ion-padding shell-content"><div className="ionic-page-nav"><button onClick={()=>navigate(window.history.state?.idx > 0 ? -1 : '/profile/trips')}><span aria-hidden="true">←</span> {t('shellBack')}</button></div><section className="flow-page">
       <h1>{saved?.title || t('tabTrips')}</h1><p role="status">{t('offlineNotice')}</p>
       {saved ? <><p>{t('offlineSavedAt').replace('{0}',new Date(saved.savedAt).toLocaleString(getLang()==='en'?'en-US':'ko-KR'))}</p>{normalizeData(saved.itineraryPlan).days.map(day=><section key={day.day} className="offline-day"><h2>{t('day_n').replace('{0}', day.day)} · {day.date}</h2>{day.scheduleItems.map(item=>localizeBoundaryItem(item,getLang())).map((item,index)=><article key={index}><strong>{item.time} – {item.endTime}</strong><h3>{(!item.stayUnsetLabel && item.resolvedName) || item.title}</h3><p>{item.stayUnsetLabel || item.selectedPlace?.formattedAddress || item.verifiedPlace?.formattedAddress || item.resolvedAddress || item.location}</p></article>)}</section>)}</> : <p>{t('offlineEmpty')}</p>}
     </section></IonContent></IonPage>;

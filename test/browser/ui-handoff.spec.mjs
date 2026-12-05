@@ -700,7 +700,8 @@ test('switching language on a result re-renders the timeline without a new map r
  const profile=page.locator('profile-view[data-active]');await profile.locator('.btn-offline').click();await profile.locator('.btn-view').click();
  const view=page.locator('itinerary-view:visible');await expect(view.locator('#day-tabs-container')).toContainText('1일차');
  await page.evaluate(()=>{window.mapDays=[]});
- await page.locator('.ionic-desktop-schedule').getByRole('button',{name:'English',exact:true}).click();
+ // The result screen has no language switch of its own (home and the profile do); switch the way that button does.
+ await page.evaluate(async()=>(await import('/src/utils/i18n.js')).setLang('en'));
  await expect(view.locator('#day-tabs-container')).toContainText('Day 1');await expect(view.locator('#timeline-container')).not.toContainText('방문 시간 수정');
  expect(await page.evaluate(()=>window.mapDays.length)).toBe(0);
 });

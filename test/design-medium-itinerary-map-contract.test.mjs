@@ -41,15 +41,15 @@ test('카드 안 보조 버튼(길찾기·리뷰)은 링크 배지와 같은 선
   assert.doesNotMatch(css, /1\.5px solid/, '테두리 굵기가 1.5px 로 갈라지지 않는다');
 });
 
-test('데스크톱 일정의 시간 칸은 64px, 번호 노드는 칸과 카드 사이 24px 틈에 든다', () => {
-  assert.match(rule(css, '.time-badge'), /width:\s*64px/);
-  assert.match(rule(css, '.timeline-item'), /gap:\s*1\.5rem/);
-  // 노드의 left 는 카드의 3px 왼쪽 띠 안쪽에서 잰다. 띠만큼 더 빼야 노드 가운데가 틈(64~88px) 가운데(76px)에 온다.
-  assert.match(rule(css, '.timeline::before'), /left:\s*calc\(64px \+ 0\.75rem - 1px\)/);
-  assert.match(rule(css, '.schedule-card::before'), /left:\s*calc\(-0\.75rem - 3px\)/);
+test('일정의 시간 칸은 3rem 이고 카드와 0.5rem 띄운다. 세로 줄기와 번호 노드는 없다', () => {
+  assert.match(rule(css, '.time-badge'), /width:\s*3rem/);
+  assert.match(rule(css, '.time-badge'), /text-align:\s*left/);
+  assert.match(rule(css, '.timeline-item'), /gap:\s*0\.5rem/);
+  // 구간·장소 추가 줄은 카드 글이 시작하는 자리(시간 칸 + 틈)에 맞춘다.
   for (const selector of ['.insert-slot', '.transit-info']) {
-    assert.match(rule(css, selector), /padding-left:\s*calc\(64px \+ 1\.5rem\)/, selector);
+    assert.match(rule(css, selector), /padding-left:\s*calc\(3rem \+ 0\.5rem\)/, selector);
   }
+  assert.doesNotMatch(css, /\.timeline::before|\.schedule-card::before/);
   assert.doesNotMatch(css, /100px/);
 });
 

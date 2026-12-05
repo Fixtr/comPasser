@@ -1,5 +1,5 @@
 import { t } from '../../../utils/i18n.js';
-import { escapeHtml } from '../../../utils/html-safety.mjs';
+import { stayChipText } from './itinerary-schedule-card.js';
 import { refreshHours } from './itinerary-hours.js';
 import { refreshRainBanner } from './rain-banner.js';
 import { refreshDepartureCard } from './departure-card.js';
@@ -126,11 +126,15 @@ export function applyTransitDelaysToActiveDay(view, transitRoutes) {
   view.refreshTransitNotice();
   view.refreshCostSummary();
 
+  // 실측으로 바뀐 시각은 카드를 다시 그리지 않고 시각과 체류 칩만 고쳐 쓴다.
   const badges = view.shadowRoot.querySelectorAll('#timeline-container .time-badge');
+  const stays = view.shadowRoot.querySelectorAll('#timeline-container .stop-chip-stay');
   scheduleItems.forEach((item, idx) => {
-    const badge = badges[idx];
-    if (!badge) return;
-    badge.innerHTML = item.endTime ? `${escapeHtml(item.time)} - <br>${escapeHtml(item.endTime)}` : escapeHtml(item.time);
+    if (badges[idx]) badges[idx].textContent = item.time || '';
+    const stay = stays[idx];
+    if (!stay) return;
+    stay.textContent = stayChipText(item);
+    stay.hidden = !stay.textContent;
   });
   refreshHours(view);
   refreshRainBanner(view);

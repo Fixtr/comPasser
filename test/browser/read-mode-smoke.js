@@ -36,9 +36,10 @@ async page => {
   await toggle.waitFor();
   await page.evaluate(() => { window.__events = []; window.gtag = (...args) => { window.__events.push(args); }; });
   await expectEdit(false, 'on open');
-  // Read mode keeps the title, address, stay and directions.
+  // Read mode keeps the title, address, stay (now a chip) and directions.
   const meta = await shown('.schedule-meta').nth(1).innerText();
-  if (await shown('.nav-btn').count() !== 3 || !meta.includes('서울 성동구 뚝섬로 273') || !meta.includes('1시간')) throw Error('Read mode lost directions, the address or the stay');
+  const stay = await shown('.schedule-card').nth(1).locator('.stop-chip-stay').innerText();
+  if (await shown('.nav-btn').count() !== 3 || !meta.includes('서울 성동구 뚝섬로 273') || !stay.includes('1시간')) throw Error('Read mode lost directions, the address or the stay');
 
   // Details are folded and open from the keyboard with the same content as before.
   const details = page.locator('itinerary-view .schedule-details');

@@ -21,7 +21,7 @@ async page => {
     if(items[0].time!=='09:00'||items[0].endTime!=='') throw Error('Requested departure changed to preparation start');
     if(items[3].endTime!=='12:27'||items[4].time!=='12:54') throw Error('Measured morning block not repaired');
   });
-  await page.waitForFunction(()=>document.querySelector('itinerary-view').shadowRoot.querySelectorAll('.time-badge')[3]?.textContent.includes('12:27'));
+  await page.waitForFunction(()=>document.querySelector('itinerary-view').shadowRoot.querySelectorAll('.time-badge')[4]?.textContent==='12:54');
   if(await page.locator('itinerary-view #anchor-time-warning').isVisible()) throw Error('Resolved anchor conflict still shown');
   if(!(await page.locator('itinerary-view #cost-summary').textContent()).includes('비용 미확인')) throw Error('Missing costs shown as free');
   await page.locator('itinerary-view #save-itinerary-btn').click();

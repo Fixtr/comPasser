@@ -45,8 +45,11 @@ test('카드·지면·눌린 영역은 선 없이도 명도 차로 갈린다', (
 });
 
 test('본문과 보조 글자는 어느 지면에서도 4.5:1 을 넘는다 (WCAG 1.4.3)', () => {
+  // 보조 글자는 회청색 한 단계다. 채운 버튼의 hover(fill-strong)와 상태색 옅은 배경 위에도 놓인다.
+  assert.equal(token('ink-2'), '#4E5968');
+  assert.equal(token('muted'), token('ink-2'));
   for (const text of ['ink', 'ink-2', 'muted']) {
-    for (const background of ['paper', 'surface', 'sunken']) {
+    for (const background of ['paper', 'surface', 'sunken', 'fill-strong', 'ok-bg', 'warn-bg', 'danger-bg']) {
       assert.ok(contrast(token(text), token(background)) >= 4.5, `${text} on ${background}`);
     }
   }
@@ -82,10 +85,14 @@ test('유리 위의 글자와 테두리는 뒤가 검정이어도 4.5:1, 3:1 을
   }
 });
 
-test('첫 장소 번호는 초록 바탕에서도 4.5:1, 테두리는 카드 위에서 3:1 을 넘는다', () => {
-  const node = block('.timeline-item:first-child .schedule-card::before');
-  assert.ok(contrast(tokenOf(node, 'color'), tokenOf(node, 'background')) >= 4.5);
-  assert.ok(contrast(tokenOf(node, 'border-color'), token('surface')) >= 3);
+test('카드 칩의 글자는 제 바탕에서 4.5:1 을 넘는다 (WCAG 1.4.3)', () => {
+  // 체류 칩은 지면 회색, 영업 칩은 옅은 초록이다. 칩은 흰 카드 위에 있고, 방문 완료로 흐려지지 않는다.
+  for (const selector of ['.stop-chip {', '.stop-chip-open {']) {
+    const chip = block(selector);
+    assert.ok(contrast(tokenOf(chip, 'color'), tokenOf(chip, 'background')) >= 4.5, selector);
+  }
+  // 설명 한 줄과 영업시간 문장은 보조 글자색이다.
+  assert.equal(tokenOf(block('.stop-desc {'), 'color'), token('ink-2'));
 });
 
 test('이동 거리와 장소 추가 버튼은 글자를 흐리지 않는다', () => {
@@ -96,7 +103,8 @@ test('이동 거리와 장소 추가 버튼은 글자를 흐리지 않는다', (
 });
 
 test('다녀온 카드는 흐려져도 본문과 보조 글자가 4.5:1 을 넘는다', () => {
-  const opacity = Number(style.match(/\.schedule-card\[data-visited\] > :not\(\.visited-btn, \.schedule-title-row\)[^{]*\{ opacity: ([\d.]+); \}/)[1]);
+  // 칩은 흐리지 않는다: .85 로 흐리면 옅은 초록 칩이 3.51:1, 회색 칩이 4.49:1 이다.
+  const opacity = Number(style.match(/\.schedule-card\[data-visited\] > :not\(\.visited-btn, \.schedule-title-row, \.stop-chips\)[^{]*\{ opacity: ([\d.]+); \}/)[1]);
   for (const text of ['ink', 'ink-2', 'muted']) {
     assert.ok(contrast(faded(token(text), token('surface'), opacity), token('surface')) >= 4.5, `${text} at ${opacity}`);
   }

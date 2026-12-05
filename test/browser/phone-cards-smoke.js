@@ -80,16 +80,18 @@ async page => {
   if (!advice.includes('13:32 출발') || !advice.includes('10분 전 도착')) throw Error('Departure advice wrong: ' + advice);
   if (await root.locator('.card-departure').count() !== 1 || await root.locator('#departure-card').isVisible()) throw Error('Departure advice shown twice');
 
-  // Slim card: time, name, booking badge, next leg, advice and a details button; an hours problem only when there is
-  // one; a private note as a marker. Everything else waits in the details.
+  // Slim card: time, name, a description line, status chips, booking badge, next leg, advice and a details button; an hours problem
+  // only when there is one; a private note as a marker. Everything else waits in the details. These fixtures have no description.
   const parts = index => cards.nth(index).locator('.schedule-card > *').evaluateAll(nodes => nodes
     .filter(node => getComputedStyle(node).display !== 'none' && node.getClientRects().length).map(node => node.className.split(' ')[0]).sort().join());
-  await waitFor(async () => await parts(1) === 'card-departure,card-detail-btn,card-next-leg,schedule-title-row,stop-note-label', 'Card 2 is not slim: ' + await parts(1));
+  await waitFor(async () => await parts(1) === 'card-departure,card-detail-btn,card-next-leg,schedule-title-row,stop-chips,stop-note-label', 'Card 2 is not slim: ' + await parts(1));
   if (await cards.nth(1).locator('.stop-note-label').textContent() !== '개인 메모') throw Error('The note marker has no words');
-  await waitFor(async () => await parts(3) === 'card-detail-btn,schedule-title-row,visit-hours', 'The hours problem is not on card 4: ' + await parts(3));
+  // One start time, and the stay as a chip instead of an end time.
+  if (await cards.nth(1).locator('.time-badge').textContent() !== '10:00' || await cards.nth(1).locator('.stop-chip-stay').textContent() !== '1시간 체류') throw Error('The card does not show one time and a stay chip');
+  await waitFor(async () => await parts(3) === 'card-detail-btn,schedule-title-row,stop-chips,visit-hours', 'The hours problem is not on card 4: ' + await parts(3));
   if (await cards.nth(3).locator('.visit-hours').getAttribute('data-status') !== 'closed' && await cards.nth(3).locator('.visit-hours').getAttribute('data-status') !== 'conflict') throw Error('Card 4 shows hours that are fine');
   // The booking card also says how its arrival stands (spare or late minutes, from the measured leg).
-  await waitFor(async () => await parts(2) === 'card-detail-btn,card-next-leg,fixed-slack,schedule-title-row', 'Card 3 shows other than its essentials: ' + await parts(2));
+  await waitFor(async () => await parts(2) === 'card-detail-btn,card-next-leg,fixed-slack,schedule-title-row,stop-chips', 'Card 3 shows other than its essentials: ' + await parts(2));
   const detailButton = cards.nth(1).locator('.card-detail-btn');
   if (await detailButton.getAttribute('aria-label') !== '해변 자세히' || (await detailButton.boundingBox()).height < 44) throw Error('The details button is unnamed or small');
 

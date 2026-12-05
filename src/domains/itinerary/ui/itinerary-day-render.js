@@ -14,15 +14,15 @@ import { attachStopNoteControl } from './stop-note-editor.js';
 import { stopNoteKeys } from '../services/stop-notes.mjs';
 import { localizeBoundaryItem } from '../../planner/services/planner-constraints.mjs';
 import { Capacitor } from '@capacitor/core';
+import { tripHeading } from '../services/itinerary-title.mjs';
 
-// The page's h1. A single day shows it; several days keep it for screen readers only, above their day tabs.
+// The page's h1 at the top of the schedule: the trip ('도쿄 3박 4일') large, its dates on the line below.
 export function renderPageHeading(view, days) {
   const headerEl = view.shadowRoot.getElementById('day-title-header');
   if (!headerEl) return;
-  const several = days.length > 1;
-  const dates = several ? `${days[0]?.date || ''} – ${days.at(-1)?.date || ''}` : days[0]?.date || '';
-  headerEl.textContent = (t('itineraryHeader') || '{0}').replace('{0}', dates);
-  headerEl.classList.toggle('visually-hidden', several);
+  const plan = view.currentItinerary;
+  const { title, dates } = tripHeading({ request: plan?.request || plan?.metadata?.request, days }, getLang());
+  headerEl.innerHTML = `<span class="trip-title">${escapeHtml(title)}</span>${dates ? `<span class="trip-dates">${escapeHtml(dates)}</span>` : ''}`;
   headerEl.style.display = 'block';
 }
 

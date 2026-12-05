@@ -231,7 +231,9 @@ test('휴대폰 카드의 넘기기·자세히는 주 버튼보다 옅은 선 �
 test('휴대폰 카드: 넘기기는 날짜 줄 오른쪽, 시각은 카드 안 제목 위', () => {
   assert.match(block(':host([mobile-summary]) #results-content {'), /display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\) auto;/);
   assert.match(css, /:host\(\[mobile-summary\]\) #results-content > \* \{ order: 5; grid-column: 1 \/ -1; \}/);
-  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > :is\(#day-title-header, #day-tabs-container\) \{ order: 0; grid-column: 1; \}/);
+  // 일정 이름과 날짜 줄은 시트 맨 위 한 줄 전체, 날짜 탭은 넘기기 왼쪽이다.
+  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > #day-title-header \{ order: -2; \}/);
+  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > #day-tabs-container \{ order: 0; grid-column: 1; \}/);
   assert.match(css, /:host\(\[mobile-summary\]\) #results-content > #card-nav \{ order: 0; grid-column: 2; \}/);
   // 읽기 모드의 #edit-bar 는 display: contents 라 그 자식도 줄 전체를 쓴다.
   assert.match(css, /:host\(\[mobile-summary\]\) #edit-bar > \* \{ order: 5; grid-column: 1 \/ -1; \}/);

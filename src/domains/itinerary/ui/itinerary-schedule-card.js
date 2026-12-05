@@ -23,9 +23,36 @@ function fallbackDuration(item) {
   return t('durationMinutes').replace('{0}', mins);
 }
 
+/** 체류 칩 글자('1시간 체류'). 시각 둘로 잴 수 없으면 '' 이라 칩을 숨긴다. */
+export function stayChipText(item) {
+  const stay = fallbackDuration(item);
+  return stay ? t('stayChip').replace('{0}', stay) : '';
+}
+
+// 카드 설명 한 줄: 방문지에 이미 있는 값(AI 설명, 없으면 장소 찾기 목적)만 쓴다. 출발·도착·예약의 설명은 앱이 넣은 정해진 문구라 그리지 않는다.
+function stopDescription(item) {
+  if (['departure', 'arrival', 'AnchorSchedule'].includes(item.type)) return '';
+  const text = [item.description, item.placeIntent?.purpose].find(value => typeof value === 'string' && value.trim());
+  return text ? text.trim() : '';
+}
+
+// 예전 AI 응답의 이동 문구에서 시간만 뽑는다(예: 약 15분, 1시간 10분). 새 응답은 이 칸을 비워 둔다.
+function legacyTransitMeta(item) {
+  const info = typeof item.transitInfo === 'string' ? item.transitInfo : '';
+  const transitTime = info.match(/(?:약\s*)?(\d+\s*시간)?\s*(\d+\s*분)/)?.[0];
+  // 전체 소요 시간과 이동 시간이 다른 경우 혹은 이동 관련 키워드가 있는 경우에만 표시
+  if (!transitTime || (item.duration === transitTime && !info.includes('이동') && !info.includes('도보'))) return '';
+  return ` <span class="gemini-transit-meta">${t('transitTimeMeta').replace('{0}', transitTime)}</span>`;
+}
+
 // visited is undefined when the trip has no stable id, so no visited toggle is drawn.
 export function renderScheduleCard(scheduleItem, idx, editable, visited) {
-  const timeDisplay = scheduleItem.endTime ? `${escapeHtml(scheduleItem.time)} - <br>${escapeHtml(scheduleItem.endTime)}` : escapeHtml(scheduleItem.time);
+  // 시작 시각 하나만 적는다. 끝 시각은 체류 칩이 길이로 알린다.
+  const timeDisplay = escapeHtml(scheduleItem.time);
+  const description = stopDescription(scheduleItem);
+  const stay = stayChipText(scheduleItem);
+  // 잴 수 있는 체류는 칩이 맡는다. 시계 줄에는 저장된 문구('고정 일정' 등)와 예전 AI 이동 시간만 남는다.
+  const durationMeta = `${stay ? '' : escapeHtml(scheduleItem.duration || '')}${legacyTransitMeta(scheduleItem)}`.trim();
 
   // location이 객체(좌표)일 수 있으므로 안전하게 문자열 변환
   const locationStr = typeof scheduleItem.location === 'string'
@@ -62,6 +89,10 @@ export function renderScheduleCard(scheduleItem, idx, editable, visited) {
         ${scheduleItem.type === 'AnchorSchedule' && scheduleItem.flexible !== true ? `<span class="anchor-badge" data-i18n="anchorBadge">${t('anchorBadge')}</span>` : ''}
         ${editHtml}
       </div>
+      ${description ? `<p class="stop-desc">${escapeHtml(description)}</p>` : ''}
+      <!-- 영업 칩은 refreshHours 가 영업시간을 확인한 뒤 켠다. 낭독은 .visit-hours 문장이 맡는다. -->
+      <div class="stop-chips"><span class="stop-chip stop-chip-open" aria-hidden="true" hidden>${escapeHtml(t('hoursOpenChip'))}</span><span class="stop-chip stop-chip-stay"${stay ? '' : ' hidden'}>${escapeHtml(stay)}</span></div>
+      <p class="visit-hours" role="status" ${['departure', 'arrival'].includes(scheduleItem.type) ? 'hidden' : ''}></p>
       ${isFixedAnchor(scheduleItem) ? '<p class="fixed-slack" role="status" hidden></p>' : ''}
       ${visited === undefined || !isVisitableStop(scheduleItem) ? '' : `<button type="button" class="visited-btn" aria-pressed="${visited}" aria-label="${escapeHtml(t('visitedAria').replace('{0}', scheduleItem.title))}"><span aria-hidden="true">✓</span> ${escapeHtml(t('visitedBtn'))}</button>`}
       ${(function() {
@@ -78,25 +109,12 @@ export function renderScheduleCard(scheduleItem, idx, editable, visited) {
         return `<div class="schedule-desc gemini-transit">${icons.route}<span>${t('unverifiedTransitGuideLabel') || 'AI 예상 이동 · 확인 필요'} · ${escapeHtml(trimmedInfo)}</span></div>`;
       })()}
       <div class="resolved-place" ${isRecommendation ? '' : 'hidden'}>${isRecommendation ? escapeHtml(t(scheduleItem.placeStatus === 'verified' ? 'recommendationVerified' : scheduleItem.placeStatus === 'unresolved' ? 'recommendationUnresolved' : 'recommendationPending')) : ''}</div>
-      <p class="visit-hours" role="status" ${['departure', 'arrival'].includes(scheduleItem.type) ? 'hidden' : ''}></p>
       ${editable && !['departure','arrival','AnchorSchedule'].includes(scheduleItem.type) ? `<button type="button" class="visit-time-btn replace-place-btn-style">${escapeHtml(t('visitTimeBtn'))}</button>` : ''}
       ${editable && !['departure', 'arrival', 'AnchorSchedule'].includes(scheduleItem.type) ? `<button type="button" class="replace-place-btn">${escapeHtml(t('replacePlaceBtn'))}</button>` : ''}
       ${editable && !visited && !['departure', 'arrival', 'AnchorSchedule'].includes(scheduleItem.type) ? `<button type="button" class="indoor-alternatives-btn">${escapeHtml(t('indoorAlternativesFind'))}</button>` : ''}
       <div class="schedule-meta">
         <span class="meta-item">${icons.pin} ${escapeHtml(scheduleItem.stayUnsetLabel || locationStr)}</span>
-        <span class="meta-item">${icons.clock} ${escapeHtml(fallbackDuration(scheduleItem) || scheduleItem.duration || '')}${(function() {
-          const info = typeof scheduleItem.transitInfo === 'string' ? scheduleItem.transitInfo : '';
-          // 시간 정보 추출 정규식 (예: 약 15분, 1시간 10분 등)
-          const timeMatch = info.match(/(?:약\s*)?(\d+\s*시간)?\s*(\d+\s*분)/);
-          if (timeMatch) {
-            const transitTime = timeMatch[0];
-            // 전체 소요 시간과 이동 시간이 다른 경우 혹은 이동 관련 키워드가 있는 경우에만 표시
-            if (scheduleItem.duration !== transitTime || info.includes('이동') || info.includes('도보')) {
-               return ` <span class="gemini-transit-meta" style="opacity: 0.8; font-weight: normal; font-size: 0.85em;">${t('transitTimeMeta').replace('{0}', transitTime)}</span>`;
-            }
-          }
-          return '';
-        })()}</span>
+        ${durationMeta ? `<span class="meta-item">${icons.clock} ${durationMeta}</span>` : ''}
       </div>
       ${(function() {
         const info = scheduleItem.practicalInfo;

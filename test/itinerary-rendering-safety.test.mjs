@@ -16,6 +16,7 @@ import { createVisitedStops, stopKeys, isVisitableStop, pickNextStop } from '../
 import { departureAdvice } from '../src/domains/itinerary/services/departure-advice.mjs';
 import { travelRegion, localTravelDate } from '../functions/travel-region.mjs';
 import { googleDirectionsUrl } from '../src/domains/itinerary/services/directions-target.mjs';
+import { tripHeading } from '../src/domains/itinerary/services/itinerary-title.mjs';
 
 const payload = '<img src=x onerror="alert(1)">';
 const attributePayload = '" autofocus onfocus="alert(1)';
@@ -57,7 +58,7 @@ function viewHarness({ user = null } = {}) {
     Capacitor: { isNativePlatform: () => false }, buildItineraryCalendar, localizeBoundaryItem, refreshReplanButton() {},
     visitedStops: createVisitedStops(), stopKeys, isVisitableStop, pickNextStop,
     stopNoteKeys: () => [], attachStopNoteControl() {},
-    travelRegion, localTravelDate, departureAdvice, transitDurationText: () => '', legModeText: () => '',
+    travelRegion, localTravelDate, departureAdvice, transitDurationText: () => '', legModeText: () => '', tripHeading,
     console,
   };
   const View = new Function(...Object.keys(dependencies), `${source}\nreturn ItineraryView;`)(...Object.values(dependencies));
@@ -101,7 +102,7 @@ test('공유 제목·시각·장소·팁·추천 이름은 실행 가능한 마�
   const { view, control } = viewHarness();
   const item = {
     type: attributePayload, title: payload, time: payload, endTime: payload,
-    location: payload + attributePayload, duration: payload, transitInfo: payload,
+    location: payload + attributePayload, duration: payload, transitInfo: payload, description: payload,
     officialWebsiteUrl: 'javascript:alert(1)', googleMapsUrl: 'data:text/html,test',
     practicalInfo: {
       estimatedCost: payload, operatingHours: payload, localTip: payload,
@@ -186,6 +187,31 @@ test('an unset-stay endpoint shows its label without reviews or directions to a 
   const { view: other, control: otherControl } = viewHarness();
   other.showResults(planWith({ type: 'departure', title: '출발 · 서울역', time: '09:00', location: '서울역', googleMapsUrl: '' }), { access: 'shared', id: 'public123' });
   assert.match(otherControl('timeline-container').children[0].innerHTML, /nav-btn/);
+});
+
+test('a stop card shows one start time, a one-line description from existing fields, and chips', () => {
+  const { view, control } = viewHarness();
+  view.showResults({ request: { destination: { id: 'tokyo' } }, days: [{ day: 1, date: '2026-09-06', scheduleItems: [
+    { type: 'departure', title: '출발', time: '09:00', description: '지정한 출발지에서 일정을 시작합니다.' },
+    { type: 'attraction', title: '센소지', time: '09:30', endTime: '10:30', description: '  천수각 전망대  ', placeIntent: { purpose: '절 구경' } },
+    { type: 'dining', title: '점심', time: '11:00', endTime: '12:30', description: '', placeIntent: { purpose: '라멘 식당' } },
+    { type: 'AnchorSchedule', title: '예약', time: '13:00', endTime: '14:00', description: '사용자가 지정한 필수 일정입니다.' },
+    { type: 'cafe', title: '카페', time: '15:00' },
+  ] }] }, { access: 'shared', id: 'public123' });
+  const cards = control('timeline-container').children.filter(child => child.className === 'timeline-item').map(child => child.innerHTML);
+  const desc = html => html.match(/<p class="stop-desc">([^<]*)<\/p>/)?.[1] ?? null;
+  const time = html => html.match(/<div class="time-badge">([^<]*)<\/div>/)[1];
+  assert.deepEqual(cards.map(time), ['09:00', '09:30', '11:00', '13:00', '15:00'], '끝 시각은 시각 칸에 없다');
+  // 앱이 넣은 출발·예약 문구는 설명이 아니다. 값이 없으면 줄도 없다.
+  assert.deepEqual(cards.map(desc), [null, '천수각 전망대', '라멘 식당', null, null]);
+  const stay = html => html.match(/<span class="stop-chip stop-chip-stay"( hidden)?>([^<]*)<\/span>/);
+  assert.equal(stay(cards[1])[2], 'stayChip durationHours 1');
+  assert.equal(stay(cards[2])[2], 'stayChip durationHoursMinutes 1');
+  assert.equal(stay(cards[4])[1], ' hidden', '끝 시각이 없으면 체류 칩도 없다');
+  // 영업 칩은 숨긴 채 그려지고, 영업시간을 확인한 뒤에만 켜진다(refreshHours). 낭독은 영업시간 문장이 맡는다.
+  assert.ok(cards.every(html => html.includes('class="stop-chip stop-chip-open" aria-hidden="true" hidden')));
+  // 체류는 칩이 맡으므로 시계 줄은 저장된 문구가 있을 때만 남는다.
+  assert.doesNotMatch(cards[1], /meta-item">[^<]*<\/span>\s*<span class="meta-item">/);
 });
 
 test('visited toggles appear only for a trip with a stable id and only on titled visits', () => {

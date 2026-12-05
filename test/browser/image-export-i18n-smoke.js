@@ -68,8 +68,8 @@ async (page) => {
       check(await button.textContent() === copy[lang].busy && await button.isDisabled(), 'Translated busy state required');
       const ticket = await ticketCheck(lang);
       const nextLang = lang === 'ko' ? 'en' : 'ko';
-      // The Ionic shell's settings group; its language button carries the lang it switches to.
-      await page.locator('.ionic-settings:visible > button[lang]').click();
+      // The result screen has no language button (home and the profile do); switch the way that button does.
+      await page.evaluate(async next => (await import('/src/utils/i18n.js')).setLang(next), nextLang);
       check(await button.textContent() === copy[nextLang].busy && await button.isDisabled(), 'Language switch must preserve translated busy state');
       const cancelled = lang === 'en';
       await page.evaluate(cancelled => window.__exportI18n.finish(cancelled), cancelled);

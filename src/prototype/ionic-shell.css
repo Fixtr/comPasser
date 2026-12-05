@@ -63,8 +63,6 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
   /* The bar stays thin; its tap area fills the sheet's top 44px band (Ionic centres a 13px one on the bar). */
   .ionic-result-sheet::part(handle)::before { top: -5px; left: 50%; height: 44px; padding: 0 4px; transform: translateX(-50%); }
 }
-/* Below 380px the language button reaches the middle, under the handle's tap band; start the row below it. */
-@media (max-width: 379px) { .ionic-sheet-settings { padding-top: 44px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
 :root { --ion-color-primary: var(--cp-ink); --ion-color-primary-contrast: var(--cp-surface); }
 .shell-content { --padding-top: max(16px, env(safe-area-inset-top)); }

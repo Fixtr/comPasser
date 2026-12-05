@@ -56,7 +56,7 @@ test("일정 카드의 '확정' 배지는 보라 글자·테두리에 글자를 
   assert.match(renderScheduleCard(anchor, 0, false), /anchor-badge/);
   assert.doesNotMatch(renderScheduleCard({ ...anchor, flexible: true }, 0, false), /anchor-badge/);
   // 방문 완료로 흐려질 때 배지는 빼 둔다(본문과 같이 흐리면 보라가 옅어진다).
-  assert.match(css, /\.schedule-card\[data-visited\] \.schedule-title-row > :not\(\.anchor-badge\) \{ opacity: \.75; \}/);
+  assert.match(css, /\.schedule-card\[data-visited\] \.schedule-title-row > :not\(\.anchor-badge\) \{ opacity: \.85; \}/);
 });
 
 test('출발 카드의 보라는 예약일 때만이고 배경에는 쓰지 않는다', () => {
@@ -70,10 +70,8 @@ test('출발 카드의 보라는 예약일 때만이고 배경에는 쓰지 않�
   const card = read('domains/itinerary/ui/departure-card.js');
   assert.match(card, /querySelectorAll\('#timeline-container > \.timeline-item > \.schedule-card'\)\[legIndex\]/);
   assert.match(card, /\[main, detail\]\.filter\(Boolean\)\.forEach\(\(text, index\) => box\.append\(Object\.assign\(document\.createElement\(index \? 'span' : 'strong'\)/);
-  // 보라 배경은 번호 노드 하나뿐이고 글자는 surface 다(잉크나 고정 흰색은 대비가 모자란다).
-  const backgrounds = css.match(/[^{}]*\{[^}]*background:\s*var\(--cp-anchor\)[^}]*\}/g) || [];
-  assert.equal(backgrounds.length, 1);
-  assert.match(backgrounds[0], /[^-]color:\s*var\(--cp-surface\)/);
+  // 번호 노드가 없어져 일정 화면에 보라 배경은 없다. 보라는 왼쪽 띠·배지·출발 카드의 선과 글자뿐이다(버튼에 쓰지 않는다).
+  assert.doesNotMatch(css, /background(?:-color)?:\s*var\(--cp-anchor\)/);
   // 초록과 파랑은 버튼·배지에 쓰지 않는다.
   assert.doesNotMatch(css, /\.(anchor-badge|departure-card|card-departure|card-nav|card-next-leg)[^{}]*\{[^}]*--cp-(start|stop)/);
 });

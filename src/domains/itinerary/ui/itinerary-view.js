@@ -577,6 +577,8 @@ export default class ItineraryView extends HTMLElement {
       <div id="results" style="display: none;">
         <!-- 배경은 호스트(:host)가 준다. 여기서 따로 칠하지 않는다. 캡처용 배경은 share 경로가 따로 지정한다. -->
         <div id="results-content">
+          <!-- 일정 이름(크게)과 날짜 줄. 안내·버튼보다 먼저다(renderPageHeading). -->
+          <h1 id="day-title-header" style="display: none;"></h1>
           <!-- 경고가 안내보다 먼저다. 휴대폰에서 접힌 한 줄은 맨 앞의 것을 보인다(card-carousel.js NOTICES 와 같은 순서). -->
           <p id="anchor-time-warning" class="end-time-warning" role="alert" data-i18n="anchorTransitConflict" hidden></p>
           <p id="boundary-route-warning" class="end-time-warning" role="alert" hidden></p>
@@ -594,7 +596,6 @@ export default class ItineraryView extends HTMLElement {
           <button id="recalculate-times-btn" class="end-time-fix-btn" data-i18n="recalculateTimesBtn" hidden>${t('recalculateTimesBtn')}</button>
           <button id="improve-route-btn" class="end-time-fix-btn" data-i18n="routeOrderBtn" hidden>${t('routeOrderBtn')}</button>
           <div id="cost-summary" class="cost-summary" style="display: none;"></div>
-          <h1 id="day-title-header" style="padding-top: 0.5rem; margin-top: 0; display: none;"></h1>
           <div id="day-tabs-container" class="day-tabs-container" style="display: none;">
             <!-- Tabs injected dynamically -->
           </div>

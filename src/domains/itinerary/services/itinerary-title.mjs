@@ -100,3 +100,18 @@ function datedTitle(itinerary, language) {
 
   return dateText ? `${dateText} · ${stopText}` : stopText;
 }
+
+/**
+ * 결과 화면 맨 위의 큰 제목과 그 아래 날짜 줄. 저장 제목과 달리 날짜를 제목에 넣지 않는다(바로 아래 줄에 있다).
+ * @returns {{title: string, dates: string}} 예: {title: "도쿄 3박 4일", dates: "12월 12일~12월 15일"}
+ */
+export function tripHeading(itinerary, language = 'ko') {
+  const isKo = language === 'ko';
+  const days = normalizeData(itinerary)?.days || [];
+  const city = itineraryCity(itinerary, language);
+  const dates = days.length ? formatDateRange(days, isKo) : '';
+  if (!days.length) return { title: city || (isKo ? '여행 일정' : 'Trip plan'), dates };
+  const n = days.length;
+  if (isKo) return { title: n > 1 ? (city ? `${city} ${n - 1}박 ${n}일` : `${n - 1}박 ${n}일 여행`) : (city ? `${city} 당일치기` : '당일치기 여행'), dates };
+  return { title: n > 1 ? (city ? `${city} · ${n} days` : `${n}-day trip`) : (city ? `${city} day trip` : 'Day trip'), dates };
+}

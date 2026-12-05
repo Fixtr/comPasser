@@ -10,11 +10,15 @@ async page => {
   });
   await page.locator('itinerary-view .visit-hours[data-status="conflict"]').waitFor({state:'visible'});
   if(!(await page.locator('itinerary-view .visit-hours').nth(2).textContent()).includes('확인 필요')) throw Error('AI hours trusted');
+  // The open chip stands only for hours that cover the visit; a conflict keeps its full warning sentence instead.
+  if(await page.locator('itinerary-view .stop-chip-open:visible').count()) throw Error('Open chip on a visit outside the hours');
   await page.evaluate(()=>{
     const v=document.querySelector('itinerary-view');
     if(v.currentItinerary.days[0].scheduleItems[1].time!=='10:54') throw Error('Hours changed time');
     v.currentItinerary.days[0].scheduleItems[1].time='11:00';v.renderCurrentState();
   });
-  await page.locator('itinerary-view .visit-hours[data-status="regular"]').waitFor({state:'visible'});
+  await page.locator('itinerary-view .visit-hours[data-status="regular"]').waitFor({state:'attached'});
+  await page.locator('itinerary-view .stop-chip-open:visible').first().waitFor();
+  if(await page.locator('itinerary-view .stop-chip-open:visible').count()!==1) throw Error('Open chip on unchecked hours');
   return {errors:page.smokeErrors};
 }
