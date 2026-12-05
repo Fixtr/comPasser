@@ -69,11 +69,29 @@ const rule = (source, selector) => {
 /** `border:` 단축 속성만 본다. border-radius·border-bottom 은 따로다. */
 const BORDER = /(?:^|[;\s])border\s*:/;
 
-test('프레임의 버튼·입력칸은 테두리와 14px 모서리, 카드는 선 없는 흰 카드다', () => {
-  // 조작 요소는 흰 카드 위에도 회색 지면 위에도 놓인다. 테두리(3:1)가 어디서든 남는 경계다.
-  const controls = rule(css, '.ionic-home-search :is(input, button)');
-  assert.match(controls, /border:\s*1px solid var\(--cp-rule\)/);
-  assert.match(controls, /border-radius:\s*var\(--cp-radius-control\)/);
+test('프레임의 입력칸은 3:1 테두리, 버튼은 선 없는 회색 채움이고 둘 다 14px 모서리, 카드는 선 없는 흰 카드다', () => {
+  // 입력칸은 테두리 말고는 자리를 알릴 것이 없다(WCAG 1.4.11). 버튼은 글자가 버튼임을 알리므로 선 없이 채운다.
+  const inputs = rule(css, '.flow-page input, .flow-page select, .ionic-home-search input');
+  assert.match(inputs, /border:\s*1px solid var\(--cp-rule\)/);
+  assert.match(inputs, /background:\s*var\(--cp-surface\)/);
+  assert.match(inputs, /border-radius:\s*var\(--cp-radius-control\)/);
+  const buttons = rule(css, '.flow-page button, .ionic-page-nav>button, .ionic-page-nav>a, .globe-selection button, .globe-auto, .ionic-home-links button, .ionic-home-chips button, .ionic-home-search button');
+  assert.match(buttons, /background:\s*var\(--cp-sunken\)/);
+  // 투명 1px 테두리: 크기가 그대로이고 고대비(forced-colors) 모드에서는 윤곽으로 그려진다.
+  assert.match(buttons, /border:\s*1px solid transparent/);
+  assert.match(buttons, /border-radius:\s*var\(--cp-radius-control\)/);
+  // 테두리를 두른 규칙에 버튼이 다시 섞이면 와이어프레임 같은 선 버튼으로 돌아간다.
+  const bordered = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => /\bborder:\s*1px solid var\(--cp-rule\)/.test(m[2]));
+  assert.deepEqual(bordered.map(m => m[1].trim()).filter(sel => /\bbutton\b|>a\b/.test(sel)), [], '버튼 선택자가 테두리 규칙에 있다');
+  // 회색 hover 는 잉크 주 버튼에 닿지 않는다. 이 선택자들이 .flow-page .flow-primary 보다 세서, 빼지 않으면 흰 글자가 옅은 회색 위에 남는다(1.5:1).
+  const hovers = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => /background:\s*var\(--cp-fill-strong\)/.test(m[2])).map(m => m[1]);
+  const flowHover = hovers.flatMap(sel => sel.split(/,(?![^(]*\))/)).map(sel => sel.trim()).filter(sel => sel.startsWith('.flow-page button'));
+  assert.ok(flowHover.length > 0, '.flow-page 버튼 hover 규칙이 있어야 한다');
+  for (const sel of flowHover) assert.match(sel, /:not\([^)]*\.flow-primary/, sel);
+
+  // 화면을 가르던 선은 지웠다. 흰 막대·흰 카드가 회색 지면과의 명도 차로 갈린다.
+  assert.doesNotMatch(rule(css, '.ionic-desktop-schedule'), /border(?:-right)?\s*:/, '일정 열과 지도 사이 선');
+  for (const m of css.matchAll(/(^|\n)\.ionic-page-nav \{([^}]*)\}/g)) assert.doesNotMatch(m[2], /border-bottom\s*:/, '상단 바 밑줄');
   assert.match(rule(css, '.flow-primary, .flow-page .flow-primary'), /border-radius:\s*var\(--cp-radius-control\)/);
 
   // Ionic 버튼은 제 기본값(4~6px, md 모드의 그림자)을 갖고 들어온다.
@@ -95,7 +113,9 @@ test('확인창은 선 없는 카드, 토스트와 확인창 버튼은 14px 모�
   assert.doesNotMatch(box, BORDER);
   // 선택자가 `#${HOST_ID} button` 이라 위의 rule() 로는 `}` 에서 끊긴다.
   assert.match(dialog, /\} button \{[^}]*border-radius:\s*var\(--cp-radius-control\)/);
-  assert.match(rule(dialog, '.confirm-cancel'), /border:\s*var\(--cp-hair\) solid var\(--cp-rule\)/);
+  // 취소는 선 없는 회색 채움, 확인이 잉크 채움이다.
+  assert.match(rule(dialog, '.confirm-cancel'), /border:\s*var\(--cp-hair\) solid transparent/);
+  assert.match(rule(dialog, '.confirm-cancel'), /background:\s*var\(--cp-sunken\)/);
   assert.match(rule(toast, '.app-toast'), /border-radius:\s*var\(--cp-radius-control\)/);
 });
 
@@ -161,7 +181,8 @@ test('프레임의 칩과 작은 버튼은 알약이다', () => {
     assert.match(rule(css, selector), /border-radius:\s*var\(--cp-pill\)/, selector);
   }
   const back = rule(css, '.ionic-result-missing-back');
-  assert.match(back, /border:\s*1px solid var\(--cp-rule-hard\)/);
+  assert.match(back, /border:\s*1px solid transparent/);
+  assert.match(back, /background:\s*var\(--cp-sunken\)/);
   assert.match(back, /border-radius:\s*var\(--cp-radius-control\)/);
 });
 

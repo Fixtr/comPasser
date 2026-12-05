@@ -60,7 +60,7 @@ test('반투명 색도 토큰에서 온다', () => {
   assert.match(css, /\.modal-overlay[\s\S]{0,200}--cp-scrim/, '가림막이 토큰을 읽어야 한다');
 });
 
-test('카드는 선 없는 흰 카드이고 그 안의 판은 눌린 회색이다', () => {
+test('카드는 선 없는 흰 카드이고 일정 카드는 회색 지면 위에 바로 놓인다', () => {
   // 회색 지면 위의 흰 카드는 면의 대비로 구분된다. 템플릿이 뒤에서 테두리나 모서리를
   // 다시 정하면 공용 스타일이 조용히 덮이므로 템플릿에는 .card 규칙이 없어야 한다.
   const card = rule(css, '.card');
@@ -69,10 +69,12 @@ test('카드는 선 없는 흰 카드이고 그 안의 판은 눌린 회색이�
   assert.doesNotMatch(card, /\bborder(?:-width|-style)?\s*:/, '카드에 테두리가 남아 있다');
   assert.doesNotMatch(view, /\.card\s*\{/, '템플릿이 카드 모양을 다시 정한다');
 
-  // 일정 줄은 흰 카드 안에 있다. 선이 없어도 눌린 회색 면으로 보인다.
+  // 일정 카드는 흰 카드로 회색 지면 위에 바로 놓인다. 감싸던 카드는 투명해져 카드 안의 카드가 없다.
   const trip = rule(css, '.trip-card');
-  assert.match(trip, /background:\s*var\(--cp-sunken\)/);
-  assert.match(trip, /border-radius:\s*var\(--cp-radius\)/);
+  assert.match(trip, /background:\s*var\(--cp-surface\)/);
+  assert.match(trip, /border-radius:\s*var\(--cp-radius-card\)/);
+  assert.match(rule(css, '#trips > .card'), /background:\s*transparent/);
+  assert.match(rule(css, '#trips > .card > .card-header'), /border-bottom-color:\s*transparent/);
   assert.doesNotMatch(trip, /\bborder(?:-width|-style)?\s*:/, '일정 줄에 테두리가 남아 있다');
   assert.doesNotMatch(css + view, /\.trip-card:hover|\.trip-card\s*\{[^}]*\bborder(?:-color)?\s*:/, '없는 테두리를 건드리는 규칙이 남아 있다');
 
@@ -91,28 +93,64 @@ test('위험은 머리띠와 위쪽 굵은 선으로 알린다', () => {
   assert.match(modal, /border-radius:\s*var\(--cp-radius-card\)/);
 });
 
-test('버튼과 입력칸은 테두리와 14px 모서리다', () => {
+test('입력칸·주 버튼·위험 버튼만 선을 두르고, 보조 버튼은 선 없는 회색 채움이다', () => {
+  // 선은 투명 1px 로 남는다: 크기가 그대로고 고대비 모드에서 윤곽이 된다.
+  const BORDER = colour => new RegExp(`\\bborder:\\s*(?:var\\(--cp-hair\\)|1px) solid ${colour}`);
   for (const selector of [
-    '.btn-back-home', '.nav-item', '.inline-input', '.btn-save, .btn-cancel, .btn-edit-inline', '.btn-rename',
-    '.rename-input', '.btn-rename-save', '.btn-rename-cancel', '.btn-view', '.btn-delete-trip', '.btn-duplicate',
-    '.btn-danger-trigger', '.duplicate-field input', '.btn-modal-cancel', '.btn-modal-confirm',
+    '.inline-input', '.rename-input', '.btn-rename-save', '.btn-view', '.btn-delete-trip',
+    '.btn-danger-trigger', '.duplicate-field input', '.btn-modal-confirm',
     '.public-course-editor input[type="text"], .public-course-editor input[type="url"], .public-course-editor textarea',
     '.public-course-options select, .public-course-options input[type=date]',
   ]) {
     const body = rule(css, selector);
     // 색까지 본다. 선이 투명하면 흰 카드 위의 흰 입력칸은 경계가 없다(3:1).
-    // 예외 둘은 일부러 투명하다: 눌린 회색 묶음 안의 메뉴 버튼, 글자만 있는 이름 바꾸기 버튼.
-    const colour = ['.nav-item', '.btn-rename'].includes(selector) ? 'transparent' : 'var\\(--cp-(?:rule|ink|danger)\\)';
-    assert.match(body, new RegExp(`\\bborder:\\s*(?:var\\(--cp-hair\\)|1px) solid ${colour}`), `${selector} 의 테두리`);
+    assert.match(body, BORDER('var\\(--cp-(?:rule|ink|danger)\\)'), `${selector} 의 테두리`);
     assert.match(body, /border-radius:\s*var\(--cp-radius-control\)/, `${selector} 의 모서리`);
   }
-  for (const selector of ['#profile-language', '.trip-actions button']) {
-    const body = rule(view, selector);
-    assert.match(body, /border:\s*1px solid var\(--cp-rule\)/, `${selector} 의 테두리`);
+  // 보조 버튼: 흰 카드 위에서는 --cp-sunken, 눌린 회색 메뉴 묶음 안에서는 흰 바탕이다.
+  for (const [selector, fillSelector, fill] of [
+    ['.btn-back-home', '.btn-back-home', 'surface'],
+    ['.nav-item', '.nav-item', 'transparent'],
+    ['.btn-rename', '.btn-rename', 'transparent'],
+    ['.btn-save, .btn-cancel, .btn-edit-inline', '.btn-cancel, .btn-edit-inline', 'sunken'],
+    ['.btn-rename-cancel', '.btn-rename-cancel', 'sunken'],
+    ['.btn-duplicate', '.btn-duplicate', 'sunken'],
+    ['.btn-modal-cancel', '.btn-modal-cancel', 'sunken'],
+    ['.public-course-editor button, .btn-public-course', '.public-course-editor button, .btn-public-course', 'sunken'],
+  ]) {
+    const body = rule(css, selector);
+    assert.match(body, BORDER('transparent'), `${selector} 의 테두리`);
     assert.match(body, /border-radius:\s*var\(--cp-radius-control\)/, `${selector} 의 모서리`);
+    const bg = fill === 'transparent' ? 'transparent' : `var\\(--cp-${fill}\\)`;
+    assert.match(rule(css, fillSelector), new RegExp(`background:\\s*${bg}`), `${selector} 의 바탕`);
   }
-  // 상태 상자는 카드 안의 작은 판이다.
-  assert.match(rule(css, '#account-deletion-status:not(:empty)'), /border-radius:\s*var\(--cp-radius\)/);
+  // 묶음 규칙의 선이 투명해져도 주 버튼인 저장은 잉크 선과 잉크 채움을 지킨다.
+  assert.match(rule(css, '.btn-save'), /border-color:\s*var\(--cp-ink\)/, '.btn-save 의 테두리');
+  assert.match(rule(css, '.btn-save'), /background:\s*var\(--cp-ink\)/, '.btn-save 의 바탕');
+  // 누르면 한 단계 짙은 회색이다. 선을 되살려 표시하지 않는다.
+  assert.match(rule(css, '.btn-cancel:hover, .btn-cancel:focus-visible, .btn-edit-inline:hover, .btn-edit-inline:focus-visible'), /background:\s*var\(--cp-fill-strong\)/);
+  assert.match(rule(css, '.btn-duplicate:not(:disabled):hover, .btn-duplicate:focus-visible, .btn-rename-cancel:hover, .btn-rename-cancel:focus-visible, .btn-modal-cancel:hover, .btn-modal-cancel:focus-visible'), /background:\s*var\(--cp-fill-strong\)/);
+  assert.doesNotMatch(css, /:(?:hover|focus-visible)[^{]*\{[^}]*border-color:\s*var\(--cp-rule\)/, '누름 표시가 회색 선을 되살린다');
+
+  // 언어 선택은 입력칸이라 선을 유지한다(WCAG 1.4.11).
+  const language = rule(view, '#profile-language');
+  assert.match(language, /border:\s*1px solid var\(--cp-rule\)/, '#profile-language 의 테두리');
+  assert.match(language, /border-radius:\s*var\(--cp-radius-control\)/, '#profile-language 의 모서리');
+
+  // 일정 버튼 줄: 크기만 정하는 규칙이 색을 정하면 .btn-view(잉크)·.btn-delete-trip(위험색)을 덮는다.
+  assert.doesNotMatch(rule(view, '.trip-actions button'), /\b(?:border|color|background)\s*:/, '.trip-actions button 이 색을 정한다');
+  const actions = rule(view, ':where(.trip-actions button)');
+  assert.match(actions, BORDER('transparent'), ':where(.trip-actions button) 의 테두리');
+  assert.match(actions, /background:\s*var\(--cp-sunken\)/, ':where(.trip-actions button) 의 바탕');
+  assert.match(actions, /border-radius:\s*var\(--cp-radius-control\)/, ':where(.trip-actions button) 의 모서리');
+  assert.doesNotMatch(view, /(?:^|[}\s])\.trip-actions \.?\w*[^{]*\{[^}]*\b(?:background|color)\s*:/, '특이도 높은 일정 버튼 색 규칙이 남아 있다');
+  assert.match(rule(css, '.btn-view'), /background:\s*var\(--cp-ink\)/);
+  assert.match(rule(css, '.btn-delete-trip'), /color:\s*var\(--cp-danger\)/);
+  // 상태 상자는 카드 안의 작은 판이다. 선이 아니라 회색 면으로 구분한다.
+  const status = rule(css, '#account-deletion-status:not(:empty)');
+  assert.match(status, /border-radius:\s*var\(--cp-radius\)/);
+  assert.match(status, BORDER('transparent'));
+  assert.match(status, /background:\s*var\(--cp-sunken\)/);
 });
 
 test('탈퇴 진행 화면도 같은 규칙을 따른다', () => {

@@ -104,7 +104,8 @@ test('다녀온 카드는 흐려져도 본문과 보조 글자가 4.5:1 을 넘�
   const selector = '.schedule-card[data-visited] :is(';
   const onPanel = style.slice(style.indexOf(selector) + selector.length).split(')')[0].split(',').map(part => part.trim());
   // 눌린 판 자신과, 그 안에서 제 글자색을 따로 정하는 요소들.
-  for (const name of ['.quick-info-box', '.info-value', '.info-label', '.rec-item', '.rec-btn', '.nav-btn']) {
+  // 회색으로 채운 카드 안 버튼·칩(링크 배지, 메모 칩, 항목 편집)도 같은 판이다.
+  for (const name of ['.quick-info-box', '.info-value', '.info-label', '.rec-item', '.rec-btn', '.nav-btn', '.action-link-badge', '.stop-note-label', '.item-edit-btn']) {
     assert.ok(onPanel.includes(name), `${name} 의 글자를 올리지 않았다`);
   }
   const text = tokenOf(block(selector), 'color');
@@ -112,11 +113,14 @@ test('다녀온 카드는 흐려져도 본문과 보조 글자가 4.5:1 을 넘�
 });
 
 test('대비 때문에 둔 선은 제 채움색과 놓이는 바탕 양쪽에 3:1 을 넘는다 (WCAG 1.4.11)', () => {
-  // 채움색이 바탕과 거의 같아(1.02~1.23:1) 선이 유일한 경계인 네 곳. 선을 빼거나 옅은 토큰으로 바꾸면 경계가 사라진다.
+  // 채움색이 바탕과 거의 같아(1.02~1.23:1) 선이 유일한 경계인 두 곳. 선을 빼거나 옅은 토큰으로 바꾸면 경계가 사라진다.
+  // 글자가 적힌 버튼(길찾기 배지, 안내 한 줄)은 글자가 버튼임을 알리므로 이 목록에 없다. 선 없이 회색으로 채운다.
   const lineOf = (css, property) => token(css.match(new RegExp(`(?:^|[;\\s])${property}:[^;]*var\\(--cp-([a-z0-9-]+)\\)`))[1]);
+  for (const selector of ['.action-link-badge {', '.notice-line:not([hidden]) {']) {
+    assert.match(block(selector), /border:\s*1px solid transparent/, selector);
+    assert.match(block(selector), /background:\s*var\(--cp-sunken\)/, selector);
+  }
   const cases = [
-    ['.action-link-badge.primary {', 'border-color', 'surface'],
-    ['.notice-line:not([hidden]) {', 'border', 'paper'],
     ['.rain-banner, .stop-notes-status {', 'border', 'paper'],
     ['.card-row[aria-current] {', 'border-left-color', 'paper'],
   ];

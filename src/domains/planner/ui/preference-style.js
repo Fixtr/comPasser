@@ -9,7 +9,7 @@
  * 그라디언트였는데, 보라는 지도에서 "고정 일정"을 뜻하는 색이다. 선택에
  * 그 색을 쓰면 앱 안에서 보라가 두 가지를 뜻하게 된다.
  *
- * 형태(회색 지면 위 선 없는 흰 카드, 버튼·입력칸은 3:1 테두리와 14px 모서리, 카드 안의 판은 눌린 회색, 그림자 없음)의
+ * 형태(회색 지면 위 선 없는 흰 카드, 입력칸·주 버튼은 3:1 테두리, 보조 버튼·칩은 회색 채움, 모두 14px 모서리, 카드 안의 판은 눌린 회색, 그림자 없음)의
  * 근거는 다른 화면과 같다 —
  * 야외 가독성, 저사양 안드로이드 렌더 비용, html2canvas 캡처 호환.
  */
@@ -108,9 +108,10 @@ export const preferenceStyles = `
           margin-bottom: 1.75rem;
         }
 
+        /* 고르는 칩·카드·보조 버튼은 회색 채움, 입력칸만 테두리다. 투명 테두리는 고대비 모드에서 윤곽으로 드러난다. */
         .date-chip {
-          background: var(--cp-surface);
-          border: var(--cp-hair) solid var(--cp-rule);
+          background: var(--cp-sunken);
+          border: var(--cp-hair) solid transparent;
           border-radius: var(--cp-pill);
           color: var(--cp-ink-2);
           padding: 0.55rem 1rem;
@@ -126,7 +127,7 @@ export const preferenceStyles = `
         }
 
         .date-chip:hover {
-          border-color: var(--cp-ink);
+          background: var(--cp-fill-strong);
           color: var(--cp-ink);
         }
 
@@ -189,8 +190,8 @@ export const preferenceStyles = `
 
         .preference-card {
           position: relative;
-          background: var(--cp-surface);
-          border: var(--cp-hair) solid var(--cp-rule);
+          background: var(--cp-sunken);
+          border: var(--cp-hair) solid transparent;
           border-radius: var(--cp-radius-control);
           padding: 1.35rem 1rem;
           cursor: pointer;
@@ -201,9 +202,9 @@ export const preferenceStyles = `
           -webkit-tap-highlight-color: transparent;
         }
 
-        /* 그림자·이동 대신 선만 진해진다. 저사양 기기에서 리페인트가 가볍다. */
+        /* 그림자·이동 대신 채움만 진해진다. 저사양 기기에서 리페인트가 가볍다. */
         .preference-card:hover {
-          border-color: var(--cp-ink);
+          background: var(--cp-fill-strong);
         }
 
         /* 고른 것은 색이 아니라 반전으로. 일차 탭·주 버튼과 같은 어휘다. */
@@ -327,8 +328,8 @@ export const preferenceStyles = `
 
         .next-btn:disabled {
           background: var(--cp-sunken);
-          border-color: var(--cp-rule);
-          color: var(--cp-muted);
+          border-color: transparent;
+          color: var(--cp-rule);
           cursor: not-allowed;
         }
 
@@ -339,9 +340,9 @@ export const preferenceStyles = `
 
         .prev-btn {
           flex: 1;
-          background: transparent;
+          background: var(--cp-sunken);
           color: var(--cp-ink-2);
-          border: var(--cp-hair) solid var(--cp-rule);
+          border: var(--cp-hair) solid transparent;
           border-radius: var(--cp-radius-control);
           padding: 0.9rem 1rem;
           font-family: inherit;
@@ -353,9 +354,8 @@ export const preferenceStyles = `
 
         .prev-btn:hover,
         .prev-btn:focus-visible {
-          background: var(--cp-ink);
-          border-color: var(--cp-ink);
-          color: var(--cp-surface);
+          background: var(--cp-fill-strong);
+          color: var(--cp-ink);
         }
 
         .helper-text {

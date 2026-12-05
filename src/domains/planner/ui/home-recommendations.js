@@ -95,7 +95,7 @@ class HomeRecommendations extends HTMLElement {
         .crowd { margin: 0 0 18px; padding: 14px 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); font-size: 12px; line-height: 1.6; }
         .crowd p { margin: 0 0 4px; }
         .crowd a { color: inherit; text-underline-offset: 3px; }
-        .kind { margin: 0; padding: 4px 8px; border: 1px solid var(--cp-rule); border-radius: var(--cp-pill); color: var(--cp-ink-2); font: 600 11px/1.5 var(--cp-mono); }
+        .kind { margin: 0; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--cp-pill); background: var(--cp-sunken); color: var(--cp-ink-2); font: 600 11px/1.5 var(--cp-mono); }
         h3 { margin: 0 0 6px; font-size: 23px; line-height: 1.25; letter-spacing: -.03em; overflow-wrap: anywhere; }
         .area { margin: 0; font-size: 12px; line-height: 1.5; color: var(--cp-muted); }
         .description { flex: 1; margin: 20px 0; font-size: 14px; line-height: 1.7; color: var(--cp-ink-2); word-break: keep-all; overflow-wrap: anywhere; }
@@ -116,11 +116,12 @@ class HomeRecommendations extends HTMLElement {
           .selection button { width: 100%; }
         }
         .cities { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
-        .cities button { width: auto; min-width: 88px; justify-content: center; border-radius: var(--cp-pill); background: var(--cp-surface); color: var(--cp-ink); border-color: var(--cp-rule); }
-        .cities button:hover { background: var(--cp-paper); }
+        .cities button { width: auto; min-width: 88px; justify-content: center; border-radius: var(--cp-pill); background: var(--cp-sunken); color: var(--cp-ink); border-color: transparent; }
+        /* 눌린 칩 규칙이 뒤에 와서 고른 칩은 잉크 그대로다. */
+        .cities button:hover, .filters button:hover { background: var(--cp-fill-strong); }
         .cities button[aria-pressed="true"] { background: var(--cp-ink); color: var(--cp-surface); border-color: var(--cp-ink); }
         .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
-        .filters button { width: auto; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: var(--cp-pill); border-color: var(--cp-rule); background: var(--cp-surface); color: var(--cp-ink); }
+        .filters button { width: auto; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: var(--cp-pill); border-color: transparent; background: var(--cp-sunken); color: var(--cp-ink); }
         .filters button[aria-pressed="true"] { border-color: var(--cp-ink); background: var(--cp-ink); color: var(--cp-surface); }
         .cards.is-filtered { grid-template-columns: repeat(2, minmax(0, 360px)); }
         @media (max-width: 600px) {
@@ -130,9 +131,11 @@ class HomeRecommendations extends HTMLElement {
           .cards.is-filtered h3 { font-size: 18px; }
           .cards.is-filtered button { padding: 8px; }
         }
-        button[data-save] { margin-top: 8px; background: var(--cp-surface); color: var(--cp-ink); justify-content: center; }
+        button[data-save] { margin-top: 8px; border-color: transparent; background: var(--cp-sunken); color: var(--cp-ink); justify-content: center; }
         .selected-list { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
-        .selected-list button { width: auto; min-height: 44px; padding: 8px 12px; border-radius: var(--cp-pill); background: var(--cp-surface); color: var(--cp-ink); }
+        .selected-list button { width: auto; min-height: 44px; padding: 8px 12px; border-radius: var(--cp-pill); border-color: transparent; background: var(--cp-sunken); color: var(--cp-ink); }
+        /* 눌린 저장 버튼은 hover 에도 흰 채움·안쪽 테를 지킨다. */
+        button[data-save]:not([aria-pressed="true"]):hover, .selected-list button:hover { background: var(--cp-fill-strong); }
         .guide { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; margin-top: 8px; font-size: 12px; color: var(--cp-ink-2); text-underline-offset: 3px; }
         :is(button, a, summary):focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 4px; }
       </style>

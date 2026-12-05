@@ -20,20 +20,22 @@ const rule = (source, selector, last = false) => {
   return source.slice(at, source.indexOf('}', at));
 };
 
-test('내보내기 버튼은 주 버튼보다 가볍다: 회색 테두리, 44px 높이', () => {
+test('내보내기 버튼은 주 버튼보다 가볍다: 선 없는 회색 채움, 44px 높이', () => {
   // 공통 몸(.save-btn 과 함께)과 터치 블록 뒤에 오는, 곁 버튼만의 규칙이다.
   const side = rule(css, '.share-btn,\n        .download-btn', true);
-  assert.match(side, /border:\s*var\(--cp-hair\) solid var\(--cp-rule\)/);
+  assert.match(side, /border:\s*var\(--cp-hair\) solid transparent/);
+  assert.match(side, /background:\s*var\(--cp-sunken\)/);
   assert.match(side, /min-height:\s*44px/);
   assert.match(side, /padding:\s*0\.5rem 1rem/);
   assert.match(side, /font-size:\s*0\.95rem/);
 });
 
-test('카드 안 보조 버튼(길찾기·리뷰)은 링크 배지와 같은 흰 바탕, 가는 회색 테두리, 알약이다', () => {
-  for (const selector of ['.action-link-badge', '.nav-btn', '.rec-btn']) {
+test('카드 안 보조 버튼(길찾기·리뷰)은 링크 배지와 같은 선 없는 채움 알약이다', () => {
+  // 흰 카드 위의 길찾기·링크 배지는 회색 채움, 회색 판(.quick-info-box) 위의 리뷰 버튼은 흰 채움이다. 판과 같은 회색이면 사라진다.
+  for (const [selector, fill] of [['.action-link-badge', 'sunken'], ['.nav-btn', 'sunken'], ['.rec-btn', 'surface']]) {
     const body = rule(css, selector);
-    assert.match(body, /background:\s*var\(--cp-surface\)/, selector);
-    assert.match(body, /border:\s*(1px|var\(--cp-hair\)) solid var\(--cp-rule\)/, selector);
+    assert.match(body, new RegExp(`background:\\s*var\\(--cp-${fill}\\)`), selector);
+    assert.match(body, /border:\s*(1px|var\(--cp-hair\)) solid transparent/, selector);
     assert.match(body, /border-radius:\s*var\(--cp-pill\)/, selector);
   }
   assert.doesNotMatch(css, /1\.5px solid/, '테두리 굵기가 1.5px 로 갈라지지 않는다');

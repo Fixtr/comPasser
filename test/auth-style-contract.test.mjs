@@ -56,6 +56,8 @@ test('카드는 선 없는 흰 카드, 입력과 버튼은 테두리와 14px 모
 
   assert.match(rule('.auth-input'), /\bborder:\s*var\(--cp-hair\) solid var\(--cp-rule\)/);
   assert.match(rule('.auth-btn'), /\bborder:\s*var\(--cp-hair\) solid var\(--cp-ink\)/);
+  // 꺼진 버튼도 회색 채움만 쓴다. 테두리는 입력칸에만 남는다.
+  assert.match(rule('.auth-btn:disabled'), /border-color:\s*transparent/);
   for (const selector of ['.auth-input', '.toggle-password', '.auth-btn', '.social-btn']) {
     assert.match(rule(selector), /border-radius:\s*var\(--cp-radius-control\)/, `${selector} 의 모서리`);
   }

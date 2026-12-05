@@ -27,10 +27,10 @@ export function travelFormTemplate(view) {
         .trip-stay .location-heading { margin-bottom: 0.4rem; }
         #review-panel { color: var(--cp-ink); }
         #review-panel p { color: var(--cp-ink-2); overflow-wrap: anywhere; }
-        #review-panel button { min-height: 44px; font: inherit; padding: 8px 12px; border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); background: var(--cp-surface); color: var(--cp-ink); cursor: pointer; }
+        #review-panel button { min-height: 44px; font: inherit; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--cp-radius-control); background: var(--cp-sunken); color: var(--cp-ink); cursor: pointer; }
         #review-panel [data-review-edit] { grid-column: 2; grid-row: 1; padding: 0 4px; border: 0; background: none; color: var(--cp-ink-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
         #review-panel #final-generate { display: block; width: 100%; color: var(--cp-surface); background: var(--cp-ink); }
-        #review-panel #final-generate:disabled { color: var(--cp-muted); background: var(--cp-sunken); cursor: not-allowed; }
+        #review-panel #final-generate:disabled { color: var(--cp-rule); background: var(--cp-sunken); cursor: not-allowed; }
         .credit-empty { display: block; margin-top: 4px; color: var(--cp-ink); }
         .credit-empty[hidden] { display: none; }
         #review-issues { margin: 12px 0; border-left: 3px solid var(--cp-danger); padding: 12px; }

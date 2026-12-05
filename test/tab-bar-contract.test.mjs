@@ -44,20 +44,32 @@ test('탭바도 같은 형태 규칙을 지킨다', () => {
   assertNoLegacyTokens(tabCss, '탭바');
 });
 
-test('고른 탭은 색이 아니라 잉크 반전으로 말한다', () => {
+test('고른 탭은 색이 아니라 아이콘 뒤 잉크 알약과 굵은 글자로 말한다', () => {
   // 이 앱에서 색은 지도 마커 규칙(보라=고정 일정/초록=첫 장소/파랑=나머지)에만
-  // 쓴다. 선택을 색으로 말하면 그 색이 두 가지 뜻을 갖는다.
-  const active = tabBlocks.find(b => /tab-selected|aria-selected/.test(b));
+  // 쓴다. 선택을 색으로 말하면 그 색이 두 가지 뜻을 갖는다. 칸 전체를 잉크로 칠하면 화면 아래가 검은 덩어리가 된다.
+  const active = tabBlocks.find(b => /^ion-tab-button\.tab-selected \{/.test(b));
   assert.ok(active, '현재 탭을 알리는 규칙이 없다');
-  assert.match(active, /background:\s*var\(--cp-ink\)/);
-  assert.match(active, /color:\s*var\(--cp-surface\)/);
+  assert.match(active, /--color-selected:\s*var\(--cp-ink\)/);
+  assert.match(active, /font-weight:\s*700/);
+  assert.doesNotMatch(active, /(?:^|[;{\s])background:/, '고른 탭 칸 전체를 칠하지 않는다');
+  const pill = tabBlocks.find(b => /^ion-tab-button\.tab-selected ion-icon \{/.test(b));
+  assert.ok(pill, '고른 탭의 아이콘 알약 규칙이 없다');
+  assert.match(pill, /background:\s*var\(--cp-ink\)/);
+  assert.match(pill, /color:\s*var\(--cp-surface\)/);
+  assert.match(pill, /border-radius:\s*var\(--cp-pill\)/);
 });
 
 test('엄지가 닿는 크기이고 홈 인디케이터를 피한다', () => {
   assert.match(tabCss, /min-height:\s*(4[4-9]|[5-9][0-9])px/, '탭 하나가 44px 보다 작다');
   // Ionic 의 ion-tab-bar 는 padding-bottom 을 --ion-safe-area-bottom 으로 두고, core.css 가 그 값을 env() 에서 받는다.
   assert.match(ionicCore, /--ion-safe-area-bottom:[^;]*env\(safe-area-inset-bottom\)/, 'Ionic 이 홈 인디케이터 높이를 받지 않는다');
-  assert.doesNotMatch(tabCss, /padding(?:-bottom)?\s*:/, '탭바의 아래 여백을 덮으면 홈 인디케이터에 깔린다');
+  // 흰 막대가 회색 지면과 명도 차로 갈리므로 윗선을 다시 두르지 않는다.
+  const bar = tabBlocks.find(b => /^ion-tab-bar \{/.test(b));
+  assert.ok(bar, 'ion-tab-bar 규칙이 없다');
+  assert.doesNotMatch(bar, /border(?:-top)?\s*:/, '탭바 윗선');
+  // 아이콘 알약의 안쪽 여백은 탭바 여백이 아니다. 막대와 탭 칸의 규칙만 본다.
+  const barCss = tabBlocks.filter(b => !/ion-icon/.test(b.split('{')[0])).join('\n');
+  assert.doesNotMatch(barCss, /padding(?:-bottom)?\s*:/, '탭바의 아래 여백을 덮으면 홈 인디케이터에 깔린다');
   assert.doesNotMatch(css, /--ion-safe-area-bottom\s*:/, '앱이 safe-area 값을 덮어쓴다');
 });
 

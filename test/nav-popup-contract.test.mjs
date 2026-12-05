@@ -54,6 +54,11 @@ test('상자는 테두리를 남기고, 안의 버튼은 14px 모서리다', () 
   for (const selector of ['#nav-popup-global .popup-close', '#nav-popup-global .pop-opt']) {
     assert.match(rule(selector), /border-radius:\s*var\(--cp-radius-control\)/, selector);
   }
+  // 상자 안의 행은 선 없이 회색 채움으로 갈린다. 투명 테두리는 고대비 모드의 윤곽으로 남긴다.
+  const option = rule('#nav-popup-global .pop-opt');
+  assert.match(option, /background:\s*var\(--cp-sunken\)/);
+  assert.match(option, /border:\s*var\(--cp-hair\) solid transparent/);
+  assert.doesNotMatch(rule('#nav-popup-global .popup-location'), /border/, '흰 상자 안 제목 밑줄이 남아 있다');
 });
 
 test('상자를 JS 로 칠하지 않는다', () => {

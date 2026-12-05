@@ -230,8 +230,8 @@ export const authStyles = `
 
         .auth-btn:disabled {
           background: var(--cp-sunken);
-          border-color: var(--cp-rule);
-          color: var(--cp-muted);
+          border-color: transparent;
+          color: var(--cp-rule);
           cursor: not-allowed;
         }
 

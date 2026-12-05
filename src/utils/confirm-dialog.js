@@ -42,7 +42,8 @@ function ensureStyle() {
       font-weight: 700; cursor: pointer; font-family: inherit;
     }
     #${HOST_ID} button:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
-    #${HOST_ID} .confirm-cancel { background: var(--cp-surface); color: var(--cp-ink); border: var(--cp-hair) solid var(--cp-rule); }
+    /* 보조 버튼은 선 대신 회색 채움이다. 투명 테두리는 고대비 모드에서 윤곽으로 드러난다. */
+    #${HOST_ID} .confirm-cancel { background: var(--cp-sunken); color: var(--cp-ink); border: var(--cp-hair) solid transparent; }
     #${HOST_ID} .confirm-ok { background: var(--cp-danger); color: var(--cp-surface); border: var(--cp-hair) solid var(--cp-danger); }
     #${HOST_ID} .confirm-ok.neutral { background: var(--cp-ink); border-color: var(--cp-ink); }
   `;

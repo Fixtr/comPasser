@@ -18,7 +18,9 @@ const styles = `
   button:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
   .more { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
   ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  li button { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 8px 12px; border: var(--cp-hair, 1px) solid var(--cp-rule); border-radius: var(--cp-radius-control); background: var(--cp-surface); }
+  /* Grey fill, no line; a host on a grey panel sets --place-result-fill to white so the buttons stay visible. */
+  li button { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 8px 12px; border: var(--cp-hair, 1px) solid transparent; border-radius: var(--cp-radius-control); background: var(--place-result-fill, var(--cp-sunken)); }
+  li button:hover { background: var(--cp-fill-strong); }
   small { color: var(--cp-muted); }
   /* Carries the host page's scroll margin (the destination screen's sticky bar) down to these buttons. */
   ul, li, button { scroll-margin-bottom: inherit; }

@@ -12,7 +12,8 @@ export const stepProgressStyles = `
           height: 4px;
           margin: 0 auto 1.25rem;
           background: var(--cp-sunken);
-          border: var(--cp-hair) solid var(--cp-rule);
+          /* 투명 테두리: 막대 높이는 그대로 두고 고대비 모드의 윤곽만 남긴다. */
+          border: var(--cp-hair) solid transparent;
           border-radius: var(--cp-pill);
           overflow: hidden;
         }

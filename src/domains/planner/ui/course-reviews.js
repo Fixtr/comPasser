@@ -70,7 +70,8 @@ class CourseReviews extends HTMLElement {
       textarea { min-height:100px; resize:vertical; }
       a { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:13px; color:var(--cp-ink); text-underline-offset:3px; word-break:keep-all; }
       a:focus-visible { outline:2px solid var(--cp-ink); outline-offset:2px; }
-      button { min-height:44px; padding:10px; font:inherit; cursor:pointer; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); }
+      button { min-height:44px; padding:10px; font:inherit; cursor:pointer; color:var(--cp-ink); background:var(--cp-sunken); border:1px solid transparent; border-radius:var(--cp-radius-control); }
+      button:hover:not(:disabled) { background:var(--cp-fill-strong); }
       button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--cp-ink); outline-offset:2px; }
       button:disabled { opacity:.5; cursor:wait; }
     </style>`;

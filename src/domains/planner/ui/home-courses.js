@@ -44,8 +44,9 @@ class HomeCourses extends HTMLElement {
       article { display:flex; flex-direction:column; border-radius:var(--cp-radius-card); background:var(--cp-surface); padding:10px; min-width:0; overflow-wrap:anywhere; }
       a { display:flex; align-items:center; width:fit-content; min-height:44px; margin-top:4px; font-size:13px; color:var(--cp-ink); text-underline-offset:3px; }
       h3 { flex:1; margin:0 0 8px; font-size:1rem; }
-      /* Outlined: one card repeats this action, and the screen's single filled button stays its primary. */
-      button { min-height:44px; padding:8px; border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); background:var(--cp-surface); color:var(--cp-ink); cursor:pointer; font:inherit; font-size:13px; font-weight:700; }
+      /* Grey fill, no line: one card repeats this action, and the screen's single ink button stays its primary. */
+      button { min-height:44px; padding:8px; border:1px solid transparent; border-radius:var(--cp-radius-control); background:var(--cp-sunken); color:var(--cp-ink); cursor:pointer; font:inherit; font-size:13px; font-weight:700; }
+      button:hover { background:var(--cp-fill-strong); }
       @media (max-width:600px) { .cards { gap:8px; } article { padding:8px; } h3 { font-size:13px; } button { font-size:12px; } }
       /* Three 110px columns broke Korean names mid-syllable ('서촌 한/옥마을'); narrow hosts (phones, the 440px home) stack the cards. */
       @container (max-width:520px) { .cards { grid-template-columns:minmax(0,1fr); } }

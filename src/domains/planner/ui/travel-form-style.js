@@ -6,7 +6,7 @@
  * 결과 화면의 고정 일정 카드가 쓰는 --cp-anchor 와 같은 값이라, 입력할 때
  * 본 보라 띠가 결과 타임라인과 지도 핀에서 그대로 다시 나온다.
  *
- * 형태(회색 지면 위 선 없는 흰 카드, 버튼·입력칸은 3:1 테두리와 14px 모서리, 카드 안의 판은 눌린 회색, 그림자 없음)는
+ * 형태(회색 지면 위 선 없는 흰 카드, 입력칸·주 버튼은 3:1 테두리, 보조 버튼·칩은 회색 채움, 모두 14px 모서리, 카드 안의 판은 눌린 회색, 그림자 없음)는
  * 세 가지를 동시에 산다 —
  * 야외 가독성, 저사양 안드로이드 렌더 비용, html2canvas 캡처 호환.
  */
@@ -36,7 +36,6 @@ export const travelFormStyles = `
           letter-spacing: -0.01em;
           color: var(--cp-ink);
           margin: 0 0 0.5rem;
-          border-bottom: 2px solid var(--cp-sunken);
           padding-bottom: 0.6rem;
         }
 
@@ -104,9 +103,14 @@ export const travelFormStyles = `
         #discovery-dialog::backdrop, #stay-dialog::backdrop { background: var(--cp-scrim, rgba(20, 20, 20, 0.55)); }
         #stay-booking-link { color: var(--cp-ink); text-underline-offset: 3px; }
         #stay-dialog .secondary-btn { min-height: 44px; }
+        /* 대화상자 안의 .secondary-btn 은 '빈 자리 추가'가 아니라 고르기·찾기 버튼이라 점선 대신 선 없는 회색 채움이다.
+           id 가 들어가 눌린 기간 칩(.discovery-modes … [aria-pressed]) 규칙보다 세므로 눌린 버튼은 뺀다. */
+        :is(#discovery-dialog, #stay-dialog) .secondary-btn:not([aria-pressed="true"]) { border: var(--cp-hair) solid transparent; background: var(--cp-sunken); color: var(--cp-ink); }
+        :is(#discovery-dialog, #stay-dialog) .secondary-btn:not([aria-pressed="true"]):is(:hover, :focus-visible) { border-color: transparent; background: var(--cp-fill-strong); }
         .discovery-modes { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
         /* 기간 칩과 같은 세그먼트: 선택은 잉크 채움, 나머지는 실선. 점선은 "추가할 자리"에만 쓴다. */
-        .discovery-modes .secondary-btn { width: auto; min-height: 44px; margin: 0; padding: 0.55rem 1rem; border-style: solid; border-radius: var(--cp-pill); background: var(--cp-surface); }
+        .discovery-modes .secondary-btn { width: auto; min-height: 44px; margin: 0; padding: 0.55rem 1rem; border-style: solid; border-color: transparent; border-radius: var(--cp-pill); background: var(--cp-sunken); }
+        .discovery-modes .secondary-btn:hover, .discovery-modes .secondary-btn:focus-visible { border-color: transparent; background: var(--cp-fill-strong); }
         .discovery-modes .secondary-btn[aria-pressed="true"] { background: var(--cp-ink); border-color: var(--cp-ink); color: var(--cp-surface); }
         #destination-suggestions { display: grid; gap: 0.75rem; }
         #destination-suggestions button { text-align: left; white-space: normal; }
@@ -256,8 +260,8 @@ export const travelFormStyles = `
 
         .primary-btn:disabled {
           background: var(--cp-sunken);
-          color: var(--cp-muted);
-          border-color: var(--cp-rule);
+          color: var(--cp-rule);
+          border-color: transparent;
           cursor: not-allowed;
         }
 
@@ -312,15 +316,15 @@ export const travelFormStyles = `
         }
 
         /* 예전에는 보라 그라디언트 알약이었다. 색을 지도에만 남기기로 한
-           이상, 앞 단계에서 고른 값은 테두리만으로 충분히 읽힌다. */
+           이상, 앞 단계에서 고른 값은 회색 채움만으로 충분히 읽힌다. */
         .pref-chip {
           display: inline-flex;
           align-items: center;
           gap: 0.35rem;
           padding: 0.28rem 0.7rem;
-          border: var(--cp-hair) solid var(--cp-rule);
+          border: var(--cp-hair) solid transparent;
           border-radius: var(--cp-pill);
-          background: var(--cp-surface);
+          background: var(--cp-sunken);
           color: var(--cp-ink-2);
           font-size: 0.78rem;
           font-weight: 600;
@@ -349,6 +353,8 @@ export const travelFormStyles = `
           margin-bottom: 0.75rem;
           position: relative;
         }
+        /* 회색 판 위라 검색 결과 버튼은 흰 채움이어야 판에 묻히지 않는다(place-more-search.js). */
+        .anchor-item place-more-search { --place-result-fill: var(--cp-surface); }
 
         .flight-entry {
           background: var(--cp-sunken);
@@ -434,8 +440,8 @@ export const travelFormStyles = `
           flex: 0 0 auto;
           width: 44px;
           height: 24px;
-          background: var(--cp-surface);
-          border: var(--cp-hair) solid var(--cp-rule);
+          background: var(--cp-sunken);
+          border: var(--cp-hair) solid transparent;
           border-radius: var(--cp-pill);
           transition: background-color 0.12s linear, border-color 0.12s linear;
           /* Clicks fall through to the hidden checkbox under it (or the label), so either toggles. */
@@ -449,7 +455,7 @@ export const travelFormStyles = `
           left: 2px;
           width: 18px;
           height: 18px;
-          /* 꺼짐은 트랙 테두리와 같은 회색이다. 잉크에 가까우면 켜짐처럼 읽혔다(--cp-muted 는 --cp-ink-2 와 같은 값). */
+          /* 꺼짐은 회색 트랙 위 3:1 회색이다. 잉크에 가까우면 켜짐처럼 읽혔다(--cp-muted 는 --cp-ink-2 와 같은 값). */
           background: var(--cp-rule);
           border-radius: var(--cp-pill);
           transition: transform 0.12s linear, background-color 0.12s linear;
@@ -476,7 +482,6 @@ export const travelFormStyles = `
         }
 
         .time-settings {
-          border-bottom: var(--cp-hair) solid var(--cp-rule);
           padding-bottom: 0.75rem;
           margin-bottom: 1.25rem;
         }
@@ -530,7 +535,6 @@ export const travelFormStyles = `
 
         #daily-times-accordion {
           margin-top: 1rem;
-          border-top: var(--cp-hair) dashed var(--cp-rule);
           padding-top: 1rem;
           transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out;
           overflow: hidden;

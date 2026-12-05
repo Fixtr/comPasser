@@ -53,8 +53,9 @@ export const profileStyles = `
                     padding: 0.8rem 1rem;
                     margin-bottom: 1rem;
                     border-radius: var(--cp-radius-control);
+                    /* 템플릿의 눌린 회색 메뉴 묶음 안에 있어 흰 바탕이다. */
                     background: var(--cp-surface);
-                    border: var(--cp-hair) solid var(--cp-rule);
+                    border: var(--cp-hair) solid transparent;
                     color: var(--cp-ink);
                     font-family: inherit;
                     font-size: 0.92rem;
@@ -92,7 +93,7 @@ export const profileStyles = `
                 }
 
                 .nav-item:hover {
-                    border-color: var(--cp-rule);
+                    background: var(--cp-surface);
                     color: var(--cp-ink);
                 }
 
@@ -250,7 +251,7 @@ export const profileStyles = `
                     font-weight: 600;
                     cursor: pointer;
                     transition: background 0.12s linear, color 0.12s linear, border-color 0.12s linear;
-                    border: var(--cp-hair) solid var(--cp-rule);
+                    border: var(--cp-hair) solid transparent;
                     white-space: nowrap;
                 }
 
@@ -268,7 +269,7 @@ export const profileStyles = `
 
                 .btn-cancel,
                 .btn-edit-inline {
-                    background: transparent;
+                    background: var(--cp-sunken);
                     color: var(--cp-ink-2);
                 }
 
@@ -276,7 +277,7 @@ export const profileStyles = `
                 .btn-cancel:focus-visible,
                 .btn-edit-inline:hover,
                 .btn-edit-inline:focus-visible {
-                    border-color: var(--cp-ink);
+                    background: var(--cp-fill-strong);
                     color: var(--cp-ink);
                 }
 
@@ -302,9 +303,13 @@ export const profileStyles = `
                     align-items: center;
                     gap: 1rem;
                     padding: 1.15rem 1.25rem;
-                    background: var(--cp-sunken);
-                    border-radius: var(--cp-radius);
+                    background: var(--cp-surface);
+                    border-radius: var(--cp-radius-card);
                 }
+
+                /* 일정 카드가 회색 지면 위에 바로 놓인다. 흰 카드 안의 회색 카드는 겹친 판이 된다. */
+                #trips > .card { background: transparent; }
+                #trips > .card > .card-header { border-bottom-color: transparent; }
 
                 .trip-title-row {
                     display: flex;
@@ -328,7 +333,8 @@ export const profileStyles = `
                 .public-course-options details label { display: grid; margin-top: 0.65rem; }
                 .public-course-options select, .public-course-options input[type=date] { min-height: 44px; padding: 0.6rem; font: inherit; color: var(--cp-ink); background: var(--cp-surface); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); }
                 .public-course-options input { min-width: 20px; min-height: 20px; }
-                .public-course-editor button, .btn-public-course { min-height: 44px; cursor: pointer; font: inherit; }
+                .public-course-editor button, .btn-public-course { min-height: 44px; cursor: pointer; font: inherit; color: var(--cp-ink); background: var(--cp-sunken); border: 1px solid transparent; border-radius: var(--cp-radius-control); }
+                .public-course-editor button:not(:disabled):hover, .btn-public-course:not(:disabled):hover { background: var(--cp-fill-strong); }
 
                 .btn-rename {
                     display: inline-flex;
@@ -340,13 +346,13 @@ export const profileStyles = `
                     padding: 0.25rem;
                     border-radius: var(--cp-radius-control);
                     color: var(--cp-muted);
-                    transition: color 0.12s linear, border-color 0.12s linear;
+                    transition: color 0.12s linear, background 0.12s linear;
                 }
 
                 .btn-rename:hover,
                 .btn-rename:focus-visible {
                     color: var(--cp-ink);
-                    border-color: var(--cp-rule);
+                    background: var(--cp-sunken);
                 }
 
                 .rename-input {
@@ -375,15 +381,15 @@ export const profileStyles = `
 
                 .btn-rename-save:disabled {
                     background: var(--cp-sunken);
-                    border-color: var(--cp-rule);
-                    color: var(--cp-muted);
+                    border-color: transparent;
+                    color: var(--cp-rule);
                     cursor: default;
                 }
 
                 .btn-rename-cancel {
-                    background: transparent;
+                    background: var(--cp-sunken);
                     color: var(--cp-ink-2);
-                    border: var(--cp-hair) solid var(--cp-rule);
+                    border: var(--cp-hair) solid transparent;
                     padding: 0.4rem 0.8rem;
                     border-radius: var(--cp-radius-control);
                     font-family: inherit;
@@ -430,9 +436,9 @@ export const profileStyles = `
                 }
 
                 .btn-duplicate {
-                    background: transparent;
+                    background: var(--cp-sunken);
                     color: var(--cp-ink);
-                    border: var(--cp-hair) solid var(--cp-rule);
+                    border: var(--cp-hair) solid transparent;
                     padding: 0.5rem 0.9rem;
                     border-radius: var(--cp-radius-control);
                     font-family: inherit;
@@ -441,7 +447,11 @@ export const profileStyles = `
                 }
 
                 .btn-duplicate:not(:disabled):hover,
-                .btn-duplicate:focus-visible { border-color: var(--cp-ink); }
+                .btn-duplicate:focus-visible,
+                .btn-rename-cancel:hover,
+                .btn-rename-cancel:focus-visible,
+                .btn-modal-cancel:hover,
+                .btn-modal-cancel:focus-visible { background: var(--cp-fill-strong); }
                 .btn-duplicate:disabled,
                 #btn-duplicate-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -479,7 +489,9 @@ export const profileStyles = `
                 #account-deletion-status:not(:empty) {
                     margin: 0 1.5rem 1.5rem;
                     padding: 0.75rem 1rem;
-                    border: var(--cp-hair) solid var(--cp-rule);
+                    /* 흰 카드 안의 판은 선이 아니라 회색 면으로 구분한다. 경고 상태는 아래에서 선을 칠한다. */
+                    border: var(--cp-hair) solid transparent;
+                    background: var(--cp-sunken);
                     border-radius: var(--cp-radius);
                     color: var(--cp-ink-2);
                 }
@@ -565,9 +577,9 @@ export const profileStyles = `
                 .modal-actions { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.25rem; }
 
                 .btn-modal-cancel {
-                    background: transparent;
+                    background: var(--cp-sunken);
                     color: var(--cp-ink-2);
-                    border: var(--cp-hair) solid var(--cp-rule);
+                    border: var(--cp-hair) solid transparent;
                     padding: 0.7rem 1.35rem;
                     border-radius: var(--cp-radius-control);
                     font-family: inherit;

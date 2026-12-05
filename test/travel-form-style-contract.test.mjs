@@ -99,14 +99,26 @@ test('카드는 회색 지면 위의 선 없는 흰 카드다', () => {
   }
 });
 
-test('버튼과 입력칸은 테두리와 14px 모서리를 갖는다', () => {
+test('입력칸·주 버튼·점선 추가 버튼은 테두리와 14px 모서리를 갖는다', () => {
   // 흰 카드 위의 흰 입력칸은 테두리가 유일한 경계다(3:1, test/rule-contrast.test.mjs).
   for (const [source, selector] of [[css, 'input,\\s*select'], [css, '\\.primary-btn'], [css, '\\.secondary-btn'],
-    [css, 'gmp-place-autocomplete,\\s*gmp-basic-place-autocomplete'], [logic, '#review-panel button']]) {
+    [css, 'gmp-place-autocomplete,\\s*gmp-basic-place-autocomplete']]) {
     const rule = body(source, selector);
     assert.match(rule, /border:\s*(?:var\(--cp-hair\)|1px) (?:solid|dashed) var\(--cp-(?:rule|ink)\)/, selector);
     assert.match(rule, /border-radius:\s*var\(--cp-radius-control\)/, selector);
   }
+  // 보조 버튼·칩·토글은 선 없이 회색 채움이다. 투명 테두리는 크기를 지키고 고대비 모드에서 윤곽이 된다.
+  for (const [source, selector] of [[logic, '#review-panel button'], [css, '\\.pref-chip'], [css, '\\.toggle-switch']]) {
+    const rule = body(source, selector);
+    assert.match(rule, /border:\s*(?:var\(--cp-hair\)|1px) solid transparent/, selector);
+    assert.match(rule, /background:\s*var\(--cp-sunken\)/, selector);
+  }
+  assert.match(body(logic, '#review-panel button'), /border-radius:\s*var\(--cp-radius-control\)/);
+  const modes = body(css, '\\.discovery-modes \\.secondary-btn');
+  assert.match(modes, /border-color:\s*transparent/);
+  assert.match(modes, /background:\s*var\(--cp-sunken\)/);
+  // 회색 판 위의 장소 검색 결과는 흰 채움으로 바꿔 판에 묻히지 않는다.
+  assert.match(body(css, '\\.anchor-item place-more-search'), /--place-result-fill:\s*var\(--cp-surface\)/);
   // 템플릿의 <style> 은 공용 스타일 뒤에 온다. 여기서 8px 를 다시 주면 위의 14px 가 조용히 덮인다.
   // 카드 안의 판(.trip-stay)도 14px 이상이라 8px 는 쓰지 않는다(디자인 리뷰 32).
   assert.equal(logicStyles.split('var(--cp-radius)').length - 1, 0);

@@ -194,7 +194,6 @@ export class MapView extends HTMLElement {
           width: 100%;
           height: 100%;
           border-radius: var(--cp-radius);
-          border: var(--cp-hair) solid var(--cp-rule);
           transition: opacity 0.5s ease;
           display: none; /* 일정이 만들어지기 전까지는 숨긴다 */
           background: var(--cp-sunken);
@@ -252,7 +251,6 @@ export class MapView extends HTMLElement {
           cursor: pointer;
         }
         #leg-prev, #leg-next { font-size: 1.4rem; }
-        #leg-overview { border-left: 1px solid var(--cp-rule); }
         #leg-description {
           margin: 0;
           padding: 0 10px 8px;

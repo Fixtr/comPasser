@@ -142,7 +142,10 @@ export function profileMarkup() {
                 #profile-language { font-size:12px; min-height:32px; padding:5px 8px; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); }
                 .trip-card { display:block; }
                 .trip-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
-                .trip-actions button { min-height:44px; font-size:12px; border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); color:var(--cp-ink); background:var(--cp-surface); padding:8px 12px; }
+                .trip-actions button { min-height:44px; font-size:12px; padding:8px 12px; }
+                /* 색은 :where 로 0 특이도라 .btn-view(잉크)·.btn-delete-trip(위험색)이 이긴다. 나머지는 회색 채움이다. */
+                :where(.trip-actions button) { border:1px solid transparent; border-radius:var(--cp-radius-control); color:var(--cp-ink); background:var(--cp-sunken); }
+                :where(.trip-actions button:not(:disabled):hover) { background:var(--cp-fill-strong); }
                 .offline-badge { font-size:11px; color:var(--cp-muted); }
                 :is(button,select,input):focus-visible { outline:3px solid var(--cp-ink); outline-offset:3px; }
                 @media(pointer:coarse) { #profile-language { min-height:44px; } }

@@ -945,7 +945,8 @@ test('언어가 모든 Ionic 화면에서 유지된다', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(async()=> (await import('/src/utils/i18n.js')).setLang('en'));
   await expect(page.getByRole('heading', { name: 'AI plans your trip, day by day' })).toBeVisible();
-  await expect(page.locator('.ionic-settings button').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  // 선 없는 회색 채움(--cp-sunken #E5E8EB).
+  await expect(page.locator('.ionic-settings button').first()).toHaveCSS('background-color', 'rgb(229, 232, 235)');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { name: 'AI plans your trip, day by day' })).toBeVisible();

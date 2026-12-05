@@ -38,7 +38,7 @@ test('상세 폼의 생성 복구 버튼은 테두리다(주 버튼은 폼의 �
 
 test('휴대폰 일정 카드: 넘기기 버튼과 다음 구간 줄은 채우지 않는다(채운 버튼은 저장 하나)', () => {
   const nav = rule(css, ':host([mobile-summary]) .card-nav button');
-  assert.match(nav, /background:\s*var\(--cp-surface\)/);
+  assert.match(nav, /background:\s*var\(--cp-sunken\)/);
   assert.match(nav, /color:\s*var\(--cp-ink\)/);
   assert.match(rule(css, ':host([mobile-summary]) .card-next-leg'), /background:\s*var\(--cp-sunken\)/);
   assert.doesNotMatch(css, /\.card-(nav|next-leg)[^{}]*\{[^}]*background:\s*var\(--cp-ink\)/);

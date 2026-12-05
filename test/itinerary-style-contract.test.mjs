@@ -221,9 +221,11 @@ test('휴대폰 안내 한 줄: 경고가 먼저, 경고색을 이어받고, 고
   assert.match(tFor('transitEstimatePartial', 'en'), /^Some transit times are AI estimates\. .*\{1\}.*\{0\}/);
 });
 
-test('휴대폰 카드의 넘기기·자세히는 주 버튼보다 옅은 선이다', () => {
-  assert.match(block(':host([mobile-summary]) .card-nav button {'), /border:\s*1px solid var\(--cp-rule\)/);
-  assert.match(block(':host([mobile-summary]) #timeline-container .card-detail-btn {'), /border:\s*1px solid var\(--cp-rule\)/);
+test('휴대폰 카드의 넘기기·자세히는 주 버튼보다 옅은 선 없는 회색 채움이다', () => {
+  for (const selector of [':host([mobile-summary]) .card-nav button {', ':host([mobile-summary]) #timeline-container .card-detail-btn {']) {
+    assert.match(block(selector), /background:\s*var\(--cp-sunken\)/, selector);
+    assert.match(block(selector), /border:\s*1px solid transparent/, selector);
+  }
 });
 
 test('휴대폰 카드: 넘기기는 날짜 줄 오른쪽, 시각은 카드 안 제목 위', () => {

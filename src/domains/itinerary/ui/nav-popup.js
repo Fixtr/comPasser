@@ -167,19 +167,18 @@ export function openNavPopup(locationName, googleMapsUrl, anchorEl, shadowRoot, 
           font-size: 1.1rem; line-height: 1; cursor: pointer;
           display: flex; align-items: center; justify-content: center;
           color: var(--cp-muted);
-          transition: color 0.12s linear, border-color 0.12s linear;
+          transition: color 0.12s linear, background 0.12s linear;
         }
         #nav-popup-global .popup-close:hover,
         #nav-popup-global .popup-close:focus-visible {
           color: var(--cp-ink);
-          border-color: var(--cp-rule);
+          background: var(--cp-sunken);
         }
 
         #nav-popup-global .popup-location {
           font-size: 0.85rem; color: var(--cp-ink); font-weight: 600;
           margin: 0 0 0.75rem;
           padding-bottom: 0.6rem;
-          border-bottom: var(--cp-hair) solid var(--cp-rule);
           overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         }
 
@@ -194,16 +193,17 @@ export function openNavPopup(locationName, googleMapsUrl, anchorEl, shadowRoot, 
           padding: 0.65rem 0.8rem;
           border-radius: var(--cp-radius-control);
           text-decoration: none;
-          background: var(--cp-surface);
-          border: var(--cp-hair) solid var(--cp-rule);
-          transition: border-color 0.12s linear;
+          /* 누르는 행은 선 대신 회색 채움이다. 투명 테두리는 고대비 모드에서 윤곽으로 드러난다. */
+          background: var(--cp-sunken);
+          border: var(--cp-hair) solid transparent;
+          transition: background 0.12s linear;
         }
         #nav-popup-global .pop-opt:hover,
         #nav-popup-global .pop-opt:focus-visible {
-          border-color: var(--cp-ink);
+          background: var(--cp-fill-strong);
         }
 
-        /* 테두리 색 변화만으로는 초점이 안 보인다. 앱의 다른 버튼과 같은 잉크 테두리를 쓴다. */
+        /* 채움 변화만으로는 초점이 안 보인다. 앱의 다른 버튼과 같은 잉크 윤곽선을 쓴다. */
         #nav-popup-global .popup-close:focus-visible,
         #nav-popup-global .pop-opt:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
 

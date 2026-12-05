@@ -50,7 +50,9 @@ test('404 화면은 툴바 없이 한 줄과 가운데 흰 카드, 다음 갈 �
 test('언어 버튼은 옆의 뒤로 버튼보다 무겁지 않다', () => {
   const button = lastRule(css, '.ionic-settings button');
   assert.match(button, /min-height:\s*44px/);
-  assert.match(button, /border:\s*1px solid var\(--cp-rule\);/);
+  // 뒤로 버튼과 같은 선 없는 회색 채움이다.
+  assert.match(button, /border:\s*1px solid transparent;/);
+  assert.match(button, /background:\s*var\(--cp-sunken\);/);
   assert.match(button, /font-size:\s*13px/);
   assert.match(button, /font-weight:\s*400/);
   // 32px 알약·11px 굵은 글자로 덮어쓰던 뒤 규칙과 그 터치 영역 보정이 없어야 한다.

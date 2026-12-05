@@ -50,12 +50,12 @@ test('23: 도시 검색칸은 라벨을 두고 예시 안내 문구를 보인다
   assert.equal(tFor('homeCitySearchPlaceholder', 'en'), 'City name (e.g. Busan, Paris)');
 });
 
-test('24: 코스 섹션 제목은 약 20px, 카드 안 버튼은 흰 바탕 외곽선 버튼이다', () => {
+test('24: 코스 섹션 제목은 약 20px, 카드 안 버튼은 선 없는 회색 채움 버튼이다', () => {
   for (const [name, source, selector] of [['home-courses', courses, 'button'], ['public-courses', publicCourses, 'article > button']]) {
     assert.match(shadowRule(source, 'h2'), /font-size:\s*1\.25rem/, `${name} h2`);
     const button = shadowRule(source, selector);
-    assert.match(button, /background:\s*var\(--cp-surface\)/, `${name} ${selector}`);
-    assert.match(button, /border:\s*1px solid var\(--cp-rule\)/, `${name} ${selector}`);
+    assert.match(button, /background:\s*var\(--cp-sunken\)/, `${name} ${selector}`);
+    assert.match(button, /border:\s*1px solid transparent/, `${name} ${selector}`);
     assert.match(button, /color:\s*var\(--cp-ink\)/, `${name} ${selector}`);
   }
 });

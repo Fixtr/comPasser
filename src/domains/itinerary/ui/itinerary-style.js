@@ -2,12 +2,15 @@ export const itineraryStyles = `
         /* 화면 전환이 초점을 옮긴 제목(screen-transition.js)은 누르는 것이 아니다. 키보드 초점은 조작부의 :focus-visible 이 보인다. */
         :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
         .visit-time-btn, .visit-time-editor button, .visit-time-editor input { min-height:44px; padding:8px; margin:4px; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); }
+        /* 버튼은 회색 채움, 입력칸만 테두리다. 투명 테두리는 고대비 모드에서 윤곽으로 드러난다. */
+        .visit-time-btn, .visit-time-editor button { background:var(--cp-sunken); border-color:transparent; }
         .visit-time-editor label { display:block; }
         .visit-time-editor p { font-size:.85rem; line-height:1.5; }
         .stop-note-btn, .stop-note-editor button, .stop-note-editor input, .stop-note-editor textarea {
           min-height: 44px; padding: 8px; margin: 4px; color: var(--cp-ink);
           background: var(--cp-surface); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control);
         }
+        .stop-note-btn, .stop-note-editor button { background: var(--cp-sunken); border-color: transparent; }
         /* 저장된 메모는 읽기 모드에서도 카드에 보인다. 버튼(추가·수정)만 숨긴다. */
         .stop-note-label { margin: 4px 4px 0; font-size: .8rem; font-weight: 700; line-height: 1.5; color: var(--cp-ink-2); }
         .stop-note-text { margin: 4px; font-size: .9rem; line-height: 1.5; color: var(--cp-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -23,7 +26,7 @@ export const itineraryStyles = `
         .stop-note-editor label { display: block; }
         .stop-note-editor input, .stop-note-editor textarea { display: block; box-sizing: border-box; width: calc(100% - 8px); font: inherit; }
         .stop-note-editor p { font-size: .85rem; line-height: 1.5; }
-        .visited-btn { min-height: 44px; padding: 8px 12px; margin: 0 0 6px; border: 1px solid var(--cp-rule); border-radius: var(--cp-pill); background: var(--cp-surface); color: var(--cp-muted); cursor: pointer; }
+        .visited-btn { min-height: 44px; padding: 8px 12px; margin: 0 0 6px; border: 1px solid transparent; border-radius: var(--cp-pill); background: var(--cp-sunken); color: var(--cp-muted); cursor: pointer; }
         .visited-btn > span { visibility: hidden; }
         .visited-btn[aria-pressed="true"] { color: var(--cp-ok); background: var(--cp-ok-bg); border-color: var(--cp-ok); }
         .visited-btn[aria-pressed="true"] > span { visibility: visible; }
@@ -31,14 +34,14 @@ export const itineraryStyles = `
         /* '확정' 배지는 흐리지 않는다(흐리면 작은 보라 글자의 대비가 모자란다). */
         .schedule-card[data-visited] > :not(.visited-btn, .schedule-title-row), .schedule-card[data-visited] .schedule-title-row > :not(.anchor-badge) { opacity: .75; }
         /* 눌린 회색 판은 글자와 함께 흐려진다. 보조 글자색이면 4.00:1 이라 판 위 글자만 잉크로 올린다(7.38:1). */
-        .schedule-card[data-visited] :is(.quick-info-box, .info-value, .info-label, .rec-item, .rec-btn, .nav-btn) { color: var(--cp-ink); }
+        .schedule-card[data-visited] :is(.quick-info-box, .info-value, .info-label, .rec-item, .rec-btn, .nav-btn, .action-link-badge, .stop-note-label, .item-edit-btn) { color: var(--cp-ink); }
         /* 영업시간은 두세 줄로 접히는 문장이라 상자 없이 둔다. 문제가 있을 때만 옅은 위험색 판에 올린다. */
         .visit-hours { font-size: .85rem; line-height: 1.5; padding: 0; }
         .visit-hours[hidden] { display: none; }
         .visit-hours[data-status="conflict"], .visit-hours[data-status="closed"] { color: var(--cp-danger); background: var(--cp-danger-bg); padding: 6px 10px; border-radius: var(--cp-radius); }
         .place-replacement { position: relative; padding: 12px 0; overflow: visible; }
         .place-replacement gmp-place-autocomplete { display: block; width: 100%; min-height: 48px; color-scheme: only light; position: relative; z-index: 20; }
-        .place-replacement button, .replace-place-btn, .indoor-alternatives-btn { min-height: 44px; padding: 8px 12px; margin: 4px 8px 4px 0; border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); background: var(--cp-surface); color: var(--cp-ink); cursor: pointer; }
+        .place-replacement button, .replace-place-btn, .indoor-alternatives-btn { min-height: 44px; padding: 8px 12px; margin: 4px 8px 4px 0; border: 1px solid transparent; border-radius: var(--cp-radius-control); background: var(--cp-sunken); color: var(--cp-ink); cursor: pointer; }
         .place-replacement button:disabled { opacity: .5; cursor: not-allowed; }
         .schedule-card[data-visited] .indoor-alternatives-btn { display: none; }
         /* 읽기 모드가 기본이다. 편집 버튼은 지우지 않고 숨기기만 해서 기능과 이벤트 연결은 그대로다. */
@@ -50,7 +53,7 @@ export const itineraryStyles = `
         .rain-banner ~ #timeline-container .schedule-card:not([data-visited]) .indoor-alternatives-btn { display: inline-block; }
         /* 일정표 위 버튼 줄에 함께 둔다. 따로 한 줄을 차지하면 휴대폰 시트에서 첫 방문지가 밀려 내려간다. */
         #edit-mode-btn[hidden], #edit-mode-btn[aria-pressed="false"] > span:first-child { display: none; }
-        #edit-mode-btn[aria-pressed="true"] { background: var(--cp-sunken); border-color: var(--cp-ink); }
+        #edit-mode-btn[aria-pressed="true"] { background: var(--cp-ink); border-color: var(--cp-ink); color: var(--cp-surface); }
         #edit-mode-btn:focus-visible, .schedule-details > summary:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
         /* ====== 편집 줄 (디자인 C 트랙 B) ======
            #edit-bar 는 수정 표시·되돌리기·편집 토글·위 저장 버튼을 묶는다. 넓은 화면과 읽기 모드에서는
@@ -79,7 +82,7 @@ export const itineraryStyles = `
           }
           /* 위에 붙은 줄에서는 모든 버튼이 제 높이로 44px 이다. 줄이 낮아야 했던 읽기 모드의 넓힌 누름 영역은 접는다. */
           :host([mobile-summary][edit-mode]) #edit-bar > button { min-height: 44px; margin: 0; padding: 0 0.6rem; }
-          :host([mobile-summary][edit-mode]) #undo-deletion-btn { border: 1px solid var(--cp-ink); border-radius: var(--cp-radius-control); background: var(--cp-surface); color: var(--cp-ink); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+          :host([mobile-summary][edit-mode]) #undo-deletion-btn { border: 1px solid transparent; border-radius: var(--cp-radius-control); background: var(--cp-sunken); color: var(--cp-ink); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
           :host([mobile-summary][edit-mode]) #actions-primary { display: none; }
           /* 저장할 것이 있을 때만 나온다. 편집 모드는 일정이 있고 고칠 수 있을 때만 켜진다(refreshAccessControls).
              :has() 로 아래 줄을 살피지 않는다: iOS 15.0-15.3·오래된 Android WebView 는 규칙째 버려 저장 버튼이 아예 사라진다. */
@@ -131,7 +134,7 @@ export const itineraryStyles = `
         .rain-banner, .stop-notes-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; padding: 0.6rem 0.9rem;
           /* 옅은 경고색은 회색 지면과 1.02:1 이라 바탕만으로는 안 보인다. 경고색 선을 둘러 구분한다. */
           background: var(--cp-warn-bg); border: 1px solid var(--cp-warn); border-radius: var(--cp-radius-card); color: var(--cp-ink); font-size: 0.9rem; }
-        .rain-banner button, .stop-notes-status button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); background: var(--cp-surface); color: var(--cp-ink); cursor: pointer; }
+        .rain-banner button, .stop-notes-status button { min-height: 44px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--cp-radius-control); background: var(--cp-sunken); color: var(--cp-ink); cursor: pointer; }
 
         .shared-notice {
           background: var(--cp-sunken);
@@ -236,13 +239,13 @@ export const itineraryStyles = `
         }
         .item-edit-actions { display: flex; gap: 0.2rem; flex-shrink: 0; }
         .item-edit-btn {
-          background: transparent; border: 1px solid var(--cp-rule); color: var(--cp-muted);
+          background: var(--cp-sunken); border: 1px solid transparent; color: var(--cp-muted);
           border-radius: var(--cp-pill); width: 1.65rem; height: 1.65rem; line-height: 1;
           font-size: 0.8rem; cursor: pointer; padding: 0;
           transition: background 0.15s, color 0.15s, border-color 0.15s;
         }
         .item-edit-btn:hover, .item-edit-btn:focus-visible {
-          background: var(--cp-sunken); color: var(--cp-ink); border-color: var(--cp-rule);
+          background: var(--cp-fill-strong); color: var(--cp-ink); border-color: transparent;
         }
         .item-edit-btn.danger:hover, .item-edit-btn.danger:focus-visible {
           background: var(--cp-danger-bg); color: var(--cp-danger); border-color: var(--cp-danger);
@@ -254,16 +257,16 @@ export const itineraryStyles = `
           display: inline-block;
           min-height: 44px;
           margin: 0 0.5rem 0.5rem 0;
-          background: var(--cp-surface);
+          background: var(--cp-sunken);
           color: var(--cp-ink);
-          border: 1px solid var(--cp-rule);
+          border: 1px solid transparent;
           border-radius: var(--cp-radius-control);
           padding: 0.35rem 0.8rem;
           font-size: 0.85rem;
           font-weight: 700;
           cursor: pointer;
         }
-        .end-time-fix-btn:hover { background: var(--cp-sunken); }
+        .end-time-fix-btn:hover { background: var(--cp-fill-strong); }
         .end-time-warning .end-time-fix-btn { margin: 0 0 0 0.6rem; }
         .end-time-fix-btn:disabled { opacity: .5; cursor: not-allowed; }
 
@@ -442,9 +445,9 @@ export const itineraryStyles = `
           margin-left: 1rem;
           font-size: 0.8rem;
           color: var(--cp-ink-2);
-          background: var(--cp-surface);
+          background: var(--cp-sunken);
           padding: 0.4rem 0.8rem;
-          border: 1px solid var(--cp-rule);
+          border-radius: var(--cp-radius);
           display: inline-block;
         }
 
@@ -537,9 +540,9 @@ export const itineraryStyles = `
           align-self: flex-start;
           min-height: 44px;
           padding: 0 0.9rem;
-          border: 1px solid var(--cp-rule-hard);
+          border: 1px solid transparent;
           border-radius: var(--cp-radius-control);
-          background: var(--cp-surface);
+          background: var(--cp-sunken);
           color: var(--cp-ink);
           font: inherit;
           font-size: 0.8rem;
@@ -622,19 +625,17 @@ export const itineraryStyles = `
           font-weight: 600;
           text-decoration: none;
           transition: all 0.2s ease;
-          background: var(--cp-surface);
+          background: var(--cp-sunken);
           color: var(--cp-ink-2);
-          border: 1px solid var(--cp-rule);
+          border: 1px solid transparent;
         }
 
         .action-link-badge.primary {
-          background: var(--cp-sunken);
           color: var(--cp-ink);
-          border-color: var(--cp-rule);
         }
 
         .action-link-badge:hover {
-          background: var(--cp-surface);
+          background: var(--cp-fill-strong);
         }
 
         .nav-btn {
@@ -645,15 +646,15 @@ export const itineraryStyles = `
           border-radius: var(--cp-pill);
           font-size: 0.8rem;
           font-weight: 700;
-          border: var(--cp-hair) solid var(--cp-rule);
-          background: var(--cp-surface);
+          border: var(--cp-hair) solid transparent;
+          background: var(--cp-sunken);
           color: var(--cp-ink-2);
           cursor: pointer;
           transition: all 0.2s ease;
         }
 
         .nav-btn:hover {
-          background: var(--cp-sunken);
+          background: var(--cp-fill-strong);
         }
 
         /* ====== Top3 추천 리스트 버튼 ====== */
@@ -700,7 +701,8 @@ export const itineraryStyles = `
           font-size: 0.75rem;
           font-weight: 700;
           text-decoration: none;
-          border: var(--cp-hair) solid var(--cp-rule);
+          /* 회색 판(.quick-info-box) 위에 놓이므로 흰 채움이다. 판과 같은 회색이면 사라진다. */
+          border: var(--cp-hair) solid transparent;
           cursor: pointer;
           background: var(--cp-surface);
           color: var(--cp-ink-2);
@@ -709,7 +711,7 @@ export const itineraryStyles = `
         }
 
         .rec-btn:hover {
-          background: var(--cp-sunken);
+          background: var(--cp-fill-strong);
         }
 
         .nav-btn:active {
@@ -909,7 +911,7 @@ export const itineraryStyles = `
           /* 고르지 않은 탭은 눌린 회색 알약이다. 흰색은 카드의 것이라 탭에 쓰면 카드처럼 읽힌다. */
           background: var(--cp-sunken);
           color: var(--cp-ink-2);
-          border: var(--cp-hair) solid var(--cp-rule);
+          border: var(--cp-hair) solid transparent;
           border-radius: var(--cp-pill);
           font-family: inherit;
           font-size: 0.9rem;
@@ -921,7 +923,7 @@ export const itineraryStyles = `
         }
 
         .day-tab-btn:hover {
-          border-color: var(--cp-ink);
+          background: var(--cp-fill-strong);
           color: var(--cp-ink);
         }
 
@@ -983,7 +985,7 @@ export const itineraryStyles = `
           :host([mobile-summary]:not([sheet-list])) .notice-line:not([hidden]) {
             display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 44px; margin-bottom: 0.25rem; padding: 0 0.75rem;
             font: inherit; font-size: 0.85rem; font-weight: 600; text-align: left; color: var(--cp-ink); cursor: pointer;
-            background: var(--cp-sunken); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control);
+            background: var(--cp-sunken); border: 1px solid transparent; border-radius: var(--cp-radius-control);
           }
           :host([mobile-summary]) .notice-line-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           :host([mobile-summary]) .notice-line-more { flex-shrink: 0; color: var(--cp-ink-2); }
@@ -1010,23 +1012,23 @@ export const itineraryStyles = `
           :host([mobile-summary]) #day-title-header { font-size: 1.15rem; }
           :host([mobile-summary]) #timeline-container .schedule-title { font-size: 1.2rem; }
           :host([mobile-summary]) #timeline-container .visit-hours { margin: 0.5rem 0 0; }
-          :host([mobile-summary]) #timeline-container .stop-note-label:not([hidden]) { display: inline-block; margin: 0.5rem 0 0; padding: 2px 8px; font-size: 0.8rem; font-weight: 700; color: var(--cp-ink-2); border: 1px solid var(--cp-rule); border-radius: var(--cp-pill); }
+          :host([mobile-summary]) #timeline-container .stop-note-label:not([hidden]) { display: inline-block; margin: 0.5rem 0 0; padding: 2px 8px; font-size: 0.8rem; font-weight: 700; color: var(--cp-ink-2); background: var(--cp-sunken); border: 1px solid transparent; border-radius: var(--cp-pill); }
           :host([mobile-summary]) #timeline-container .card-detail-btn {
             display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.25rem; padding: 0 0.75rem; font: inherit; font-size: 0.9rem; font-weight: 700;
-            color: var(--cp-ink); background: var(--cp-surface); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); cursor: pointer;
+            color: var(--cp-ink); background: var(--cp-sunken); border: 1px solid transparent; border-radius: var(--cp-radius-control); cursor: pointer;
           }
           :host([mobile-summary]) .timeline:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
           :host([mobile-summary]) .card-nav:not([hidden]) { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.35rem 0.5rem; }
           :host([mobile-summary]) #card-count { font-size: 0.9rem; font-weight: 600; color: var(--cp-ink-2); }
           :host([mobile-summary]) .card-nav button {
             min-width: 48px; min-height: 44px; padding: 0; font: inherit; font-size: 1.6rem; line-height: 1;
-            background: var(--cp-surface); color: var(--cp-ink); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); cursor: pointer;
+            background: var(--cp-sunken); color: var(--cp-ink); border: 1px solid transparent; border-radius: var(--cp-radius-control); cursor: pointer;
           }
-          :host([mobile-summary]) .card-nav button:disabled { color: var(--cp-muted); border-color: var(--cp-rule); cursor: default; }
+          :host([mobile-summary]) .card-nav button:disabled { color: var(--cp-muted); background: transparent; cursor: default; }
           /* '다음: 버스 18분 → 점심 식당'. 누르면 길찾기다. */
           :host([mobile-summary]) .card-next-leg {
             display: block; width: 100%; min-height: 44px; margin-top: 0.75rem; padding: 0.5rem 0.75rem; text-align: left;
-            font: inherit; font-weight: 700; color: var(--cp-ink); background: var(--cp-sunken); border: 1px solid var(--cp-rule); border-radius: var(--cp-radius-control); cursor: pointer;
+            font: inherit; font-weight: 700; color: var(--cp-ink); background: var(--cp-sunken); border: 1px solid transparent; border-radius: var(--cp-radius-control); cursor: pointer;
           }
           /* 여행 당일 예약으로 떠나는 카드의 출발 안내. 보라는 예약이라는 뜻(출발 카드와 같다). */
           :host([mobile-summary]) .card-departure { display: grid; gap: 0.15rem; margin: 0.5rem 0 0; color: var(--cp-anchor); }
@@ -1074,7 +1076,7 @@ export const itineraryStyles = `
         /* 휴대폰 카드의 상세 보기(card-carousel.js). 데스크톱에서는 열리지 않는다. */
         .card-detail { width: min(32rem, calc(100% - 1rem)); max-height: calc(100% - 2rem); padding: 0; border: 0; border-radius: var(--cp-radius-card); background: var(--cp-paper); color: var(--cp-ink); }
         .card-detail::backdrop { background: var(--cp-ink); opacity: 0.45; }
-        .card-detail-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.25rem 0.25rem 1rem; background: var(--cp-paper); border-bottom: 1px solid var(--cp-rule); }
+        .card-detail-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.25rem 0.25rem 1rem; background: var(--cp-paper); }
         .card-detail-head h2 { flex: 1; margin: 0; font-size: 1.2rem; line-height: 1.3; }
         .card-detail-close { min-width: 44px; min-height: 44px; padding: 0; font: inherit; font-size: 1.2rem; color: var(--cp-ink); background: transparent; border: 0; cursor: pointer; }
         .card-detail-body { padding: 0.75rem 1rem 1rem; }
@@ -1327,22 +1329,23 @@ export const itineraryStyles = `
           color: var(--cp-ink);
         }
 
+        /* 꺼진 주 버튼은 회색 보조 버튼과 같은 채움이라 글자를 옅게 해 구분한다(꺼진 조작부는 WCAG 1.4.3 대비 예외). */
         .save-btn:disabled {
           background: var(--cp-sunken);
-          border-color: var(--cp-rule);
-          color: var(--cp-muted);
+          border-color: transparent;
+          color: var(--cp-rule);
           cursor: not-allowed;
         }
 
-        /* 곁 버튼들 — 흰 바탕에 회색 테두리, 44px 로 주 버튼보다 한 단 가볍다. */
+        /* 곁 버튼들 — 선 없는 회색 채움, 44px 로 주 버튼보다 한 단 가볍다. */
         .share-btn,
         .download-btn {
           min-height: 44px;
           padding: 0.5rem 1rem;
           font-size: 0.95rem;
-          background: var(--cp-surface);
+          background: var(--cp-sunken);
           color: var(--cp-ink);
-          border: var(--cp-hair) solid var(--cp-rule);
+          border: var(--cp-hair) solid transparent;
           display: none;
         }
 
@@ -1350,13 +1353,12 @@ export const itineraryStyles = `
         .share-btn:focus-visible:not(:disabled),
         .download-btn:hover:not(:disabled),
         .download-btn:focus-visible:not(:disabled) {
-          background: var(--cp-sunken);
+          background: var(--cp-fill-strong);
         }
 
         .share-btn:disabled,
         .download-btn:disabled {
           color: var(--cp-muted);
-          border-color: var(--cp-rule);
           cursor: not-allowed;
         }
 `;

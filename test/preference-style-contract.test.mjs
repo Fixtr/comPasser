@@ -27,14 +27,25 @@ test('캡처가 못 읽는 색 함수를 쓰지 않는다', () => assertNoModern
 test('라운드는 값이 못박힌 토큰에서 온다', () => assertSquareRadius(css, LABEL, tokens));
 test('옛 토큰을 더 이상 읽지 않는다', () => assertNoLegacyTokens(css, LABEL));
 
-test('고르는 것과 버튼은 테두리와 14px 모서리를 갖는다', () => {
-  // 선택 카드는 내용 카드가 아니라 누르는 조작 요소다. 지면 위에서 테두리가 "누를 수 있다"를 알린다.
-  for (const selector of ['#pace-select', '.preference-card', '.next-btn', '.prev-btn']) {
-    // 줄 맨 앞에서 시작하는 규칙만 본다. `.destination-summary .prev-btn` 나 미디어 쿼리 안의 같은 이름은 크기만 고친다.
+test('입력칸·주 버튼은 테두리, 고르는 것과 보조 버튼은 회색 채움이고 모두 14px 모서리를 갖는다', () => {
+  // 줄 맨 앞에서 시작하는 규칙만 본다. `.destination-summary .prev-btn` 나 미디어 쿼리 안의 같은 이름은 크기만 고친다.
+  const ruleOf = selector => {
     const rule = new RegExp(`\\n {8}${selector} \\{([^}]*)\\}`).exec(css)?.[1];
     assert.ok(rule, `${selector} 규칙이 있어야 한다`);
-    assert.match(rule, /border:\s*var\(--cp-hair\) solid var\(--cp-(?:rule|ink)\)/, selector);
-    assert.match(rule, /border-radius:\s*var\(--cp-radius-control\)/, selector);
+    return rule;
+  };
+  // 입력칸은 테두리가 3:1 경계다(WCAG 1.4.11). 주 버튼은 잉크 테두리로 채움과 같은 색이다.
+  for (const selector of ['#pace-select', '.next-btn']) {
+    assert.match(ruleOf(selector), /border:\s*var\(--cp-hair\) solid var\(--cp-(?:rule|ink)\)/, selector);
+    assert.match(ruleOf(selector), /border-radius:\s*var\(--cp-radius-control\)/, selector);
+  }
+  // 선택 카드·날짜 칩·이전 버튼은 선 없이 회색 채움이다. 투명 테두리는 크기를 지키고 고대비 모드에서 윤곽이 된다.
+  for (const selector of ['.preference-card', '.prev-btn', '.date-chip']) {
+    assert.match(ruleOf(selector), /border:\s*var\(--cp-hair\) solid transparent/, selector);
+    assert.match(ruleOf(selector), /background:\s*var\(--cp-sunken\)/, selector);
+  }
+  for (const selector of ['.preference-card', '.prev-btn']) {
+    assert.match(ruleOf(selector), /border-radius:\s*var\(--cp-radius-control\)/, selector);
   }
   // 이 화면에는 카드 안의 작은 판이 없다. 8px 가 다시 나오면 조작 요소가 옛 모양으로 돌아간 것이다.
   assert.doesNotMatch(css, /var\(--cp-radius\)/);

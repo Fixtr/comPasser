@@ -109,8 +109,9 @@ class PublicCourses extends HTMLElement {
       .cards article.reviewing { grid-column:1 / -1; }
       @media (max-width:600px) { .cards { grid-template-columns:1fr; gap:10px; } .cards article { padding:12px; overflow-wrap:anywhere; } }
       article { display:flex; flex-direction:column; border-radius:var(--cp-radius-card); background:var(--cp-surface); padding:14px; min-width:0; overflow-wrap:anywhere; }
-      /* Outlined: every card repeats these two actions; only the page-level buttons stay filled. */
-      article > button { display:block; box-sizing:border-box; width:100%; min-width:0; padding:8px; white-space:normal; overflow-wrap:anywhere; font-size:13px; border:1px solid var(--cp-rule); background:var(--cp-surface); color:var(--cp-ink); }
+      /* Grey fill, no line: every card repeats these two actions; only the page-level buttons stay ink. */
+      article > button { display:block; box-sizing:border-box; width:100%; min-width:0; padding:8px; white-space:normal; overflow-wrap:anywhere; font-size:13px; border:1px solid transparent; background:var(--cp-sunken); color:var(--cp-ink); }
+      article > button:hover { background:var(--cp-fill-strong); }
       article > button[data-course] { margin-top:auto; }
       article > button + button { margin-top:8px; }
       h3 { margin:8px 0; font-size:1.15rem; overflow-wrap:anywhere; }

@@ -13,7 +13,7 @@ import {
  * 저마다 제 그림자 DOM 안에 스타일을 들고 있어 어느 화면의 계약에도 걸리지 않았다.
  * 그래서 추천 카드의 눌린 버튼에 box-shadow 가 남아 있었고, 카드는 모서리 없이 선만 두르고 있었다.
  *
- * 규칙은 결과 화면과 같다: 카드는 회색 지면 위의 선 없는 흰 카드, 버튼·입력칸은 테두리와 14px, 칩은 알약.
+ * 규칙은 결과 화면과 같다: 카드는 회색 지면 위의 선 없는 흰 카드, 입력칸·주 버튼은 테두리, 보조 버튼은 회색 채움, 모두 14px, 칩은 알약.
  */
 const tokens = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
 const read = (path) => readFileSync(new URL(`../src/domains/${path}`, import.meta.url), 'utf8');
@@ -45,6 +45,7 @@ const rule = (name, selector) => {
 /** `border:` 단축 속성만 본다. border-radius·border-top·border-color 는 따로다. */
 const BORDER = /(?:^|[;\s])border\s*:/;
 const CONTROL_BORDER = /border\s*:\s*(?:1px|var\(--cp-hair(?:, 1px)?\)) solid var\(--cp-(?:rule|ink)\)/;
+const NO_LINE = /border\s*:\s*(?:1px|var\(--cp-hair(?:, 1px)?\)) solid transparent/;
 const radius = (token) => new RegExp(`border-radius\\s*:\\s*var\\(--cp-${token}\\)`);
 
 for (const [name, source] of Object.entries(css)) {
@@ -79,13 +80,13 @@ test('내용 카드는 선 없는 흰 카드다', () => {
   }
 });
 
-test('버튼과 입력칸은 테두리와 14px 모서리를 갖는다', () => {
-  // 흰 카드 위의 흰 입력칸·버튼은 테두리가 유일한 경계다(3:1, test/rule-contrast.test.mjs).
+test('입력칸과 주 버튼은 테두리와 14px 모서리를 갖는다', () => {
+  // 흰 카드 위의 흰 입력칸은 테두리가 유일한 경계다(3:1, test/rule-contrast.test.mjs). 잉크 주 버튼은 잉크 테두리다.
   for (const [name, selector] of [
-    ['home-recommendations', 'button'], ['home-courses', 'button'],
+    ['home-recommendations', 'button'],
     ['public-courses', 'button'], ['public-courses', 'input,select'],
-    ['course-reviews', 'button'], ['course-reviews', 'input, textarea'],
-    ['place-more-search', 'li button'], ['upcoming-trip', 'button'],
+    ['course-reviews', 'input, textarea'],
+    ['upcoming-trip', 'button'],
   ]) {
     const body = rule(name, selector);
     assert.match(body, CONTROL_BORDER, `${name} ${selector}`);
@@ -93,9 +94,27 @@ test('버튼과 입력칸은 테두리와 14px 모서리를 갖는다', () => {
   }
 });
 
+test('카드 안 보조 버튼은 선 없는 회색 채움과 14px 모서리를 갖는다', () => {
+  // 투명 테두리는 크기를 지키고 고대비 모드에서 윤곽이 된다.
+  for (const [name, selector] of [
+    ['home-courses', 'button'], ['public-courses', 'article > button'],
+    ['course-reviews', 'button'], ['place-more-search', 'li button'],
+  ]) {
+    const body = rule(name, selector);
+    assert.match(body, NO_LINE, `${name} ${selector}`);
+    assert.match(body, /background\s*:\s*var\((?:--place-result-fill, var\()?--cp-sunken\)/, `${name} ${selector}`);
+    // public-courses 의 카드 버튼은 모서리를 페이지 버튼 규칙(위 검사)에서 받는다.
+    if (name !== 'public-courses') assert.match(body, radius('radius-control'), `${name} ${selector}`);
+  }
+});
+
 test('추천 화면의 칩은 알약이고, 흰 카드 위에 뜨는 선택 막대는 테두리를 남긴다', () => {
   for (const selector of ['.kind', '.cities button', '.filters button', '.selected-list button']) {
-    assert.match(rule('home-recommendations', selector), radius('pill'), selector);
+    const body = rule('home-recommendations', selector);
+    assert.match(body, radius('pill'), selector);
+    // 칩은 선 없이 회색 채움이다. 고른 칩만 잉크로 반전된다.
+    assert.match(body, /background\s*:\s*var\(--cp-sunken\)/, selector);
+    assert.doesNotMatch(body, /--cp-rule/, selector);
   }
   // 막대는 흰 카드 위를 지나간다. 그림자가 없으니 테두리가 없으면 카드와 붙어 보인다.
   const bar = rule('home-recommendations', '.selection');
