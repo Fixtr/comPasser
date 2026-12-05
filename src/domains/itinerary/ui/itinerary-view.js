@@ -26,8 +26,8 @@ import {
 import { showToast as showGlobalToast } from '../../../utils/toast.js';
 import { verifyRouteImprovement, startRouteImprovement, applyTransitDelaysToActiveDay } from './itinerary-transit-adjust.js';
 import { renderPageHeading, renderCurrentState, renderDayTabs, renderActiveDay } from './itinerary-day-render.js';
-import { setupCardCarousel, refreshNextLegs, sheetListChanged, isPhoneCards, openCardDetail } from './card-carousel.js';
-import { setupSaveListener, saveButtons, getShareUrl, setupShareListener, setupDownloadListener, downloadCalendar, downloadAsImage } from './itinerary-share-save.js';
+import { setupPhoneList, refreshLegRows, isPhoneCards, openCardDetail, openNextDirections, announceStop } from './phone-stop-list.js';
+import { setupSaveListener, saveButtons, getShareUrl, setupShareListener, shareItinerary, setupDownloadListener, downloadCalendar, downloadAsImage } from './itinerary-share-save.js';
 import { loadItineraryById, retryFailedLoad } from './itinerary-loading.js';
 import { buildInsertSlot, openReplacement, openInsertForm, insertPlaceAt, improveRouteOrder, handleItemEdit, trimActiveDayToEndTime } from './itinerary-editing.js';
 import { refreshEndTimeWarning, updateAnchorWarning, refreshCostSummary, refreshTransitNotice, renderEndTimeWarning } from './itinerary-notices.js';
@@ -86,13 +86,6 @@ export default class ItineraryView extends HTMLElement {
     this.transitUnavailable = false;
   }
 
-  // 휴대폰 시트를 끝까지 올리면 셸이 붙인다: 카드 대신 그날의 목록(card-carousel.js).
-  static get observedAttributes() { return ['sheet-list']; }
-
-  attributeChangedCallback() {
-    if (this.shadowRoot.getElementById('timeline-container')) sheetListChanged(this);
-  }
-
   connectedCallback() {
     this.render();
 
@@ -100,7 +93,7 @@ export default class ItineraryView extends HTMLElement {
     this.setupShareListener();
     this.setupDownloadListener();
     this.setupDayControls();
-    setupCardCarousel(this);
+    setupPhoneList(this);
     this.updateTexts();
 
     this.listenForLanguageChange();
@@ -112,6 +105,8 @@ export default class ItineraryView extends HTMLElement {
     const replanButton = this.shadowRoot.getElementById('replan-trip-btn');
     replanButton?.addEventListener('click', () => showItineraryReplan(this, replanButton));
     this.shadowRoot.getElementById('improve-route-btn')?.addEventListener('click', () => this.improveRouteOrder());
+    // 같은 입력으로 다시 만들기는 셸의 일이다(계획 화면으로 간다). 버튼은 아래 저장 줄에 있다.
+    this.shadowRoot.getElementById('rebuild-trip-btn')?.addEventListener('click', () => this.dispatchEvent(new CustomEvent('rebuild-trip')));
     this.shadowRoot.getElementById('departure-leg-btn')?.addEventListener('click', () => showMapLeg(this._departureLeg, 'departure_card'));
     // 읽기 모드가 기본이다. 편집 버튼은 그대로 그려 두고 호스트 속성으로 CSS 가 숨긴다.
     this.shadowRoot.getElementById('edit-mode-btn')?.addEventListener('click', () => {
@@ -378,7 +373,6 @@ export default class ItineraryView extends HTMLElement {
       notice.hidden = !hasPlan || !this.isReadOnly;
       notice.textContent = t('sharedReadOnlyNotice');
     }
-    const editBtn = document.getElementById('edit-itinerary-btn');
     const recalculateBtn = this.shadowRoot.getElementById('recalculate-times-btn');
     if (recalculateBtn) { recalculateBtn.hidden = !hasPlan || !this.canEdit(); recalculateBtn.disabled = this.hasAttribute('day-editing') && !this.state.current?.dirtyDays?.includes(this.activeDayIndex); }
     const undo=this.shadowRoot.getElementById('undo-deletion-btn');if(undo){undo.hidden=!this.canEdit()||!this.state.current?.undoByDay?.[this.activeDayIndex];if(undo.hidden||undo.dataset.pointed!==String(this.activeDayIndex))delete undo.dataset.pointed;}
@@ -400,10 +394,8 @@ export default class ItineraryView extends HTMLElement {
     this.toggleAttribute?.('edit-mode', editModeOn && hasPlan && this.canEdit());
     if (improveBtn) improveBtn.hidden = !hasPlan || !this.canEdit() ||
       !suggestRouteOrder(this.normalizeData(this.currentItinerary)?.days?.[this.activeDayIndex]?.scheduleItems, this.lastResolvedPlaces).changed;
-    if (editBtn) {
-      editBtn.style.display = hasPlan && this.canEdit() ? '' : 'none';
-      editBtn.disabled = !hasPlan || !this.canEdit();
-    }
+    const rebuild = this.shadowRoot.getElementById('rebuild-trip-btn');
+    if (rebuild) rebuild.hidden = !hasPlan || !this.canEdit();
   }
 
   setupSaveListener() { return setupSaveListener(this); }
@@ -430,6 +422,12 @@ export default class ItineraryView extends HTMLElement {
   getShareUrl() { return getShareUrl(this); }
 
   setupShareListener() { return setupShareListener(this); }
+
+  /** 지도 위 공유 버튼(셸)도 일정의 공유 버튼과 같은 일을 한다. */
+  shareItinerary() { return shareItinerary(this); }
+
+  /** 지도 위 '다음 장소' 패널(셸)의 길찾기. */
+  openNextDirections(anchor) { return openNextDirections(this, anchor); }
 
   setupDownloadListener() { return setupDownloadListener(this); }
 
@@ -462,7 +460,7 @@ export default class ItineraryView extends HTMLElement {
   renderTransitInfo(transitRoutes) {
     const day = this.normalizeData(this.currentItinerary)?.days?.[this.activeDayIndex];
     renderTransitInfo(this.shadowRoot, transitRoutes, day?.scheduleItems);
-    refreshNextLegs(this);
+    refreshLegRows(this);
   }
 
   refreshEndTimeWarning() { return refreshEndTimeWarning(this); }
@@ -579,7 +577,7 @@ export default class ItineraryView extends HTMLElement {
         <div id="results-content">
           <!-- 일정 이름(크게)과 날짜 줄. 안내·버튼보다 먼저다(renderPageHeading). -->
           <h1 id="day-title-header" style="display: none;"></h1>
-          <!-- 경고가 안내보다 먼저다. 휴대폰에서 접힌 한 줄은 맨 앞의 것을 보인다(card-carousel.js NOTICES 와 같은 순서). -->
+          <!-- 경고가 안내보다 먼저다. 휴대폰에서 접힌 한 줄은 맨 앞의 것을 보인다(phone-stop-list.js NOTICES 와 같은 순서). -->
           <p id="anchor-time-warning" class="end-time-warning" role="alert" data-i18n="anchorTransitConflict" hidden></p>
           <p id="boundary-route-warning" class="end-time-warning" role="alert" hidden></p>
           <div id="end-time-warning" class="end-time-warning" role="status" aria-live="polite" style="display: none;"></div>
@@ -599,14 +597,9 @@ export default class ItineraryView extends HTMLElement {
           <div id="day-tabs-container" class="day-tabs-container" style="display: none;">
             <!-- Tabs injected dynamically -->
           </div>
-          <!-- 휴대폰 카드 넘기기(card-carousel.js). 데스크톱에서는 숨는다. 위 안내들은 휴대폰에서 이 한 줄로 접힌다. -->
+          <!-- 휴대폰 목록(phone-stop-list.js) 위의 안내 한 줄. 위 안내들은 휴대폰에서 이 한 줄로 접힌다. 데스크톱에서는 숨는다. -->
           <button type="button" id="notice-line" class="notice-line" aria-expanded="false" hidden><span class="notice-line-icon" aria-hidden="true">ⓘ</span><span class="notice-line-text"></span><span class="notice-line-more"></span></button>
           <span id="notice-live" class="visually-hidden" role="status" aria-live="polite"></span>
-          <div id="card-nav" class="card-nav" hidden>
-            <button type="button" id="card-prev"><span aria-hidden="true">‹</span></button>
-            <span id="card-count" aria-live="polite"></span>
-            <button type="button" id="card-next"><span aria-hidden="true">›</span></button>
-          </div>
           <div class="timeline" id="timeline-container" style="transition: opacity 0.3s ease-in-out;">
             <!-- Dynamically injected -->
           </div>
@@ -624,6 +617,7 @@ export default class ItineraryView extends HTMLElement {
              하루치 타임라인을 품은 #results 의 자식이어야 화면 끝까지
              따라온다. 정리한다고 위 묶음 안으로 옮기지 말 것. -->
         <div class="actions-primary" id="actions-primary" hidden>
+          <button type="button" id="rebuild-trip-btn" class="rebuild-btn" data-i18n="rebuildTripShort" data-i18n-aria="editItineraryBtn" aria-label="${t('editItineraryBtn')}" hidden>${t('rebuildTripShort')}</button>
           <button id="save-itinerary-btn" class="save-btn" data-i18n="saveItineraryBtn">이 일정 저장하기</button>
         </div>
       </div>
@@ -663,8 +657,6 @@ export default class ItineraryView extends HTMLElement {
   setError(msg) {
     this.setLoading(false);
     this.shadowRoot.getElementById('card-detail')?.close?.();
-    const cardNav = this.shadowRoot.getElementById('card-nav');
-    if (cardNav) cardNav.hidden = true;
     const departureCard = this.shadowRoot.getElementById('departure-card');
     if (departureCard) departureCard.hidden = true;
     const container = this.shadowRoot.getElementById('timeline-container');
@@ -687,11 +679,11 @@ export default class ItineraryView extends HTMLElement {
     this.cancelPendingLoad();
     this.state.deactivate();
     this.refreshAccessControls();
-    const cardNav = this.shadowRoot.getElementById('card-nav');
-    if (cardNav) cardNav.hidden = true;
     const container = this.shadowRoot.getElementById('timeline-container');
     if (container) container.innerHTML = '';
     this.shadowRoot.querySelector?.('.stop-notes-status')?.remove();
+    // 지도 위 날짜 알약과 '다음 장소' 패널도 걷는다.
+    announceStop(this);
     const dayTitle = this.shadowRoot.getElementById('day-title-header');
     if (dayTitle) { dayTitle.textContent = ''; dayTitle.style.display = 'none'; }
     const dayTabs = this.shadowRoot.getElementById('day-tabs-container');

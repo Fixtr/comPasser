@@ -168,7 +168,7 @@ async page => {
   if (!await inMap('leg-next').evaluate(button => button.getRootNode().activeElement === button)) throw Error('Focus was left on the hidden button');
   if (await page.evaluate(() => window.__mapCalls.directions) !== asked) throw Error('Browsing legs asked Directions again');
 
-  // Phone: one control. The map's stepper hides; the cards pick the leg on the real map with no Directions request.
+  // Phone: one control. The map's stepper hides; tapping a card or the leg row between two cards picks the leg on the real map with no Directions request.
   await page.setViewportSize({ width: 375, height: 812 });
   await page.reload();
   const map = page.locator('map-view');
@@ -177,26 +177,31 @@ async page => {
   const phoneAsked = await page.evaluate(() => window.__mapCalls.directions);
   await page.evaluate(() => { window.__events = []; window.gtag = (...args) => { window.__events.push(args); }; });
   const activeLeg = () => map.evaluate(view => view.activeLeg);
-  const press = id => page.locator('ion-modal itinerary-view #card-' + id).click();
+  const list = page.locator('ion-modal itinerary-view');
+  const tapCard = index => list.locator('#timeline-container > .timeline-item').nth(index).locator('.schedule-title').click();
   const expectLeg = async (expected, what) => {
     for (let tries = 0; tries < 100 && await activeLeg() !== expected; tries++) await page.waitForTimeout(50);
     if (await activeLeg() !== expected) throw Error(`${what}: expected leg ${expected}, got ${await activeLeg()}`);
   };
-  // 12:00 on the trip day: the row opens on the card that leads to the booking (card 2), so the map opens 2 → 3 by itself.
-  await expectLeg(1, 'Opening card');
+  // 12:00 on the trip day: the list starts on the stop that leads to the booking (stop 2), so the map opens 1 → 2 by itself.
+  await expectLeg(1, 'Opening stop');
   for (const expected of [2, 3]) {
-    await press('next');
+    await tapCard(expected);
     await expectLeg(expected, 'Card ' + (expected + 1));
   }
   // The last card has no leg out: the map frames its pin instead of keeping the old leg.
-  await press('next');
+  await tapCard(4);
   await expectLeg(null, 'Last card');
   for (const expected of [3, 2, 1, 0]) {
-    await press('prev');
+    await tapCard(expected);
     await expectLeg(expected, 'Back to card ' + (expected + 1));
   }
+  // The row between two cards opens the leg between them.
+  await list.locator('#timeline-container > .leg-row').nth(2).click();
+  await expectLeg(2, 'Leg row 3 → 4');
   if (await page.evaluate(() => window.__mapCalls.directions) !== phoneAsked) throw Error('Browsing cards asked Directions');
-  if (await opened() !== '[]') throw Error('Browsing cards counted as opening a leg');
+  // Only a chosen stop with a drawn leg out counts as opening a leg (not the last card).
+  if (await opened() !== from('card', 'card', 'card', 'card', 'card', 'card', 'timeline')) throw Error('Phone list leg_focus_open tracking wrong');
   await page.setViewportSize({ width: 1280, height: 720 });
   return { errors: page.smokeErrors, findings: [] };
 }

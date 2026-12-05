@@ -34,7 +34,11 @@ function block(selector) {
 test('주 버튼이 엄지가 닿는 자리에 머문다', () => {
   const body = block('.actions-primary');
   assert.match(body, /position\s*:\s*sticky/, '스크롤을 따라오지 않으면 맨 끝까지 내려가야 한다');
-  assert.match(body, /bottom\s*:\s*0/, '아래쪽에 붙지 않는다');
+  // 화면 끝에서 띄운 알약이다(소프트 미니멀). 띄운 거리에 홈 표시줄 자리를 더한다.
+  assert.match(body, /bottom\s*:\s*calc\(0\.75rem \+ env\(safe-area-inset-bottom, 0px\)\)/, '아래쪽에 떠 있지 않다');
+  assert.match(body, /border-radius\s*:\s*var\(--cp-pill\)/, '떠 있는 줄은 알약이다');
+  assert.match(body, /display\s*:\s*flex/, '다시 만들기와 저장이 한 줄에 놓인다');
+  assert.match(css, /\.actions-primary > button \{[^}]*min-height: 44px;/, '떠 있는 줄의 두 버튼도 44px 이다');
 });
 
 test('홈 인디케이터 아래로 버튼이 숨지 않는다', () => {
@@ -49,7 +53,9 @@ test('머무는 막대는 유리다: 틴트는 흐림과 함께만, 못 흐리�
   assert.match(body, /background\s*:\s*var\(--cp-glass\)/, '유리 틴트 토큰을 읽어야 한다');
   assert.match(body, /-webkit-backdrop-filter\s*:\s*blur\(12px\)/, 'Safari·WKWebView 15~17 은 접두사 꼴만 안다');
   assert.match(body, /[;\s]backdrop-filter\s*:\s*blur\(12px\)/, '틴트는 흐림과 함께만 쓴다');
-  assert.match(body, /border-top\s*:/, '아래로 지나가는 내용과 경계가 필요하다');
+  // 흰 선은 흰 카드가 밑으로 지나갈 때 사라졌다. 회색 선은 흰 카드 위에서도, 회색 지면 위에서도 남는다.
+  assert.match(body, /border\s*:\s*var\(--cp-hair\) solid var\(--cp-sunken\)/, '흰 카드 위에서도 알약 가장자리가 서야 한다');
+  assert.doesNotMatch(body, /solid var\(--cp-surface\)/);
   // 흐림을 못 쓰는 브라우저는 예전의 불투명한 지면색으로 돌아간다.
   assert.match(css, /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)\s*\{\s*\.actions-primary\s*\{\s*background\s*:\s*var\(--cp-paper\)/);
 });

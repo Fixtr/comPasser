@@ -130,7 +130,6 @@ test('대비 때문에 둔 선은 제 채움색과 놓이는 바탕 양쪽에 3:
   }
   const cases = [
     ['.rain-banner, .stop-notes-status {', 'border', 'paper'],
-    ['.card-row[aria-current] {', 'border-left-color', 'paper'],
   ];
   for (const [selector, property, ground] of cases) {
     const css = block(selector);

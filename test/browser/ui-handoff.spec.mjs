@@ -1432,7 +1432,7 @@ test('editing the inputs of a saved trip with unsaved edits goes to the planner 
  const view=page.locator('itinerary-view:visible');await expect(view.locator('#timeline-container')).toContainText('Museum 1');
  await view.evaluate(element=>{void element.handleItemEdit('remove',1);});await page.locator('#app-confirm-host .confirm-ok').click();
  await expect(view.locator('#save-itinerary-btn')).toHaveText('변경 사항 저장');
- await page.locator('.ionic-result-edit:visible').click();await expect(page).toHaveURL(/plan$/);
+ await view.locator('#rebuild-trip-btn').click();await expect(page).toHaveURL(/plan$/);
  await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 

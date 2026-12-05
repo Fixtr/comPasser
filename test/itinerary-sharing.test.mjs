@@ -35,9 +35,8 @@ function itineraryView({ user = null, load = async () => null, confirm = true, p
     'save-itinerary-btn', 'edit-bar-save-btn', 'shared-notice', 'results', 'timeline-container',
     'actions-primary', 'share-itinerary-btn', 'download-image-btn',
     'end-time-warning', 'transit-notice', 'cost-summary', 'boundary-route-warning',
-    'day-tabs-container', 'day-title-header',
+    'day-tabs-container', 'day-title-header', 'rebuild-trip-btn',
   ].map(id => [id, fakeElement()]));
-  const editButton = fakeElement();
   const calls = { loads: [], saves: [], updates: [], shares: [], confirms: [], navigations: [], events: [], renders: [], errors: [], exports: [], toasts: [], copies: [] };
   const state = { user, confirm };
   const listeners = new Map();
@@ -52,7 +51,7 @@ function itineraryView({ user = null, load = async () => null, confirm = true, p
     },
     refreshReplanButton() {},
     customElements: { define() {} },
-    document: { getElementById: id => id === 'edit-itinerary-btn' ? editButton : null, createElement: fakeElement },
+    document: { getElementById: () => null, createElement: fakeElement },
     window: {
       sessionStorage: storage,
       location: { origin: 'https://app.example', pathname },
@@ -103,7 +102,7 @@ function itineraryView({ user = null, load = async () => null, confirm = true, p
     view.connectedCallback();
   }
   return {
-    view, calls, state, editButton,
+    view, calls, state,
     control: id => controls.get(id),
     save: () => controls.get('save-itinerary-btn').listeners.click(),
     copyShare: () => controls.get('share-itinerary-btn').listeners.click(),
@@ -199,7 +198,8 @@ test('비로그인 공유 일정은 읽기 전용으로 표시하고 지도에�
   assert.equal(app.view.canEdit(), false);
   assert.equal(app.control('shared-notice').hidden, false);
   assert.equal(app.control('save-itinerary-btn').textContent, 'loginToSaveSharedBtn');
-  assert.equal(app.editButton.disabled, true);
+  // 같은 입력으로 다시 만들기(저장 줄)는 고칠 수 있는 일정에만 있다.
+  assert.equal(app.control('rebuild-trip-btn').hidden, true);
   assert.deepEqual(app.calls.navigations, []);
   const requests = app.calls.events.filter(event => event.type === 'render-map-route');
   assert.equal(requests.length, 1);
@@ -346,7 +346,7 @@ test('개인 일정 조회는 현재 사용자와 조회 모드를 전달하고 
   assert.equal(app.view.isReadOnly, false);
   assert.equal(app.view.sharedId, null);
   assert.equal(app.view.canEdit(), true);
-  assert.equal(app.editButton.disabled, false);
+  assert.equal(app.control('rebuild-trip-btn').hidden, false);
   assert.equal(app.control('shared-notice').hidden, true);
   assert.deepEqual(app.calls.errors, []);
 });

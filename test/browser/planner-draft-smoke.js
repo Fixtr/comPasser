@@ -29,7 +29,7 @@ async (page) => {
   await page.locator('[role="alertdialog"] .confirm-ok').click();
   // The Ionic shell mounts <itinerary-view> lazily on /view/:id.
   await page.waitForFunction(() => document.querySelector('itinerary-view')?.currentItinerary?.request?.date?.length === 2);
-  await page.locator('.ionic-result-edit').click();
+  await page.locator('itinerary-view:visible #rebuild-trip-btn').click();
   await page.openPlanGroups();
   await page.locator('travel-form #preference-chips-container').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('travel-form').shadowRoot.getElementById('schedule-date').readOnly);

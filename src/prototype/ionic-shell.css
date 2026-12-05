@@ -36,21 +36,35 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .ionic-desktop-schedule itinerary-view { display: block; min-height: 100%; }
 .ionic-result-desktop .ionic-map-content { height: 100%; }
 .ionic-map-content { --background: var(--cp-sunken); }
-/* --map-overlay-top: where the map may put its own controls, just below the Back/Edit row. */
+/* --map-overlay-top: where the map may put its own controls, just below the Back/share row. */
 .ionic-map-content map-view { display: block; width: 100%; height: 100%; --map-overlay-top: calc(max(14px, env(safe-area-inset-top)) + 52px); }
-/* Glass (tint + blur) is allowed here and on the itinerary save row only (test/glass-contract.test.mjs).
-   Ink text and ink border: a --cp-rule border drops below 3:1 on the tint when the map behind is dark.
-   The three state colours replace Ionic's default blue, which iOS mode paints opaque between the glass and the ink text (1.82:1). */
-.ionic-result-back, .ionic-result-edit { position: absolute; top: max(14px, env(safe-area-inset-top)); z-index: 2; min-height: 44px; --background: var(--cp-glass); --background-activated: var(--cp-sunken); --background-focused: var(--cp-sunken); --background-focused-opacity: 0; --background-hover: var(--cp-sunken); --border-radius: var(--cp-radius-control); --color: var(--cp-ink); --box-shadow: none; --border-width: 1px; --border-style: solid; --border-color: var(--cp-rule-hard); }
+/* Glass (tint + blur) is allowed on these map overlays and on the itinerary save row only (test/glass-contract.test.mjs).
+   Round buttons: ink icon and ink border, because a --cp-rule border drops below 3:1 on the tint when the map behind is dark.
+   The three state colours replace Ionic's default blue, which iOS mode paints opaque between the glass and the ink icon (1.82:1). */
+.ionic-result-back, .ionic-result-share { position: absolute; top: max(14px, env(safe-area-inset-top)); z-index: 2; width: 44px; height: 44px; min-height: 44px; margin: 0; font-size: 1.25rem; --padding-start: 0; --padding-end: 0; --background: var(--cp-glass); --background-activated: var(--cp-sunken); --background-focused: var(--cp-sunken); --background-focused-opacity: 0; --background-hover: var(--cp-sunken); --border-radius: var(--cp-pill); --color: var(--cp-ink); --box-shadow: none; --border-width: 1px; --border-style: solid; --border-color: var(--cp-rule-hard); }
 /* All three state fills are the same pale grey, so keyboard focus does not read from the fill (1.2:1 against the glass); the ink ring shows it.
    iOS mode paints the focus fill at opacity 1 over the whole button, which hides the inset ring, so the focus fill is switched off (--background-focused-opacity on the rule above). */
-.ionic-result-back::part(native):focus-visible, .ionic-result-edit::part(native):focus-visible { outline: 3px solid var(--cp-ink); outline-offset: -3px; }
+.ionic-result-back::part(native):focus-visible, .ionic-result-share::part(native):focus-visible { outline: 3px solid var(--cp-ink); outline-offset: -3px; }
 .ionic-result-back { left: 14px; }
-.ionic-result-edit { right: 14px; }
+.ionic-result-share { right: 14px; }
 /* Ionic paints the background and the radius on the native button in its shadow root, so the blur goes there, not on the host. */
-.ionic-result-back::part(native), .ionic-result-edit::part(native) { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.ionic-result-back::part(native), .ionic-result-share::part(native) { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+/* The day pill and the next-place panel are not buttons: ink text on the tint (over a black map 0.8 white still reads 12:1), a white hairline like the mockup.
+   The panel sits on the map just above the sheet at whatever height it rests (--sheet-cover, set by ResultScreen in ionic-screens.jsx). */
+.ionic-day-pill, .ionic-next-place { position: absolute; z-index: 2; box-sizing: border-box; margin: 0; color: var(--cp-ink); background: var(--cp-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--cp-surface); }
+.ionic-day-pill { top: max(16px, calc(env(safe-area-inset-top) + 2px)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 136px); padding: 9px 16px; overflow: hidden; border-radius: var(--cp-pill); font-weight: 700; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
+.ionic-next-place { left: 12px; right: 12px; bottom: calc((100% - env(safe-area-inset-top, 0px)) * var(--sheet-cover, 0.45) + 12px); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--cp-radius-card); }
+.ionic-next-place-icon { display: flex; flex-shrink: 0; }
+.ionic-next-place-icon svg { width: 22px; height: 22px; }
+.ionic-next-place p { flex: 1; min-width: 0; margin: 0; display: grid; }
+/* The label is ink too: --cp-ink-2 on the tint over a black map is 4.43:1, under 4.5. */
+.ionic-next-place p span { font-size: 0.75rem; color: var(--cp-ink); }
+.ionic-next-place strong { overflow: hidden; font-size: 0.95rem; white-space: nowrap; text-overflow: ellipsis; }
+/* Directions is the map's one filled button: ink, never the reservation purple. */
+.ionic-next-place button { flex-shrink: 0; min-height: 44px; padding: 0 16px; font: inherit; font-size: 0.9rem; font-weight: 700; color: var(--cp-surface); background: var(--cp-ink); border: 1px solid var(--cp-ink); border-radius: var(--cp-pill); cursor: pointer; }
+.ionic-next-place button:focus-visible { outline: 3px solid var(--cp-ink); outline-offset: 2px; }
 /* Without blur the tint alone lets the map show through the label. The -webkit- form is in the condition because Safari 15-17 knows only that one. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ionic-result-back, .ionic-result-edit { --background: var(--cp-surface); } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ionic-result-back, .ionic-result-share { --background: var(--cp-surface); } .ionic-day-pill, .ionic-next-place { background: var(--cp-surface); } }
 .ionic-result-sheet { --width: 100%; --height: calc(100% - env(safe-area-inset-top, 0px)); --border-radius: var(--cp-radius-card) var(--cp-radius-card) 0 0; --background: var(--cp-paper); }
 .ionic-result-sheet ion-content { --background: var(--cp-paper); }
 .ionic-sheet-settings { display: flex; justify-content: flex-end; padding: 8px 12px; background: var(--cp-paper); }

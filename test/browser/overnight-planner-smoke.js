@@ -23,7 +23,7 @@ async (page) => {
   await page.waitForURL('**/view/legacyStay');
   // <itinerary-view> mounts only once /view/:id loads its screen.
   await page.waitForFunction(() => document.querySelector('itinerary-view')?.currentItinerary?.request?.dailyData?.length === 4);
-  await page.locator('.ionic-result-edit:visible').click();
+  await page.locator('itinerary-view:visible #rebuild-trip-btn').click();
   await page.openPlanGroups();
   await page.locator('travel-form #trip-stays').waitFor({ state: 'visible' });
   const read = () => page.evaluate(() => {
@@ -173,7 +173,7 @@ async (page) => {
   await page.locator('itinerary-view:visible #save-itinerary-btn').click();
   await page.waitForFunction(() => [...document.querySelectorAll('itinerary-view')].find(view => view.checkVisibility())?.state.snapshot()?.source.kind === 'private'
     && window.location.pathname !== '/view/legacyStay' && window.location.pathname !== '/view');
-  await page.locator('.ionic-result-edit:visible').click();
+  await page.locator('itinerary-view:visible #rebuild-trip-btn').click();
   // Editing reopens the last review, so the form rows are present but behind the review panel.
   await page.locator('travel-form .trip-stay').nth(2).waitFor({ state: 'attached' });
   request = await read();
