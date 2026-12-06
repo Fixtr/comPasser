@@ -19,6 +19,27 @@ const validPlan = plan => {
 };
 
 /**
+ * A trip renamed while no trip page holds this tab's copy (the trips list opened first): rename it in the stored copy,
+ * which the next trip page restores instead of reading the trip again. Mounted pages hear `itinerary-renamed` instead.
+ */
+export function renameStoredDocument(storage, userId, id, title) {
+  const name = typeof title === 'string' ? title.trim() : '';
+  if (!storage || !userId || !name) return false;
+  try {
+    const saved = JSON.parse(storage.getItem(ITINERARY_SESSION_KEY));
+    if (saved?.version !== 1 || saved.userId !== userId || !Array.isArray(saved.entries)) return false;
+    const hits = saved.entries.filter(entry => entry?.source?.kind === 'private' && entry.source.ownerId === userId && entry.source.id === id);
+    if (!hits.length) return false;
+    for (const entry of hits) entry.title = name;
+    storage.setItem(ITINERARY_SESSION_KEY, JSON.stringify(saved));
+    return true;
+  } catch {
+    // The name is already saved; only this tab's copy keeps the old one.
+    return false;
+  }
+}
+
+/**
  * 일정의 최신 데이터와 선택 날짜의 소유자. UI/인증/Firestore를 알지 않는다.
  * 메모리가 원본이고 sessionStorage는 새로고침 복원용 사본이다.
  * 같은 계정의 개인 일정·초안만 임시 저장하며, 공유 원본에는 쓰지 않는다.
@@ -150,14 +171,15 @@ export function createItineraryState({ getStorage = () => null, onStorageError =
       return true;
     },
 
-    open(plan, { kind = 'draft', id = null, savedFromDraft = false } = {}) {
+    // title: the saved trip's name (private trips only; a draft or shared copy has none).
+    open(plan, { kind = 'draft', id = null, savedFromDraft = false, title = null } = {}) {
       if (!validPlan(plan)) return null;
       if (!['draft', 'private', 'shared'].includes(kind)) return null;
       if (kind !== 'draft' && !id) return null;
       if (kind === 'private' && !userId) return null;
       assignStopIds(plan, { legacy: true });
       const source = kind === 'shared' ? { kind, id } : { kind, id, ownerId: userId || null };
-      const entry = { source, plan, dayIndex: 0, dirtyDays: [], undoByDay: {}, undoState: {}, editedDays: [], ...(savedFromDraft ? { savedFromDraft } : {}) };
+      const entry = { source, plan, dayIndex: 0, dirtyDays: [], undoByDay: {}, undoState: {}, editedDays: [], ...(savedFromDraft ? { savedFromDraft } : {}), ...(kind === 'private' && title ? { title } : {}) };
       activeKey = keyOf(source);
       entries.set(activeKey, entry);
       changed();
@@ -184,6 +206,20 @@ export function createItineraryState({ getStorage = () => null, onStorageError =
     /** The trip the last draft became, for a /view whose draft is already saved. */
     get savedDraftId() {
       return [...entries.values()].reverse().find(entry => entry.savedFromDraft && entry.source.kind === 'private')?.source.id || null;
+    },
+
+    /** The trip was renamed (on the trips list): this account's open copy of it takes the new name. */
+    renameDocument(id, title) {
+      const name = typeof title === 'string' ? title.trim() : '';
+      if (!name) return false;
+      let renamed = false;
+      for (const entry of entries.values()) {
+        if (entry.source.kind !== 'private' || entry.source.ownerId !== userId || entry.source.id !== id || entry.title === name) continue;
+        entry.title = name;
+        renamed = true;
+      }
+      if (renamed) changed();
+      return renamed;
     },
 
     forgetDocument(id) {
@@ -249,10 +285,10 @@ export function createItineraryState({ getStorage = () => null, onStorageError =
       return true;
     },
     /** The entry still on screen becomes the trip saved from it; edits made during the save stay unsaved. */
-    adoptSaved(entry, id, savedPlan) {
+    adoptSaved(entry, id, savedPlan, title = null) {
       if (!entry || current() !== entry || !userId) return null;
       const source = { kind: 'private', id, ownerId: userId };
-      const moved = { ...entry, source, ...(entry.source.kind === 'draft' ? { savedFromDraft: true } : {}) };
+      const moved = { ...entry, source, ...(entry.source.kind === 'draft' ? { savedFromDraft: true } : {}), ...(title ? { title } : {}) };
       rebase(moved, savedPlan);
       // The shared original stays cached; a saved draft or a deleted trip's key would offer Save again.
       if (entry.source.kind !== 'shared') entries.delete(activeKey);

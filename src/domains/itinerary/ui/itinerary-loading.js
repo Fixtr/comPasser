@@ -60,7 +60,7 @@ async function fetchItineraryById(view, id, { sharedOnly, userId }) {
       return false;
     }
 
-    if (!view.showResults(document.itineraryPlan, { access: document.access, id })) return false;
+    if (!view.showResults(document.itineraryPlan, { access: document.access, id, title: document.title })) return false;
     if (document.access === 'shared') {
       const stop = await watchSharedItinerary(id, () => {
         if (version === view._loadVersion && view.sharedId === id) {

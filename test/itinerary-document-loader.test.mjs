@@ -136,3 +136,13 @@ test('unconfirmed permission denial is an error, never a deletion claim', async 
     await assert.rejects(load('share'),e=>e===failure);
   }
 });
+
+test('a private itinerary comes with its saved name; a shared copy has none', async () => {
+    const named = fixture({ privateDocument: { userId: 'owner', title: '엄마랑 도쿄', itineraryPlan: privatePlan } });
+    assert.deepEqual(await named.load('trip', { userId: 'owner' }), { itineraryPlan: privatePlan, access: 'private', title: '엄마랑 도쿄' });
+    // Trips saved before names existed have title null or no title at all.
+    const unnamed = fixture({ privateDocument: { userId: 'owner', title: null, itineraryPlan: privatePlan } });
+    assert.deepEqual(await unnamed.load('trip', { userId: 'owner' }), { itineraryPlan: privatePlan, access: 'private' });
+    const shared = fixture({ sharedDocument: { title: '남의 이름', itineraryPlan: sharedPlan } });
+    assert.deepEqual(await shared.load('trip'), { itineraryPlan: sharedPlan, access: 'shared' });
+});

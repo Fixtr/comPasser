@@ -16,12 +16,12 @@ import { localizeBoundaryItem } from '../../planner/services/planner-constraints
 import { Capacitor } from '@capacitor/core';
 import { tripHeading } from '../services/itinerary-title.mjs';
 
-// The page's h1 at the top of the schedule: the trip ('도쿄 3박 4일') large, its dates on the line below.
+// The page's h1 at the top of the schedule: the saved trip's name, else the trip ('도쿄 3박 4일'), large; its dates on the line below.
 export function renderPageHeading(view, days) {
   const headerEl = view.shadowRoot.getElementById('day-title-header');
   if (!headerEl) return;
   const plan = view.currentItinerary;
-  const { title, dates } = tripHeading({ request: plan?.request || plan?.metadata?.request, days }, getLang());
+  const { title, dates } = tripHeading({ request: plan?.request || plan?.metadata?.request, days, title: view.state.current?.title }, getLang());
   headerEl.innerHTML = `<span class="trip-title">${escapeHtml(title)}</span>${dates ? `<span class="trip-dates">${escapeHtml(dates)}</span>` : ''}`;
   headerEl.style.display = 'block';
 }

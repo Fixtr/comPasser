@@ -201,6 +201,12 @@ export default class ItineraryView extends HTMLElement {
       if (!this.currentItinerary) this.clear();
     };
     window.addEventListener('itinerary-deleted', this._deletedHandler);
+    // Ionic keeps this page mounted and reopens a trip from memory, so a rename on the trips list reaches the heading here.
+    this._renamedHandler = ({ detail }) => {
+      if (detail?.userId !== this.state.userId || !this.state.renameDocument(detail.id, detail.title)) return;
+      if (this.state.current?.source.id === detail.id && this.currentItinerary?.days?.length) this.renderPageHeading(this.currentItinerary.days);
+    };
+    window.addEventListener('itinerary-renamed', this._renamedHandler);
     // Edits left behind on purpose: the page is on its way out, so only the copy goes and the next visit reloads the trip.
     this._discardedHandler = ({ detail }) => { if (detail?.userId === this.state.userId) this.state.forgetDocument(detail.id); };
     window.addEventListener('itinerary-edits-discarded', this._discardedHandler);
@@ -229,6 +235,7 @@ export default class ItineraryView extends HTMLElement {
     window.removeEventListener('transit-unavailable', this._transitUnavailableHandler);
     window.removeEventListener('places-resolved', this._placesResolvedHandler);
     window.removeEventListener('itinerary-deleted', this._deletedHandler);
+    window.removeEventListener('itinerary-renamed', this._renamedHandler);
     window.removeEventListener('itinerary-edits-discarded', this._discardedHandler);
   }
 
@@ -707,13 +714,13 @@ export default class ItineraryView extends HTMLElement {
     if (cost) cost.style.display = 'none';
   }
 
-  showResults(itineraryData, { access = 'private', id = null } = {}) {
+  showResults(itineraryData, { access = 'private', id = null, title = null } = {}) {
     const userId = getCurrentUser()?.uid;
     if (userId) this.setSessionUser(userId);
     // A fresh draft already passed enforcePlannerConstraints before its measured fit (gemini-optimizer.js);
     // rerunning it here would let the pre-measure airport estimate delete visits the measured fit kept.
     const entry = this.state.open(itineraryData, {
-      kind: access === 'shared' ? 'shared' : id ? 'private' : 'draft', id,
+      kind: access === 'shared' ? 'shared' : id ? 'private' : 'draft', id, title,
     });
     if (!entry) {
       this.clear();

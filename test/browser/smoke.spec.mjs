@@ -78,6 +78,7 @@ for (const [title, file] of [
   ['trip-day departure card follows the next reservation and measured legs', 'departure-card-smoke.js'],
   ['transit cards and the departure card open their leg on the map', 'map-leg-smoke.js'],
   ['phone place list: leg rows and chosen cards focus the map, the glass panel names the next stop', 'phone-cards-smoke.js'],
+  ['the result heading is the saved trip name and follows a rename', 'trip-title-smoke.js'],
   ['cards open in read mode and one toggle reveals the edit buttons', 'read-mode-smoke.js'],
   ['visited marks are device-local and skip the next stop', 'visited-stops-smoke.js'],
   ['trip-day rain banner opens indoor alternatives for the affected outdoor stop', 'rain-banner-smoke.js'],

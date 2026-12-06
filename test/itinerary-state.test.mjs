@@ -1,7 +1,7 @@
 import { assignStopIds } from '../src/domains/itinerary/services/visited-stops.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createItineraryState, ITINERARY_SESSION_KEY } from '../src/domains/itinerary/services/itinerary-state.mjs';
+import { createItineraryState, ITINERARY_SESSION_KEY, renameStoredDocument } from '../src/domains/itinerary/services/itinerary-state.mjs';
 
 const plan = () => ({ request: { endTime: '20:00' }, days: [
   { day: 1, date: '2026-09-08', scheduleItems: [{ title: '출발', time: '09:00' }] },
@@ -361,4 +361,62 @@ test('표시가 없던 예전 되돌리기 기록은 저장한 뒤 되돌려도 
   state.undoDeletion(1);
   assert.deepEqual(state.current.dirtyDays, [1]);
   assert.equal(state.current.unsaved, true);
+});
+
+test('저장한 일정의 이름은 열 때 받고, 이름을 바꾸면 그 일정만 바뀌며 새로고침해도 남는다', () => {
+  const storage = memoryStorage();
+  const state = make(storage);
+  const shared = state.open(plan(), { kind: 'shared', id: 'trip', title: '공유본에는 이름이 없다' });
+  assert.equal(shared.title, undefined);
+  const other = state.open(plan(), { kind: 'private', id: 'other', title: '다른 일정' });
+  const trip = state.open(plan(), { kind: 'private', id: 'trip', title: '도쿄 · 9월 8일~9월 9일 · 1박 2일' });
+  assert.equal(trip.title, '도쿄 · 9월 8일~9월 9일 · 1박 2일');
+  const revision = state.revision;
+  assert.equal(state.renameDocument('trip', '엄마랑 도쿄'), true);
+  assert.ok(state.revision > revision, '이름이 바뀌면 화면이 다시 그려질 수 있게 판이 바뀐다');
+  assert.equal(trip.title, '엄마랑 도쿄');
+  assert.equal(other.title, '다른 일정');
+  assert.equal(shared.title, undefined);
+  // 이름이 같거나 비었거나 모르는 일정이면 아무것도 바꾸지 않는다.
+  assert.equal(state.renameDocument('trip', '엄마랑 도쿄'), false);
+  assert.equal(state.renameDocument('trip', '  '), false);
+  assert.equal(state.renameDocument('missing', '이름'), false);
+  assert.equal(trip.title, '엄마랑 도쿄');
+
+  const restored = make(storage);
+  assert.equal(restored.activateDocument('trip', { userId: 'owner' }).title, '엄마랑 도쿄');
+});
+
+test('초안이 저장되면 저장한 이름을 갖는다', () => {
+  const state = make(memoryStorage());
+  const draft = state.open(plan());
+  assert.equal(draft.title, undefined);
+  const saved = state.adoptSaved(draft, 'saved', plan(), '도쿄 · 9월 8일~9월 9일 · 1박 2일');
+  assert.equal(saved.title, '도쿄 · 9월 8일~9월 9일 · 1박 2일');
+  assert.equal(state.current, saved);
+});
+
+test('일정 화면이 열려 있지 않을 때 바꾼 이름도 탭의 복원 사본에 남는다', () => {
+  const storage = memoryStorage();
+  const state = make(storage);
+  state.open(plan(), { kind: 'private', id: 'trip', title: '도쿄 · 9월 8일~9월 9일 · 1박 2일' });
+  state.open(plan(), { kind: 'private', id: 'other', title: '다른 일정' });
+  const before = storage.getItem(ITINERARY_SESSION_KEY);
+  // 다른 계정, 없는 일정, 빈 이름은 사본을 건드리지 않는다.
+  assert.equal(renameStoredDocument(storage, 'intruder', 'trip', '남의 이름'), false);
+  assert.equal(renameStoredDocument(storage, 'owner', 'missing', '이름'), false);
+  assert.equal(renameStoredDocument(storage, 'owner', 'trip', '  '), false);
+  assert.equal(storage.getItem(ITINERARY_SESSION_KEY), before);
+
+  assert.equal(renameStoredDocument(storage, 'owner', 'trip', ' 엄마랑 도쿄 '), true);
+  const restored = make(storage);
+  assert.equal(restored.activateDocument('trip', { userId: 'owner' }).title, '엄마랑 도쿄');
+  assert.equal(restored.activateDocument('other', { userId: 'owner' }).title, '다른 일정');
+  // 사본이 없거나, 깨졌거나, 저장소를 못 쓰면 조용히 넘어간다(이름은 이미 저장됐다).
+  assert.equal(renameStoredDocument(memoryStorage(), 'owner', 'trip', '이름'), false);
+  const broken = memoryStorage();
+  broken.setItem(ITINERARY_SESSION_KEY, '{');
+  assert.equal(renameStoredDocument(broken, 'owner', 'trip', '이름'), false);
+  assert.equal(renameStoredDocument({ getItem() { throw new Error('blocked'); } }, 'owner', 'trip', '이름'), false);
+  assert.equal(renameStoredDocument(null, 'owner', 'trip', '이름'), false);
 });

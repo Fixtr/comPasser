@@ -237,6 +237,8 @@ test('휴대폰 목록: 왼쪽 시각 칸과 흰 카드의 세로 목록, 데스
   assert.match(block(':host([mobile-summary]) #results-content {'), /display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
   assert.match(css, /:host\(\[mobile-summary\]\) #results-content > \* \{ order: 5; \}/);
   assert.match(css, /:host\(\[mobile-summary\]\) #results-content > #day-title-header \{ order: -2; \}/);
+  // 제목은 저장 이름(100자까지)이라 띄어쓰기 없는 긴 이름도 320px 안에서 줄을 바꾼다.
+  assert.match(css, /\.trip-title \{[^}]*overflow-wrap: anywhere;/);
   assert.match(css, /:host\(\[mobile-summary\]\) #results-content > #day-tabs-container \{ order: 0; \}/);
   // 편집 중의 되돌리기·저장 줄은 일정 이름보다도 위다.
   assert.match(css, /:host\(\[mobile-summary\]\[edit-mode\]\) #results-content > #edit-bar \{ order: -3; \}/);

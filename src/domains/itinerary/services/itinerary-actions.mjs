@@ -32,7 +32,9 @@ export function createItineraryActions({
       const revision = state.revision;
       // 저장한 개인 일정은 같은 문서를 고친다. 초안과 공유본은 새 개인 문서를 만든다.
       let updating = snapshot.source.kind === 'private';
-      const create = () => saveItinerary(user.uid, snapshot.plan, buildItineraryTitle(snapshot.plan, language));
+      // A new trip is saved under this name, and the screen's heading shows it once saved.
+      const title = buildItineraryTitle(snapshot.plan, language);
+      const create = () => saveItinerary(user.uid, snapshot.plan, title);
       let id;
       try {
         id = updating ? await updateItinerary(snapshot.source.id, snapshot.plan) : await create();
@@ -54,7 +56,7 @@ export function createItineraryActions({
           return { status: 'saved', id };
         }
         // A new trip the screen still shows becomes that trip, so saving again updates it instead of creating a second one.
-        const opened = !updating && state.adoptSaved(entry, id, snapshot.plan);
+        const opened = !updating && state.adoptSaved(entry, id, snapshot.plan, title);
         if (!opened) return { status: 'saved-earlier-version', id };
         onSaved(id);
         return { status: opened.unsaved ? 'saved-earlier-version' : 'saved', id };
@@ -62,10 +64,10 @@ export function createItineraryActions({
 
       if (updating) state.markSaved(entry, snapshot.plan);
       // 초안은 그 자리에서 저장본이 된다. 되돌리기가 남고, 남은 초안을 다시 저장할 수 없다.
-      else if (snapshot.source.kind !== 'shared') state.adoptSaved(entry, id, snapshot.plan);
+      else if (snapshot.source.kind !== 'shared') state.adoptSaved(entry, id, snapshot.plan, title);
       else {
         // 공유 원본은 수정하지 않고, 저장 요청 당시의 사본을 개인 일정으로 연다.
-        state.open(snapshot.plan, { kind: 'private', id });
+        state.open(snapshot.plan, { kind: 'private', id, title });
         state.selectDay(snapshot.dayIndex);
       }
       onSaved(id);

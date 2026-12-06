@@ -97,3 +97,20 @@ test('the result screen heading is the city and trip length, with the dates on t
   assert.deepEqual(tripHeading({ days: [day('2026-12-12')] }, 'en'), { title: 'Day trip', dates: 'Dec 12' });
   assert.deepEqual(tripHeading(null), { title: '여행 일정', dates: '' });
 });
+
+test('a saved trip is headed by its saved name; a name that already carries the dates drops the date line', () => {
+  const days = [day('2026-09-13'), day('2026-09-14')];
+  const request = { destination: { id: 'tokyo' } };
+  // The name saving gives a trip (buildItineraryTitle) already reads '9월 13일~9월 14일', in either language.
+  assert.deepEqual(tripHeading({ request, days, title: buildItineraryTitle({ request, days }) }), { title: '도쿄 · 9월 13일~9월 14일 · 1박 2일', dates: '' });
+  assert.deepEqual(tripHeading({ request, days, title: buildItineraryTitle({ request, days }, 'en') }, 'ko'), { title: 'Tokyo · 09/13–09/14 · 2 days', dates: '' });
+  // A name the user chose keeps the date line under it.
+  assert.deepEqual(tripHeading({ request, days, title: '  엄마랑 도쿄  ' }), { title: '엄마랑 도쿄', dates: '9월 13일 – 9월 14일' });
+  assert.deepEqual(tripHeading({ request, days, title: '엄마랑 도쿄' }, 'en'), { title: '엄마랑 도쿄', dates: 'Sep 13 – Sep 14' });
+  // A one-day name with its date: '9월 13일 · 경복궁' carries the only date there is.
+  assert.deepEqual(tripHeading({ days: [day('2026-09-13', stop('경복궁'))], title: '9월 13일 · 경복궁' }), { title: '9월 13일 · 경복궁', dates: '' });
+  // No name (a draft, a shared copy, a trip saved before names existed) or an empty one keeps the city heading.
+  for (const title of [undefined, null, '', '   ', 42]) {
+    assert.deepEqual(tripHeading({ request, days, title }), { title: '도쿄 1박 2일', dates: '9월 13일 – 9월 14일' });
+  }
+});

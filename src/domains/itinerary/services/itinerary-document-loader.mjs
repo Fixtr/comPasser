@@ -19,7 +19,9 @@ export function createItineraryDocumentLoader({ readDocument }) {
 
             // 캐시에서 반환된 데이터도 현재 사용자 소유인지 확인한다.
             if (privateDocument?.userId === userId) {
-                return { itineraryPlan: privateDocument.itineraryPlan, access: 'private' };
+                // 이름은 개인 문서에만 있다(공유본 규칙은 title 키를 받지 않는다). 이름 이전 저장본은 null 이거나 키가 없다.
+                const { title } = privateDocument;
+                return { itineraryPlan: privateDocument.itineraryPlan, access: 'private', ...(typeof title === 'string' && title.trim() ? { title } : {}) };
             }
         }
 

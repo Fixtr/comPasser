@@ -597,3 +597,44 @@ test('파손된 전달 실패 링크 사본은 무시한다', async () => {
   await actions.getShareLink(decline);
   assert.equal(decline.asked.count, 1);
 });
+
+test('저장하면 화면의 일정이 저장한 이름을 갖고, 이미 저장한 일정은 이름을 그대로 둔다', async () => {
+  const draft = fixture();
+  draft.state.open(plan());
+  await draft.actions.save({ language: 'ko' });
+  assert.equal(draft.state.current.title, draft.calls.saves[0][2]);
+  assert.equal(draft.state.current.title, '9월 8일~9월 9일 · 1박 2일');
+
+  // A shared copy saved as one's own opens with the name it was saved under.
+  const shared = fixture();
+  shared.state.open(plan(), { kind: 'shared', id: 'public123' });
+  await shared.actions.save({ language: 'en' });
+  assert.equal(shared.state.current.title, '09/08–09/09 · 2 days');
+
+  // Saving edits to a saved trip writes no name, so a renamed trip keeps its name.
+  const mine = fixture();
+  mine.state.open(plan(), { kind: 'private', id: 'mine123', title: '엄마랑 서울' });
+  mine.state.editDayItems(0, [{ title: '덕수궁', time: '11:00' }]);
+  await mine.actions.save();
+  assert.equal(mine.state.current.title, '엄마랑 서울');
+
+  // Edits to a trip deleted elsewhere become a new trip under a new name.
+  const gone = Object.assign(new Error('missing'), { code: 'permission-denied' });
+  const recreated = fixture({ update: async () => { throw gone; } });
+  recreated.state.open(plan(), { kind: 'private', id: 'deleted123', title: '지운 일정' });
+  recreated.state.replaceDayItems(0, [{ title: '지우기 전 편집' }]);
+  await recreated.actions.save();
+  assert.equal(recreated.state.current.title, recreated.calls.saves[0][2]);
+});
+
+test('저장 중 편집해도 새로 만든 일정은 저장한 이름을 갖는다', async () => {
+  const pending = deferred();
+  const { state, calls, actions } = fixture({ save: () => pending.promise });
+  state.open(plan());
+  const saving = actions.save();
+  state.replaceDayItems(0, [{ title: '저장 중 편집', time: '09:00' }]);
+  pending.resolve('saved123');
+  await saving;
+  assert.equal(state.current.source.id, 'saved123');
+  assert.equal(state.current.title, calls.saves[0][2]);
+});

@@ -1,4 +1,5 @@
 import { offlineTrips } from '../../itinerary/services/offline-trips.mjs';
+import { renameStoredDocument } from '../../itinerary/services/itinerary-state.mjs';
 import { getCurrentUser } from '../../auth/services/firebase-auth.js';
 import { icons } from '../../../ui/icons.js';
 import { getUserItineraries, deleteItinerary, renameItinerary } from '../../itinerary/services/firestore-service.js';
@@ -192,6 +193,10 @@ export function startRename(view, item, card, currentTitle) {
         try {
             await renameItinerary(item.id, next);
             item.title = next; // 다시 불러오지 않아도 목록 상태가 최신이 되도록
+            // 일정 화면은 탭의 사본이나 메모리에서 다시 열려 이름을 다시 읽지 않는다. 사본을 고치고, 떠 있는 화면에는 알린다.
+            const uid = getCurrentUser()?.uid;
+            try { renameStoredDocument(globalThis.sessionStorage, uid, item.id, next); } catch { /* Storage is blocked: there is no copy to fix. */ }
+            window.dispatchEvent(new CustomEvent('itinerary-renamed', { detail: { id: item.id, userId: uid, title: next } }));
             restore();
             card.querySelector('.trip-title').textContent = next;
             card.querySelector('.trip-city').textContent = tripCityPrefix(item, next);
