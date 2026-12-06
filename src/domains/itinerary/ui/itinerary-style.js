@@ -131,8 +131,8 @@ export const itineraryStyles = `
           padding: 1rem 0 0;
           color: var(--cp-ink);
         }
-        /* 저장 이름은 100자까지라 띄어쓰기 없는 긴 이름도 줄을 바꾼다. */
-        .trip-title { display: block; font-size: 1.5rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+        /* 저장 이름은 100자까지라 띄어쓰기 없는 긴 이름도 줄을 바꾼다. 한국어 낱말('1박 2일')은 끊지 않는다. */
+        .trip-title { display: block; font-size: 1.5rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: anywhere; }
         .trip-dates { display: block; margin-top: 0.15rem; font-size: 0.9rem; font-weight: 400; line-height: 1.4; color: var(--cp-ink-2); }
 
         .rain-banner, .stop-notes-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; padding: 0.6rem 0.9rem;
