@@ -94,8 +94,8 @@ export function renderScheduleCard(scheduleItem, idx, editable, visited) {
         ${editHtml}
       </div>
       ${description ? `<p class="stop-desc">${escapeHtml(description)}</p>` : ''}
-      <!-- 영업 칩·미확인 칩은 refreshHours 가 켠다. 낭독은 .visit-hours 문장이 맡는다. -->
-      <div class="stop-chips"><span class="stop-chip stop-chip-open" aria-hidden="true" hidden>${escapeHtml(t('hoursOpenChip'))}</span><span class="stop-chip stop-chip-hours-unknown" aria-hidden="true" hidden>${escapeHtml(t('hoursUnknownChip'))}</span><span class="stop-chip stop-chip-stay"${stay ? '' : ' hidden'}>${escapeHtml(stay)}</span></div>
+      <!-- 영업 칩·영업 종료 칩·미확인 칩은 refreshHours 가 켠다. 낭독은 .visit-hours 문장이 맡는다. -->
+      <div class="stop-chips"><span class="stop-chip stop-chip-open" aria-hidden="true" hidden>${escapeHtml(t('hoursOpenChip'))}</span><span class="stop-chip stop-chip-closing" aria-hidden="true" hidden></span><span class="stop-chip stop-chip-hours-unknown" aria-hidden="true" hidden>${escapeHtml(t('hoursUnknownChip'))}</span><span class="stop-chip stop-chip-stay"${stay ? '' : ' hidden'}>${escapeHtml(stay)}</span></div>
       <p class="visit-hours" role="status" ${['departure', 'arrival'].includes(scheduleItem.type) ? 'hidden' : ''}></p>
       ${isFixedAnchor(scheduleItem) ? '<p class="fixed-slack" role="status" hidden></p>' : ''}
       ${visited === undefined || !isVisitableStop(scheduleItem) ? '' : `<button type="button" class="visited-btn" aria-pressed="${visited}" aria-label="${escapeHtml(t('visitedAria').replace('{0}', scheduleItem.title))}"><span aria-hidden="true">✓</span> ${escapeHtml(t('visitedBtn'))}</button>`}

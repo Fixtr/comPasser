@@ -86,8 +86,8 @@ test('유리 위의 글자와 테두리는 뒤가 검정이어도 4.5:1, 3:1 을
 });
 
 test('카드 칩의 글자는 제 바탕에서 4.5:1 을 넘는다 (WCAG 1.4.3)', () => {
-  // 체류 칩은 지면 회색, 영업 칩은 옅은 초록이다. 칩은 흰 카드 위에 있고, 방문 완료로 흐려지지 않는다.
-  for (const selector of ['.stop-chip {', '.stop-chip-open {']) {
+  // 체류 칩은 지면 회색, 영업 칩은 옅은 초록, 영업 종료 칩은 옅은 경고색이다. 칩은 흰 카드 위에 있고, 방문 완료로 흐려지지 않는다.
+  for (const selector of ['.stop-chip {', '.stop-chip-open {', '.stop-chip-closing {']) {
     const chip = block(selector);
     assert.ok(contrast(tokenOf(chip, 'color'), tokenOf(chip, 'background')) >= 4.5, selector);
   }

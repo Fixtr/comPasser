@@ -28,5 +28,16 @@ async page => {
   if(await page.locator('itinerary-view .stop-chip-open:visible').count()!==1) throw Error('Open chip on unchecked hours');
   // Desktop has no detail view, so the sentence with its holiday and last-order caveat stays visible under the chip.
   if(!await page.locator('itinerary-view .visit-hours[data-status="regular"]').isVisible()||((await page.locator('itinerary-view .visit-hours[data-status="regular"]').boundingBox()).width<=1)) throw Error('Desktop hides the hours caveat');
+  // The sentence always says when it closes; a visit ending 9h36m before 21:00 is not tight, so no closing chip.
+  if(!(await page.locator('itinerary-view .visit-hours[data-status="regular"]').textContent()).startsWith('21:00 영업 종료 · ')) throw Error('Hours sentence lacks the closing time');
+  if(await page.locator('itinerary-view .stop-chip-closing:visible').count()) throw Error('Closing chip on a visit far from closing');
+  // Ending 30 minutes before closing: the warning chip replaces the open chip.
+  await page.evaluate(()=>{
+    const v=document.querySelector('itinerary-view'),item=v.currentItinerary.days[0].scheduleItems[1];
+    Object.assign(item,{time:'20:00',endTime:'20:30'});v.renderCurrentState();
+  });
+  await page.locator('itinerary-view .stop-chip-closing:visible').waitFor();
+  const chips=await page.locator('itinerary-view .schedule-card').nth(1).locator('.stop-chip:visible').allTextContents();
+  if(chips[0]!=='21:00 영업 종료'||chips.includes('방문 때 영업 중')) throw Error('Closing chip did not replace the open chip: '+chips);
   return {errors:page.smokeErrors};
 }

@@ -15,6 +15,25 @@ const point = p => p && Number.isInteger(p.day) && p.day >= 0 && p.day <= 6
 
 // Korean travel dates and Places local wall-clock periods. No AI prose parsing.
 export function assessVisitHours(item, date, data, now = Date.now()) {
+  return assessVisit(item, date, data, now).status;
+}
+
+// A visit ending this close to closing gets the '21:00 영업 종료' chip.
+const CLOSES_SOON_MINUTES = 60;
+const NEXT_MORNING = 1440 + 6 * 60;
+
+/**
+ * The visit's hours status and, when the hours cover it, closesAt: the minute after the visit day's midnight
+ * the place closes (past 1440 when that is after midnight); null when it is open around the clock, closes at 06:00
+ * the next day or later, or Google's 7-day window cuts the opening off (so its close is not known).
+ * closesSoon: it closes within 60 minutes of the visit's end.
+ */
+export function assessVisit(item, date, data, now = Date.now()) {
+  const status = assessStatus(item, date, data, now);
+  return typeof status === 'string' ? { status, closesAt: null, closesSoon: false } : status;
+}
+
+function assessStatus(item, date, data, now) {
   if (!data || !Number.isFinite(data.utcOffsetMinutes) || Math.abs(data.utcOffsetMinutes) > 840) return 'unknown';
   if (data.businessStatus === 'CLOSED_PERMANENTLY') return 'closed';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return 'unknown';
@@ -36,18 +55,25 @@ export function assessVisitHours(item, date, data, now = Date.now()) {
     if (p.close == null && open === 0 && periods.length === 1) return current ? 'current' : 'regular';
     if (close === null || open === close) return 'unknown';
     const until = close > open ? close : close + 10080;
-    for (const shift of [-10080, 0, 10080]) intervals.push([open + shift, until + shift]);
+    for (const shift of [-10080, 0, 10080]) intervals.push([open + shift, until + shift, p.close.truncated === true]);
   }
   const from = parsed.getUTCDay() * 1440 + start;
   const to = parsed.getUTCDay() * 1440 + end + (end < start ? 1440 : 0);
-  let covered = from;
-  for (const [open, close] of intervals.sort((a,b) => a[0]-b[0])) {
+  // Merge every opening that reaches the visit, past its end too, so back-to-back periods close at the last one's end.
+  // Past the end a one-minute gap is a 23:59 close running into the next 00:00, not a closing.
+  let covered = from, cut = false;
+  for (const [open, close, truncated] of intervals.sort((a,b) => a[0]-b[0])) {
     if (close <= covered) continue;
-    if (open > covered) break;
+    if (open > covered + (covered >= to ? 1 : 0)) break;
     covered = close;
-    if (covered >= to) return current ? 'current' : 'regular';
+    cut ||= truncated;
   }
-  return 'conflict';
+  if (covered < to) return 'conflict';
+  const status = current ? 'current' : 'regular';
+  // A truncated close is only the edge of Google's 7-day window. A next-day close counts only until 06:00 (a bar open
+  // until 02:00); later, as '22:00 영업 종료', it would read as an hour earlier than the visit the same evening.
+  if (cut || covered - parsed.getUTCDay() * 1440 >= NEXT_MORNING) return status;
+  return { status, closesAt: covered - parsed.getUTCDay() * 1440, closesSoon: covered - to <= CLOSES_SOON_MINUTES };
 }
 
 // Wait for live hours, including legacy identities that only exist in the current map result.

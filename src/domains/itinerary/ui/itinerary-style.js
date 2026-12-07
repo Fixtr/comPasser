@@ -552,7 +552,9 @@ export const itineraryStyles = `
           color: var(--cp-ink-2);
         }
         .stop-chip-open { background: var(--cp-ok-bg); color: var(--cp-ok); }
-        .stop-chip[hidden], .card-detail-body :is(.stop-chip-open, .stop-chip-hours-unknown) { display: none; }
+        /* 방문이 끝나고 60분 안에 닫으면 영업 칩 대신 경고색 '21:00 영업 종료'. 상세 보기는 칩 대신 닫는 시각이 든 문장을 보인다. */
+        .stop-chip-closing { background: var(--cp-warn-bg); color: var(--cp-warn); }
+        .stop-chip[hidden], .card-detail-body :is(.stop-chip-open, .stop-chip-closing, .stop-chip-hours-unknown) { display: none; }
         /* 영업시간을 모르면 긴 문장 대신 '영업시간 미확인' 칩이다(refreshHours 가 켠다). 문장은 낭독기에 남고, 휴대폰 상세 보기에서는 칩 없이 문장이 보인다.
            영업 중 문장은 공휴일·마지막 주문 주의를 담아 데스크톱에서는 칩 아래 그대로 보인다(휴대폰 한 장 카드만 칩 하나, 아래 @media). 휴업·충돌은 늘 문장이다. */
         #timeline-container .visit-hours[data-status="unknown"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

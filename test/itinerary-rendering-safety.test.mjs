@@ -211,6 +211,8 @@ test('a stop card shows one start time, a one-line description from existing fie
   assert.equal(stay(cards[4])[1], ' hidden', '끝 시각이 없으면 체류 칩도 없다');
   // 영업 칩은 숨긴 채 그려지고, 영업시간을 확인한 뒤에만 켜진다(refreshHours). 낭독은 영업시간 문장이 맡는다.
   assert.ok(cards.every(html => html.includes('class="stop-chip stop-chip-open" aria-hidden="true" hidden')));
+  // 영업 종료 칩도 빈 채로 숨겨 그려지고, 방문이 끝나고 60분 안에 닫을 때만 refreshHours 가 시각을 채워 켠다(itinerary-hours-smoke).
+  assert.ok(cards.every(html => html.includes('class="stop-chip stop-chip-closing" aria-hidden="true" hidden></span>')));
   // '영업시간 미확인' 칩도 숨긴 채 그려지고, 찾을 장소가 없거나 조회가 아무것도 못 찾았을 때만 켜진다(itinerary-hours-smoke).
   assert.ok(cards.every(html => html.includes('class="stop-chip stop-chip-hours-unknown" aria-hidden="true" hidden')));
   // 위치가 이름과 같으면 핀 줄은 이름을 되풀이하므로 없다. 다르면 남는다.
