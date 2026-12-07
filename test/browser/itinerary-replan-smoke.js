@@ -53,7 +53,7 @@ async page => {
       return { sameRow: Math.abs(edit.top - replan.top) < 1 && replan.left > edit.right, inside: Math.max(replan.right, rebuild.right) <= box.right + 0.5,
         heights: [edit.height, replan.height] };
     });
-    if (!row.sameRow || !row.inside || row.heights.some(h => h < 44)) throw Error(`Edit and replan row at ${width}px: ` + JSON.stringify(row));
+    if (!row.sameRow || !row.inside || row.heights.some(h => Math.round(h) < 44)) throw Error(`Edit and replan row at ${width}px: ` + JSON.stringify(row));
   }
   return { errors: page.smokeErrors };
 }

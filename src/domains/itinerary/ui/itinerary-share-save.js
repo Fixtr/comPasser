@@ -200,9 +200,9 @@ export async function downloadCalendar(view) {
 
 /** 내보낼 사본과 번역을 전달하고, 화면의 버튼·결과 알림만 관리한다. */
 export async function downloadAsImage(view) {
-  if (!view.currentItinerary) return;
-
   const downloadBtn = view.shadowRoot.getElementById('download-image-btn');
+  // 꺼진 버튼 = 목록 끝이나 지도 위 ↑ 에서 시작한 내보내기가 진행 중이다. 두 번째는 공유 창·내려받기를 겹치게 한다.
+  if (!view.currentItinerary || downloadBtn?.disabled) return;
 
   try {
     if (downloadBtn) {

@@ -620,6 +620,9 @@ test('이미지 내보내기에는 선택 날짜의 사본을 전달하고 대�
   assert.notEqual(input.plan, app.view.currentItinerary);
   app.view.state.replaceDayItems(1, []);
   assert.equal(input.plan.days[1].scheduleItems.length, 4, '내보내기 중 편집해도 전달한 사본은 변하지 않는다');
+  // 지도 위 ↑ 에서 고른 두 번째 내보내기는 진행 중인 것이 끝날 때까지 무시한다(공유 창·내려받기가 겹치지 않게).
+  await app.view.downloadAsImage();
+  assert.equal(app.calls.exports.length, 1);
   finish('downloaded');
   await exporting;
   assert.equal(button.disabled, false);

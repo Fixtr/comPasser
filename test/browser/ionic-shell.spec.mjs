@@ -2930,3 +2930,18 @@ test('/ 다음 /home 으로 가면 숨은 / 페이지는 코스를 다시 가져
   expect(await page.evaluate(() => window.courseLookups)).toBe(1);
   await expect(page.locator('.ionic-home-settings button[lang=en]:visible')).toHaveCount(1);
 });
+
+test('휴대폰 지도 위 공유 고르기 창은 뒤로 가면 닫혀 다음 화면에 남지 않는다', async ({ page }) => {
+  await openPhoneSummaryTrip(page, [
+    { type: 'departure', title: '광화문', time: '09:00', location: '광화문' },
+    { type: 'attraction', title: '경복궁', time: '10:00', endTime: '11:00', location: '경복궁', practicalInfo: { estimatedCost: '3,000원' } },
+    { type: 'arrival', title: '서울역', time: '12:00', location: '서울역' },
+  ], 1);
+  const choice = page.locator('ion-action-sheet');
+  await page.locator('.ionic-result-share:visible').click();
+  await expect(choice.getByRole('button', { name: '링크로 공유', exact: true })).toBeVisible();
+  await expect(choice.getByRole('button', { name: '이미지로 저장·공유', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(choice).toHaveCount(0);
+});
