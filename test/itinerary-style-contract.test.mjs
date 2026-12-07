@@ -221,10 +221,18 @@ test('휴대폰 안내 한 줄: 경고가 먼저, 경고색을 이어받고, 고
   assert.match(tFor('transitEstimatePartial', 'en'), /^Some transit times are AI estimates\. .*\{1\}.*\{0\}/);
 });
 
-test('휴대폰 목록의 자세히는 주 버튼보다 옅은 선 없는 회색 채움이고, 이동 줄은 채움 없는 글자 버튼이다', () => {
+test('휴대폰 목록의 자세히는 카드 오른쪽 끝 44px 세로 띠의 › 이고, 이동 줄은 채움 없는 글자 버튼이다', () => {
+  // 카드 아래 버튼 줄(카드마다 약 48px)이 아니라 카드 높이를 그대로 쓰는 오른쪽 띠다. 글은 띠 밑으로 들어가지 않는다.
   const detail = block(':host([mobile-summary]) #timeline-container .card-detail-btn {');
-  assert.match(detail, /background:\s*var\(--cp-sunken\)/);
+  assert.match(detail, /position:\s*absolute;\s*top:\s*0;\s*right:\s*0;\s*bottom:\s*0;/);
+  assert.match(detail, /width:\s*44px/);
+  assert.match(detail, /color:\s*var\(--cp-ink-2\)/);
+  assert.match(detail, /background:\s*transparent/);
   assert.match(detail, /border:\s*1px solid transparent/);
+  assert.match(block(':host([mobile-summary]) #timeline-container .schedule-card {'), /padding:\s*0\.8rem 44px 0\.8rem 1rem;/);
+  assert.match(css, /@media \(hover: hover\) \{ :host\(\[mobile-summary\]\) #timeline-container \.card-detail-btn:hover \{ background: var\(--cp-sunken\); \} \}/);
+  // 띠 안쪽 링: 카드의 잉크 테두리(따라가는 카드)와 겹쳐도 보인다.
+  assert.match(css, /:host\(\[mobile-summary\]\) #timeline-container \.card-detail-btn:focus-visible \{ outline: 2px solid var\(--cp-ink\); outline-offset: -4px; \}/);
   const leg = block(':host([mobile-summary]) .leg-row {');
   assert.match(leg, /background:\s*transparent/);
   assert.match(leg, /color:\s*var\(--cp-ink-2\)/);
@@ -237,6 +245,8 @@ test('휴대폰 목록: 왼쪽 시각 칸과 흰 카드의 세로 목록, 데스
   assert.match(block(':host([mobile-summary]) #results-content {'), /display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
   assert.match(css, /:host\(\[mobile-summary\]\) #results-content > \* \{ order: 5; \}/);
   assert.match(css, /:host\(\[mobile-summary\]\) #results-content > #day-title-header \{ order: -2; \}/);
+  // 제목은 시트 손잡이 막대(시트 위 5~11px) 바로 밑에서 시작하고 아래 여백도 좁다: 첫 화면에 방문지가 더 들어온다.
+  assert.match(css, /:host\(\[mobile-summary\]\) #day-title-header \{ margin-bottom: 0\.5rem; padding: 1rem 0 0; \}/);
   // 제목은 저장 이름(100자까지)이라 띄어쓰기 없는 긴 이름도 320px 안에서 줄을 바꾼다.
   assert.match(css, /\.trip-title \{[^}]*overflow-wrap: anywhere;/);
   // 한국어는 낱말 안에서 끊지 않는다. 320px 에서 '1박 2일'이 '1박 2'와 '일'로 갈렸다.
@@ -265,9 +275,14 @@ test('휴대폰 목록: 따라가는 카드 표시, 손잡이 아래 멈춤, 터
   assert.match(css, /@media \(hover: hover\) \{ \.rebuild-btn:hover \{ background: var\(--cp-sunken\); \} \}/);
   // 편집 중에는 떠 있는 줄이 숨으니 목록 끝 버튼 줄이 홈 표시줄을 비킨다.
   assert.match(css, /:host\(\[mobile-summary\]\[edit-mode\]\) \.itinerary-actions \{ padding-bottom: calc\(0\.6rem \+ env\(safe-area-inset-bottom, 0px\)\); \}/);
-  // 가장 낮은 시트에서는 떠 있는 줄이 날짜 탭을 덮지 않는다. 저장한 뒤 혼자 남은 다시 만들기는 글자만큼의 알약이다.
+  // 가장 낮은 시트에서는 떠 있는 줄이 날짜 탭을 덮지 않는다.
   assert.match(css, /:host\(\[mobile-summary\]\[sheet-peek\]\) #actions-primary \{ display: none; \}/);
-  assert.match(css, /:host\(\[mobile-summary\]\) #results\[data-saved\] #actions-primary \{ width: fit-content; margin-inline-start: auto; \}/);
+  // 저장한 뒤 혼자 남은 다시 만들기는 떠 있지 않고 목록 끝의 회색 알약이다(떠 있으면 카드 오른쪽 › 띠를 덮는다).
+  const saved = block(':host([mobile-summary]) #results[data-saved] #actions-primary {');
+  assert.match(saved, /position:\s*static;/);
+  assert.match(saved, /background:\s*transparent;/);
+  assert.match(saved, /-webkit-backdrop-filter:\s*none;\s*backdrop-filter:\s*none;/);
+  assert.match(block(':host([mobile-summary]) #results[data-saved] #rebuild-trip-btn {'), /background:\s*var\(--cp-sunken\);/);
   // 목록 아래 편집·남은 일정 맞추기도 이미지·캘린더·공유와 같은 44px 알약이다.
   const pills = css.match(/:host\(\[mobile-summary\]:not\(\[edit-mode\]\)\) #edit-mode-btn, :host\(\[mobile-summary\]\) #results-content > :is\(#replan-trip-btn, #recalculate-times-btn, #improve-route-btn\) \{([^}]*)\}/);
   assert.ok(pills, '편집·남은 일정 맞추기의 알약 규칙이 없다');
@@ -288,6 +303,6 @@ test('카드 내용: 긴 설명이 카드를 넓히지 않고, 영업시간 주�
   assert.ok(hidesOpen.length > 0 && hidesOpen.every(selector => selector.includes(':host([mobile-summary]) #timeline-container')), hidesOpen.join(' | '));
   // 숨겨도 display: none 이 아니라 낭독기에 남는다(칩은 aria-hidden).
   assert.match(css, /:host\(\[mobile-summary\]\) #timeline-container \.schedule-card > :not\([^)]*\.visit-hours,/);
-  // 세로로 쌓인 카드에서 메모 알약과 자세히 버튼은 카드 폭으로 늘어나지 않는다.
-  assert.match(css, /:is\(\.card-detail-btn, \.stop-note-label\) \{ align-self: flex-start; \}/);
+  // 세로로 쌓인 카드에서 메모 알약은 카드 폭으로 늘어나지 않는다.
+  assert.match(css, /:host\(\[mobile-summary\]\) #timeline-container \.stop-note-label \{ align-self: flex-start; \}/);
 });

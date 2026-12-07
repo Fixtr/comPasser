@@ -1632,7 +1632,7 @@ test('휴대폰 시트를 끝까지 끌어 올려도 같은 목록이고, 카드
   await page.mouse.move(handle.x, 60, { steps: 12 });
   await page.mouse.up();
   await expect.poll(() => sheet.evaluate(modal => modal.getCurrentBreakpoint())).toBe(1);
-  await expect(view.locator('#timeline-container .schedule-title')).toHaveText(['광화문', '경복궁', '공연', '서울역']);
+  await expect(view.locator('#timeline-container .schedule-title')).toHaveText(['출발 · 광화문', '경복궁', '공연', '도착 · 서울역']);
   await expect(page.getByRole('dialog', { name: '일정 보기' })).toHaveAttribute('aria-modal', 'true');
   await view.locator('#timeline-container .schedule-title').nth(2).click();
   await expect.poll(() => sheet.evaluate(modal => modal.getCurrentBreakpoint())).toBe(0.45);
@@ -2667,7 +2667,7 @@ test('저장 중 연결이 끊기면 알려 주고, 다시 연결되어 끝나�
   await expect(page.getByText('연결이 불안정해요', { exact: false })).toHaveCount(0);
 });
 
-test('휴대폰에서는 저장한 뒤 저장 버튼이 물러나고 다시 만들기만 떠 있으며, 고치면 다시 나온다. 넓은 화면에서는 그대로 있다', async ({ page }) => {
+test('휴대폰에서는 저장한 뒤 저장 버튼이 물러나고 다시 만들기만 목록 끝 회색 알약으로 남으며, 고치면 다시 나온다. 넓은 화면에서는 그대로 있다', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openUnsavedDraft(page);
   // 저장하면 주소가 바뀌며 새 화면이 뒤에 붙는다. 앞 화면이 잠깐 함께 남으므로 늘 맨 뒤 화면을 본다.
@@ -2697,7 +2697,7 @@ test('휴대폰에서는 저장한 뒤 저장 버튼이 물러나고 다시 만�
   expect(await bar.evaluate(row => [getComputedStyle(row).backgroundColor, getComputedStyle(row).backdropFilter, getComputedStyle(row).position, getComputedStyle(row).bottom])).toEqual(['rgba(255, 255, 255, 0.8)', 'blur(12px)', 'sticky', '12px']);
   await save.click();
   await expect(page).toHaveURL(/\/view\/saved1$/);
-  // 저장한 뒤에는 저장 버튼만 물러난다. 다시 만들기는 남아 줄이 떠 있다.
+  // 저장한 뒤에는 저장 버튼이 물러나고, 혼자 남은 다시 만들기는 떠 있지 않다(카드 오른쪽 › 띠를 덮지 않게).
   const hiddenBecauseSaved = async () => {
     await expect(save).toHaveText('저장됨');
     await expect(save).toBeDisabled();
@@ -2707,9 +2707,13 @@ test('휴대폰에서는 저장한 뒤 저장 버튼이 물러나고 다시 만�
     await expect(save).toBeHidden();
     await expect(bar).toBeVisible();
     await expect(rebuild).toBeVisible();
+    expect(await bar.evaluate(row => [getComputedStyle(row).position, getComputedStyle(row).backgroundColor, getComputedStyle(row).backdropFilter])).toEqual(['static', 'rgba(0, 0, 0, 0)', 'none']);
+    // 목록 끝의 이미지·캘린더 버튼 아래, 같은 회색 알약이다.
+    expect(await view.evaluate(element => element.shadowRoot.querySelector('.itinerary-actions').getBoundingClientRect().bottom)).toBeLessThanOrEqual((await rebuild.boundingBox()).y);
+    expect(await rebuild.evaluate(button => getComputedStyle(button).backgroundColor)).toBe('rgb(229, 232, 235)');
   };
   await hiddenBecauseSaved();
-  // 혼자 남은 다시 만들기는 줄을 채운 흐린 띠가 아니라 글자만큼의 알약이다.
+  // 혼자 남은 다시 만들기는 줄을 채운 띠가 아니라 글자만큼의 알약이다.
   const [barBox, loneBox] = await Promise.all([bar.boundingBox(), rebuild.boundingBox()]);
   expect(barBox.width).toBeLessThan(loneBox.width + 20);
   // 넓은 화면은 바뀌지 않는다: 저장된 상태에서도 저장 버튼이 상태를 말한다.

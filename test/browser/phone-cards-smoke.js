@@ -81,7 +81,7 @@ async page => {
   const legRows = root.locator('#timeline-container > .leg-row');
   await waitFor(async () => await legRows.count() === 3, 'Leg rows were not drawn: ' + await legRows.count());
   const rows = await legRows.evaluateAll(buttons => buttons.map(button => [button.tagName, button.textContent.trim(), button.previousElementSibling.querySelector('.schedule-title').textContent, button.ariaLabel]));
-  const expected = [['BUTTON', '도보 18분', '호텔', '도보 18분 · 해변 · 지도에서 보기'], ['BUTTON', '도보 18분', '해변', '도보 18분 · 공연 · 지도에서 보기'], ['BUTTON', '18번 버스 18분', '공연', '18번 버스 18분 · 카페 · 지도에서 보기']];
+  const expected = [['BUTTON', '도보 18분', '출발 · 호텔', '도보 18분 · 해변 · 지도에서 보기'], ['BUTTON', '도보 18분', '해변', '도보 18분 · 공연 · 지도에서 보기'], ['BUTTON', '18번 버스 18분', '공연', '18번 버스 18분 · 카페 · 지도에서 보기']];
   if (JSON.stringify(rows) !== JSON.stringify(expected)) throw Error('Leg rows wrong: ' + JSON.stringify(rows));
   // Rounded: a card scrolled to the top sits at a fractional offset, which shaves a few millionths off the box.
   if (Math.round((await legRows.nth(0).boundingBox()).height) < 44) throw Error('A leg row is shorter than 44px');
@@ -126,6 +126,20 @@ async page => {
   await waitFor(async () => await parts(2) === 'card-detail-btn,fixed-slack,schedule-title-row,stop-chips', 'Card 3 shows other than its essentials: ' + await parts(2));
   const detailButton = cards.nth(1).locator('.card-detail-btn');
   if (await detailButton.getAttribute('aria-label') !== '해변 자세히' || (await detailButton.boundingBox()).height < 44) throw Error('The details button is unnamed or small');
+  // '자세히' is a › strip down the card's right edge, as tall as the card: no button row under every card.
+  if (await detailButton.textContent() !== '›') throw Error('The details strip shows other than ›: ' + await detailButton.textContent());
+  for (const index of [0, 1]) {
+    const [strip, body, titleRow, chips] = await Promise.all(['.card-detail-btn', '.schedule-card', '.schedule-title-row', '.stop-chips'].map(part => cards.nth(index).locator(part).boundingBox()));
+    // Inside the card's 1px clear border, so within 1px of each edge.
+    const edge = Math.abs(strip.x + strip.width - (body.x + body.width)) <= 1.5 && Math.abs(strip.y - body.y) <= 1.5 && Math.abs(strip.height - body.height) <= 2.5;
+    if (strip.width < 44 || !edge) throw Error(`The details strip is not card ${index + 1}'s right edge: ` + JSON.stringify({ strip, body }));
+    // The card's words stop before the strip, so a tap on them chooses the stop and a tap on › opens the details.
+    if (titleRow.x + titleRow.width > strip.x + 0.5 || (chips?.width && chips.x + chips.width > strip.x + 0.5)) throw Error(`Card ${index + 1}'s words run under the details strip`);
+  }
+  // A promoted AI item keeps its own title ('호텔'); the card still says it is where the day starts.
+  if (await cards.nth(0).locator('.schedule-title').textContent() !== '출발 · 호텔') throw Error('The departure card does not say it is the start: ' + await cards.nth(0).locator('.schedule-title').textContent());
+  if (await cards.nth(4).locator('.schedule-title').textContent() !== '도착 · 역') throw Error('The arrival card does not say it is the end');
+  if (await cards.nth(0).locator('.card-detail-btn').getAttribute('aria-label') !== '출발 · 호텔 자세히') throw Error('The departure card\'s › is not named after the start');
 
   // Tapping a card focuses its leg on the map and moves the panel; it opens no details. A same-place leg counts no leg.
   await stops(); await legFocus();
@@ -133,7 +147,7 @@ async page => {
   await waitFor(async () => await current() === 3, 'A card tap did not choose its stop');
   if (await stops() !== '3') throw Error('The map did not follow the card tap');
   if (await page.getByRole('dialog', { name: '카페', exact: true }).isVisible()) throw Error('A card tap opened the details');
-  await waitFor(async () => await panelText() === '다음 장소까지 역 · 같은 장소 · 이동 없음 길찾기', 'The panel did not follow the card: ' + await panelText());
+  await waitFor(async () => await panelText() === '다음 장소까지 도착 · 역 · 같은 장소 · 이동 없음 길찾기', 'The panel did not follow the card: ' + await panelText());
   if (await legFocus() !== '[]') throw Error('A stop with a same-place leg counted as opening a leg');
   // A leg row focuses that leg the same way and counts once as opening it from the timeline.
   await legRows.nth(2).click();
@@ -171,7 +185,15 @@ async page => {
   await waitFor(async () => await panelGap() >= 0 && await panelGap() <= 24, 'The panel did not follow the low sheet: ' + await panelGap());
   if (await root.locator('#actions-primary').isVisible()) throw Error('The floating bar covers the day tabs on the low sheet');
   await sheet.evaluate(modal => modal.setCurrentBreakpoint(0.45));
-  await waitFor(async () => await root.locator('#actions-primary').isVisible(), 'The floating bar did not come back');
+  await waitFor(async () => await root.locator('#actions-primary').isVisible(), 'The rebuild row did not come back');
+  // This trip is saved: its lone 다시 만들기 does not float over the cards' › strips. It is the last grey pill under the list.
+  const rebuildRow = await root.evaluate(view => {
+    const shadow = view.shadowRoot;
+    const rebuild = shadow.getElementById('rebuild-trip-btn');
+    return { saved: shadow.getElementById('results').hasAttribute('data-saved'), position: getComputedStyle(shadow.getElementById('actions-primary')).position,
+      last: shadow.querySelector('.itinerary-actions').getBoundingClientRect().bottom <= rebuild.getBoundingClientRect().top, fill: getComputedStyle(rebuild).backgroundColor };
+  });
+  if (JSON.stringify(rebuildRow) !== JSON.stringify({ saved: true, position: 'static', last: true, fill: 'rgb(229, 232, 235)' })) throw Error('A saved trip\'s rebuild still floats: ' + JSON.stringify(rebuildRow));
 
   // '자세히' opens the stop's details as a modal dialog over the sheet, with the rest of the stop.
   const dialog = page.getByRole('dialog', { name: '해변', exact: true });
@@ -191,7 +213,7 @@ async page => {
   // Rows with no new data are dropped: the hotel has no stay length, and its location only repeats its name.
   // Opening another stop's details chooses it (the map follows).
   await cards.nth(0).locator('.card-detail-btn').evaluate(button => button.click());
-  const hotel = page.getByRole('dialog', { name: '호텔', exact: true });
+  const hotel = page.getByRole('dialog', { name: '출발 · 호텔', exact: true });
   await hotel.waitFor();
   if (await hotel.locator('.meta-item').count() !== 0) throw Error('An empty stay row or a repeated name is shown in the details');
   if (await stops() !== '0') throw Error('Another stop\'s details did not choose it');
@@ -246,7 +268,7 @@ async page => {
   await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('en'));
   await waitFor(async () => /closed|conflict/.test(await cafe.locator('.visit-hours').getAttribute('data-status')) && !(await cafe.locator('.visit-hours').textContent()).includes('확인'), 'The details kept stale hours: ' + await cafe.locator('.visit-hours').textContent());
   // The map overlay follows the language without a new map request.
-  await waitFor(async () => /^Next stop 역( · .*)? Directions$/.test(await panelText()) && await pill.textContent() === 'Day 1 · 09.13', 'The map overlay kept Korean: ' + await panelText());
+  await waitFor(async () => /^Next stop Arrive · 역( · .*)? Directions$/.test(await panelText()) && await pill.textContent() === 'Day 1 · 09.13', 'The map overlay kept Korean: ' + await panelText());
   await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('ko'));
   await waitFor(async () => await cards.count() === 5 && await current() === 3, 'The day did not come back after the language switch');
   await page.keyboard.press('Escape');

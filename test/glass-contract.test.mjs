@@ -57,7 +57,12 @@ test('유리를 쓰는 규칙은 지도 위 버튼·날짜 알약·다음 장소
     '.ionic-result-back::part(native), .ionic-result-share::part(native)',
     '.ionic-day-pill, .ionic-next-place',
   ]);
-  assert.deepEqual(glassRules(itinerary).map(([selector]) => selector), ['.actions-primary']);
+  // 둘째 규칙은 유리를 끄기만 한다: 저장한 휴대폰 일정의 다시 만들기는 목록 끝 회색 알약이다.
+  const savedPhone = ':host([mobile-summary]) #results[data-saved] #actions-primary';
+  assert.deepEqual(glassRules(itinerary).map(([selector]) => selector).sort(), [savedPhone, '.actions-primary'].sort());
+  const [, off] = glassRules(itinerary).find(([selector]) => selector === savedPhone);
+  assert.deepEqual([...off.matchAll(/backdrop-filter\s*:\s*([^;]+);/g)].map(m => m[1]), ['none', 'none']);
+  assert.doesNotMatch(off, /--cp-glass/);
 });
 
 test('반투명 토큰은 가림막과 유리 둘뿐이고, 유리 값은 못박혀 있다', () => {
@@ -78,7 +83,8 @@ test('틴트는 흐림과 함께만 쓰고, 흐림을 못 쓰는 브라우저는
   ];
   for (const [css, fallback] of fallbacks) {
     // @supports 조건 안의 blur(1px) 는 세지 않도록 규칙 본문만 본다.
-    const bodies = glassRules(css).map(([, body]) => body).join('\n');
+    // 유리를 끄는 규칙(backdrop-filter: none)은 위 테스트가 자리를 못박았다. 켜는 규칙만 센다.
+    const bodies = glassRules(css).map(([, body]) => body).filter(body => !/backdrop-filter\s*:\s*none/.test(body)).join('\n');
     const values = [...bodies.matchAll(/backdrop-filter\s*:\s*([^;]+);/g)].map(m => m[1]);
     assert.ok(values.length > 0 && values.every(value => value === 'blur(12px)'), values.join(', '));
     // Safari·WKWebView 15~17 은 접두사 꼴만 안다.

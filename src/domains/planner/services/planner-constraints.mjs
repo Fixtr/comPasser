@@ -165,6 +165,16 @@ export function localizeBoundaryItem(item, lang) {
   return out;
 }
 
+// For the timeline cards: an AI item promoted to a boundary keeps its own title ('호텔'), so the card alone does not say the
+// day starts or ends there. Add the boundary prefix unless the title already says so ('출발 · …', '인천공항 도착', 'Arrive at …').
+const SAYS_BOUNDARY = /출발|도착|depart|arriv/i;
+export function labelBoundaryItem(item, lang) {
+  const out = localizeBoundaryItem(item, lang);
+  const titleKey = BOUNDARY_KEYS[item?.type]?.[0];
+  if (!titleKey || typeof out.title !== 'string' || SAYS_BOUNDARY.test(out.title)) return out;
+  return { ...out, title: tFor(titleKey, lang).replace('{0}', out.title) };
+}
+
 // Loose text matching against a whole city ("Seoul, South Korea") or a user's own pick would swallow a real visit.
 const mayBecomeBoundary = (item, required) => item.type === required.type || (!item.addedByUser && !required.stayUnsetLabel);
 

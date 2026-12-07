@@ -932,3 +932,26 @@ test('app-made boundary labels follow the screen language, not the language the 
   const stop = { type: 'cafe', title: '출발 · x' };
   assert.equal(localizeBoundaryItem(stop, 'en'), stop);
 });
+
+test('a boundary card says it is the start or the end, even when an AI item was promoted with its own title', async () => {
+  const { labelBoundaryItem } = await import('../src/domains/planner/services/planner-constraints.mjs');
+  // A promoted AI item keeps its title ('호텔'): the card alone does not say it is where the day starts.
+  assert.equal(labelBoundaryItem({ type: 'departure', title: '호텔' }, 'ko').title, '출발 · 호텔');
+  assert.equal(labelBoundaryItem({ type: 'arrival', title: 'Hotel' }, 'en').title, 'Arrive · Hotel');
+  // App-made titles already say it, in either language; they are only localized.
+  assert.equal(labelBoundaryItem({ type: 'departure', title: '출발 · 롯데호텔 서울' }, 'en').title, 'Depart · 롯데호텔 서울');
+  assert.equal(labelBoundaryItem({ type: 'arrival', title: 'Arrive · Shinjuku' }, 'ko').title, '도착 · Shinjuku');
+  // A title that already names the arrival is not doubled ('도착 · 인천공항 도착').
+  assert.equal(labelBoundaryItem({ type: 'arrival', title: '인천공항 도착' }, 'ko').title, '인천공항 도착');
+  assert.equal(labelBoundaryItem({ type: 'arrival', title: 'Arrival at Narita' }, 'en').title, 'Arrival at Narita');
+  assert.equal(labelBoundaryItem({ type: 'arrival', title: 'Arrive at Seoul Station' }, 'en').title, 'Arrive at Seoul Station');
+  assert.equal(labelBoundaryItem({ type: 'departure', title: 'Hotel departure' }, 'en').title, 'Hotel departure');
+  assert.equal(labelBoundaryItem({ type: 'departure', title: 'Departing from Shinjuku' }, 'ko').title, 'Departing from Shinjuku');
+  // Visits are untouched, and so is the plan itself.
+  const stop = { type: 'cafe', title: '카페' };
+  assert.equal(labelBoundaryItem(stop, 'ko'), stop);
+  const saved = { type: 'departure', title: '호텔' };
+  labelBoundaryItem(saved, 'ko');
+  assert.equal(saved.title, '호텔');
+  assert.equal(labelBoundaryItem({ type: 'departure' }, 'ko').title, undefined);
+});

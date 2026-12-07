@@ -960,7 +960,8 @@ export const itineraryStyles = `
             width: 3rem; padding: calc(0.8rem + var(--cp-hair)) 0 0; text-align: left;
             font-size: 0.8rem; line-height: 1.4; color: var(--cp-ink-2); font-variant-numeric: tabular-nums;
           }
-          :host([mobile-summary]) #timeline-container .schedule-card { flex: 1; min-width: 0; cursor: pointer; padding: 0.8rem 1rem; }
+          /* 오른쪽 44px 은 '자세히' › 띠의 자리다. 글은 그 앞에서 끝난다. */
+          :host([mobile-summary]) #timeline-container .schedule-card { flex: 1; min-width: 0; cursor: pointer; padding: 0.8rem 44px 0.8rem 1rem; }
           /* 고른 카드를 맨 위로 굴릴 때 시트 손잡이(위 44px 띠) 아래에 멈춘다. */
           :host([mobile-summary]) #timeline-container > .timeline-item { scroll-margin-top: 3rem; }
           /* 지도와 '다음 장소' 패널이 따라가는 카드. 보라(예약)도 그림자도 아닌 잉크 테두리다. */
@@ -1000,26 +1001,31 @@ export const itineraryStyles = `
           /* 경고가 맨 앞이면 한 줄도 경고색이다. 데스크톱 안내처럼 ⓘ 로 시작하고, 고르는 칸처럼 보이는 ▾ 는 두지 않는다. */
           :host([mobile-summary]) .notice-line[data-tone="warn"]:not([hidden]) { color: var(--cp-warn); background: var(--cp-warn-bg); border-color: var(--cp-warn); }
           :host([mobile-summary]) .notice-line-icon { flex-shrink: 0; }
-          /* 카드 한 장: 이름·설명 한 줄·칩·예약 배지·예약까지 여유/늦음·출발 안내·자세히. 영업시간 문장은 문제가 있을 때만 보이고, 개인 메모는 표시만. 나머지는 상세 보기로. */
+          /* 카드 한 장: 이름·설명 한 줄·칩·예약 배지·예약까지 여유/늦음·출발 안내, 오른쪽 끝에 자세히(›). 영업시간 문장은 문제가 있을 때만 보이고, 개인 메모는 표시만. 나머지는 상세 보기로. */
           :host([mobile-summary]) #timeline-container .schedule-card > :not(.schedule-title-row, .stop-desc, .stop-chips, .card-detail-btn, .card-departure, .visit-hours, .fixed-slack, .stop-note-label:not([hidden])) { display: none; }
           /* 영업 중이면 칩 하나다. 문장은 낭독기에 남고(칩은 aria-hidden) 주의 사항은 상세 보기에 보인다. */
           :host([mobile-summary]) #timeline-container .visit-hours:is([data-status="current"], [data-status="regular"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
           :host([mobile-summary]) #timeline-container .stop-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           :host([mobile-summary]) #timeline-container .item-edit-actions { display: none; }
           :host([mobile-summary]) #timeline-container .schedule-card { display: flex; flex-direction: column; }
-          /* '자세히'와 출발 안내는 카드 끝에 붙는다(phone-stop-list.js, departure-card.js). 나중에 끼어드는 칸이 있어도 이름·설명·칩 아래에 남게 한다. */
-          :host([mobile-summary]) #timeline-container :is(.card-detail-btn, .card-departure) { order: 1; }
-          /* 세로 flex 는 자식을 카드 폭으로 늘린다. 버튼과 메모 알약은 제 폭이다. */
-          :host([mobile-summary]) #timeline-container :is(.card-detail-btn, .stop-note-label) { align-self: flex-start; }
+          /* 출발 안내는 카드 끝에 붙는다(departure-card.js). 나중에 끼어드는 칸이 있어도 이름·설명·칩 아래에 남게 한다. */
+          :host([mobile-summary]) #timeline-container .card-departure { order: 1; }
+          /* 세로 flex 는 자식을 카드 폭으로 늘린다. 메모 알약은 제 폭이다. */
+          :host([mobile-summary]) #timeline-container .stop-note-label { align-self: flex-start; }
           :host([mobile-summary]) .trip-title { font-size: 1.25rem; }
           :host([mobile-summary]) .trip-dates { margin-top: 0; }
           :host([mobile-summary]) #timeline-container .schedule-title { font-size: 1.05rem; }
           :host([mobile-summary]) #timeline-container .visit-hours { margin: 0.5rem 0 0; }
           :host([mobile-summary]) #timeline-container .stop-note-label:not([hidden]) { display: inline-block; margin: 0.5rem 0 0; padding: 2px 8px; font-size: 0.8rem; font-weight: 700; color: var(--cp-ink-2); background: var(--cp-sunken); border: 1px solid transparent; border-radius: var(--cp-pill); }
+          /* '자세히'는 카드 아래 버튼 줄(카드마다 약 48px)이 아니라 카드 높이 그대로의 오른쪽 44px 띠에 있는 › 다.
+             카드를 누르면 지도가 따라가고 › 는 상세 보기를 연다. DOM 은 카드 끝 그대로라 낭독 순서와 이름('해변 자세히')이 같다. */
           :host([mobile-summary]) #timeline-container .card-detail-btn {
-            display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.25rem; padding: 0 0.75rem; font: inherit; font-size: 0.9rem; font-weight: 700;
-            color: var(--cp-ink); background: var(--cp-sunken); border: 1px solid transparent; border-radius: var(--cp-radius-control); cursor: pointer;
+            position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: 44px; padding: 0;
+            font: inherit; font-size: 1.5rem; line-height: 1; color: var(--cp-ink-2); cursor: pointer;
+            background: transparent; border: 1px solid transparent; border-radius: var(--cp-radius-card);
           }
+          @media (hover: hover) { :host([mobile-summary]) #timeline-container .card-detail-btn:hover { background: var(--cp-sunken); } }
+          :host([mobile-summary]) #timeline-container .card-detail-btn:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: -4px; }
           /* 여행 당일 예약으로 떠나는 카드의 출발 안내. 보라는 예약이라는 뜻(출발 카드와 같다). */
           :host([mobile-summary]) .card-departure { display: grid; gap: 0.15rem; margin: 0.5rem 0 0; color: var(--cp-anchor); }
           /* 목록의 카드 이름(1.05rem)보다 크지 않게 한다. 한 장씩 보던 때의 큰 글씨는 목록에서 가장 시끄러운 줄이 된다. */
@@ -1032,8 +1038,11 @@ export const itineraryStyles = `
           :host([mobile-summary]:not([edit-mode])) #edit-mode-btn, :host([mobile-summary]) #results-content > :is(#replan-trip-btn, #recalculate-times-btn, #improve-route-btn) { justify-self: start; min-height: 44px; margin: 0 0 0.5rem; padding: 0 1rem; font-size: 0.9rem; border-radius: var(--cp-pill); }
           /* 시트를 가장 낮게 내리면 날짜 탭만 보인다. 떠 있는 줄이 그 위를 덮지 않게 물린다(올리면 돌아온다). */
           :host([mobile-summary][sheet-peek]) #actions-primary { display: none; }
-          /* 저장한 뒤에는 다시 만들기 하나만 남는다. 줄 전체를 채운 흐린 띠가 아니라 글자만큼의 알약으로 오른쪽(엄지 쪽)에 둔다. */
-          :host([mobile-summary]) #results[data-saved] #actions-primary { width: fit-content; margin-inline-start: auto; }
+          /* 저장한 뒤에는 다시 만들기 하나만 남는다. 떠 있으면 카드 오른쪽 › 띠를 덮으므로, 유리를 끄고 목록 끝의
+             이미지·캘린더 아래에 같은 회색 알약으로 둔다(저장 전 초안의 떠 있는 줄은 그대로다). */
+          :host([mobile-summary]) #results[data-saved] #actions-primary { position: static; width: fit-content; margin-top: 0.5rem; padding: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; }
+          :host([mobile-summary]) #results[data-saved] #rebuild-trip-btn { padding: 0 1rem; font-size: 0.9rem; background: var(--cp-sunken); }
+          @media (hover: hover) { :host([mobile-summary]) #results[data-saved] #rebuild-trip-btn:hover { background: var(--cp-fill-strong); } }
         }
         @media (max-width: 899px) {
           /* 여러 날짜 일정은 상자·버튼 줄·비용·날짜 탭이 쌓여 첫 방문지가 시트 기본 높이 밖으로 밀린다. 휴대폰 요약에서는 그 사이 여백을 줄인다.
@@ -1044,8 +1053,8 @@ export const itineraryStyles = `
           /* 저장한 뒤의 '저장됨'은 할 일이 없는 버튼이다. 휴대폰 떠 있는 줄에서는 물리고 다시 만들기만 남는다. */
           :host([mobile-summary]) #results[data-saved] #save-itinerary-btn { display: none; }
           /* 하루짜리 일정은 날짜 탭 대신 제목 줄이 온다. 제목 아래 여백이 24px 라 여행 당일 상자가 길어지면 첫 방문지가 밀린다. */
-          /* 위 여백은 시트 손잡이(맨 위 44px 띠의 막대) 밑으로 제목을 내린다. */
-          :host([mobile-summary]) #day-title-header { margin-bottom: 0.75rem; padding: 1.25rem 0 0; }
+          /* 위 여백은 시트 손잡이 막대(시트 위 5~11px) 바로 밑까지만 제목을 내린다. 첫 화면에 방문지가 더 들어오게 아래도 좁힌다. */
+          :host([mobile-summary]) #day-title-header { margin-bottom: 0.5rem; padding: 1rem 0 0; }
           :host([mobile-summary]) .day-tabs-container { margin-bottom: 0.35rem; padding-bottom: 0; }
           /* 이동 시간을 재지 못했다는 안내가 뜨거나 상자에 출발 안내 두 줄이 더해져도 첫 방문지가 보여야 한다.
              내용은 그대로 두고 자리만 줄인다: 안내는 글자·여백을 작게, 날짜 탭은 한 줄(높이는 44px 그대로)로 둔다. */

@@ -12,7 +12,7 @@ import { syncPhoneList } from './phone-stop-list.js';
 import { openVisitTimeEditor } from './visit-time-editor.js';
 import { attachStopNoteControl } from './stop-note-editor.js';
 import { stopNoteKeys } from '../services/stop-notes.mjs';
-import { localizeBoundaryItem } from '../../planner/services/planner-constraints.mjs';
+import { labelBoundaryItem } from '../../planner/services/planner-constraints.mjs';
 import { Capacitor } from '@capacitor/core';
 import { tripHeading } from '../services/itinerary-title.mjs';
 
@@ -121,7 +121,7 @@ export function cardContext(view, dayData) {
 function buildTimelineItem(view, ctx, scheduleItem, idx) {
   const item = document.createElement('div');
   item.className = 'timeline-item';
-  item.innerHTML = renderScheduleCard(localizeBoundaryItem(scheduleItem, getLang()), idx, view.canEdit(), ctx.visited?.has(ctx.keys[idx]));
+  item.innerHTML = renderScheduleCard(labelBoundaryItem(scheduleItem, getLang()), idx, view.canEdit(), ctx.visited?.has(ctx.keys[idx]));
   const card = item.querySelector('.schedule-card');
   if (card) wireScheduleCard(view, ctx, card, scheduleItem, idx);
   return item;

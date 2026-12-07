@@ -23,7 +23,7 @@ async page => {
   await page.locator('itinerary-view #improve-route-btn').click();
   await page.locator('#app-confirm-host .confirm-ok').click();
   await page.waitForFunction(()=>document.querySelector('itinerary-view').shadowRoot.querySelectorAll('.schedule-title')[1]?.textContent==='P1');
-  if(JSON.stringify(await order())!==JSON.stringify(['P0','P1','P2','P3','P4','P5'])) throw Error('Order not applied');
+  if(JSON.stringify(await order())!==JSON.stringify(['출발 · P0','P1','P2','P3','P4','도착 · P5'])) throw Error('Order not applied');
   // Once the order is the improvement, there is nothing left to offer, so the button goes away.
   await page.locator('itinerary-view #improve-route-btn').waitFor({state:'hidden'});
   await page.evaluate(()=>{
@@ -34,7 +34,7 @@ async page => {
   await page.locator('itinerary-view #save-itinerary-btn').click();await page.waitForURL('**/view/smoke1');
   await page.reload();
   await page.locator('itinerary-view .schedule-title').filter({hasText:'P1'}).waitFor({state:'visible'});
-  if(JSON.stringify(await order())!==JSON.stringify(['P0','P1','P2','P3','P4','P5'])) throw Error('Saved order lost');
+  if(JSON.stringify(await order())!==JSON.stringify(['출발 · P0','P1','P2','P3','P4','도착 · P5'])) throw Error('Saved order lost');
   await page.locator('itinerary-view #share-itinerary-btn').click();
   await page.locator('#app-confirm-host .confirm-ok').click();
   await page.waitForFunction(()=>!document.querySelector('itinerary-view').shadowRoot.getElementById('share-itinerary-btn').disabled);

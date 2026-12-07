@@ -2,7 +2,7 @@ import { t, getLang } from '../../../utils/i18n.js';
 import { trackEvent } from '../../../utils/analytics.js';
 import { safeHttpUrl } from '../../../utils/html-safety.mjs';
 import { localTravelDate, travelRegion } from '../../../../functions/travel-region.mjs';
-import { localizeBoundaryItem } from '../../planner/services/planner-constraints.mjs';
+import { labelBoundaryItem } from '../../planner/services/planner-constraints.mjs';
 import { visitedStops, pickNextStop } from '../services/visited-stops.mjs';
 import { getTransitStyle, legModeText, transitDurationText } from './itinerary-render-helpers.js';
 import { openNavPopup } from './nav-popup.js';
@@ -95,7 +95,7 @@ export function announceStop(view) {
   const detail = !day ? null : {
     day: [t('day_n').replace('{0}', day.day || view.activeDayIndex + 1), date && `${date[1]}.${date[2]}`].filter(Boolean).join(' · '),
     next: to && !to.stayUnsetLabel ? {
-      title: localizeBoundaryItem(to, getLang()).title,
+      title: labelBoundaryItem(to, getLang()).title,
       travel: !measured ? '' : leg.samePlace ? t('samePlaceLabel') : [legModeText(leg), transitDurationText(leg)].filter(Boolean).join(' '),
       // 우리 코드의 상수 SVG 다(itinerary-render-helpers.js ICON). 일정 데이터가 들어가지 않는다.
       icon: getTransitStyle(measured ? leg.mode : 'TRANSIT', leg?.vehicleType).icon,
@@ -180,7 +180,7 @@ function fillDetail(view, dialog, index) {
     card.querySelectorAll(`[aria-labelledby="${id}"], [aria-describedby="${id}"]`).forEach(ref => ['aria-labelledby', 'aria-describedby']
       .forEach(name => { if (ref.getAttribute(name) === id) ref.setAttribute(name, node.id); }));
   });
-  dialog.querySelector('#card-detail-title').textContent = localizeBoundaryItem(item, getLang()).title;
+  dialog.querySelector('#card-detail-title').textContent = labelBoundaryItem(item, getLang()).title;
   const badge = source.querySelector('.time-badge').cloneNode(true);
   dialog.querySelector('.card-detail-body').replaceChildren(badge, card);
   // 영업시간·지도에서 찾은 곳·실측 시각·예약까지 여유는 카드에 늦게 채워진다. 열려 있는 동안 사본이 따라가게 한다.
@@ -197,7 +197,7 @@ function fillDetail(view, dialog, index) {
   return card;
 }
 
-// 카드마다 '자세히' 버튼. 상세 보기는 이 버튼으로 연다(카드를 누르면 지도가 따라간다).
+// 카드마다 '자세히' 버튼: 카드 오른쪽 끝의 › 띠다(itinerary-style.js). 상세 보기는 이 버튼으로 열고, 카드를 누르면 지도가 따라간다.
 function addDetailButtons(view) {
   const items = activeDay(view)?.scheduleItems || [];
   cardsOf(view).forEach((card, index) => {
@@ -206,8 +206,9 @@ function addDetailButtons(view) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'card-detail-btn';
-    button.textContent = t('cardDetail');
-    button.ariaLabel = `${localizeBoundaryItem(items[index], getLang()).title} ${t('cardDetail')}`;
+    // 보이는 것은 › 하나이고, 이름('해변 자세히')이 낭독된다.
+    button.textContent = '›';
+    button.ariaLabel = `${labelBoundaryItem(items[index], getLang()).title} ${t('cardDetail')}`;
     button.addEventListener('click', () => openCardDetail(view, index));
     // 카드 끝에 둔다: 낭독기도 이름 → 설명 → 칩 → 자세히 순서로 읽는다(보이는 순서와 같다).
     titleRow.parentElement.append(button);
@@ -230,7 +231,7 @@ export function refreshLegRows(view) {
     row.className = 'leg-row';
     row.innerHTML = getTransitStyle(leg.mode, leg.vehicleType).icon;
     row.append(Object.assign(document.createElement('span'), { textContent: travel }));
-    row.ariaLabel = `${travel} · ${localizeBoundaryItem(to, getLang()).title} · ${t('mapLegShow')}`;
+    row.ariaLabel = `${travel} · ${labelBoundaryItem(to, getLang()).title} · ${t('mapLegShow')}`;
     row.addEventListener('click', () => chooseStop(view, index, 'timeline'));
     card.after(row);
   });

@@ -11,7 +11,7 @@ import { isTransportEstimatedCost } from '../src/domains/itinerary/services/itin
 import { suggestRouteOrder } from '../src/domains/itinerary/services/itinerary-route-order.mjs';
 import { isFixedAnchor, minutesOf } from '../src/domains/itinerary/services/itinerary-schedule-adjust.mjs';
 import { buildItineraryCalendar } from '../src/domains/itinerary/services/itinerary-calendar.mjs';
-import { localizeBoundaryItem } from '../src/domains/planner/services/planner-constraints.mjs';
+import { localizeBoundaryItem, labelBoundaryItem } from '../src/domains/planner/services/planner-constraints.mjs';
 import { createVisitedStops, stopKeys, isVisitableStop, pickNextStop } from '../src/domains/itinerary/services/visited-stops.mjs';
 import { departureAdvice } from '../src/domains/itinerary/services/departure-advice.mjs';
 import { travelRegion, localTravelDate } from '../functions/travel-region.mjs';
@@ -55,7 +55,7 @@ function viewHarness({ user = null } = {}) {
     getLang: () => 'ko', t: key => `${key} {0}`,
     icons: new Proxy({}, { get: () => '' }),
     setTimeout: callback => callback(), requestAnimationFrame: callback => callback(), refreshHours() {}, refreshRainBanner() {},
-    Capacitor: { isNativePlatform: () => false }, buildItineraryCalendar, localizeBoundaryItem, refreshReplanButton() {},
+    Capacitor: { isNativePlatform: () => false }, buildItineraryCalendar, localizeBoundaryItem, labelBoundaryItem, refreshReplanButton() {},
     visitedStops: createVisitedStops(), stopKeys, isVisitableStop, pickNextStop,
     stopNoteKeys: () => [], attachStopNoteControl() {},
     travelRegion, localTravelDate, departureAdvice, transitDurationText: () => '', legModeText: () => '', tripHeading,
@@ -192,7 +192,7 @@ test('an unset-stay endpoint shows its label without reviews or directions to a 
 test('a stop card shows one start time, a one-line description from existing fields, and chips', () => {
   const { view, control } = viewHarness();
   view.showResults({ request: { destination: { id: 'tokyo' } }, days: [{ day: 1, date: '2026-09-06', scheduleItems: [
-    { type: 'departure', title: '출발', time: '09:00', description: '지정한 출발지에서 일정을 시작합니다.' },
+    { type: 'departure', title: '호텔', location: '호텔', time: '09:00', description: '지정한 출발지에서 일정을 시작합니다.' },
     { type: 'attraction', title: '센소지', location: '센소지', time: '09:30', endTime: '10:30', description: '  천수각 전망대  ', placeIntent: { purpose: '절 구경' } },
     { type: 'dining', title: '점심', location: '라멘 골목', time: '11:00', endTime: '12:30', description: '', placeIntent: { purpose: '라멘 식당' } },
     { type: 'AnchorSchedule', title: '예약', time: '13:00', endTime: '14:00', description: '사용자가 지정한 필수 일정입니다.' },
@@ -214,6 +214,9 @@ test('a stop card shows one start time, a one-line description from existing fie
   assert.ok(cards.every(html => html.includes('class="stop-chip stop-chip-hours-unknown" aria-hidden="true" hidden')));
   // 위치가 이름과 같으면 핀 줄은 이름을 되풀이하므로 없다. 다르면 남는다.
   assert.doesNotMatch(cards[1], /schedule-meta/);
+  // 경계로 바뀐 AI 항목('호텔')은 출발 카드라고 말하고, '출발 · 호텔'의 위치 '호텔'도 되풀이로 본다.
+  assert.match(cards[0], /<span class="schedule-title">출발 · 호텔<\/span>/);
+  assert.doesNotMatch(cards[0], /schedule-meta/);
   assert.match(cards[2], /class="meta-item">[^<]* 라멘 골목<\/span>/);
   // 체류는 칩이 맡으므로 시계 줄은 저장된 문구가 있을 때만 남는다.
   assert.doesNotMatch(cards[1], /meta-item">[^<]*<\/span>\s*<span class="meta-item">/);

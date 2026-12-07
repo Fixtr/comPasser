@@ -58,9 +58,10 @@ export function renderScheduleCard(scheduleItem, idx, editable, visited) {
   const locationStr = typeof scheduleItem.location === 'string'
     ? scheduleItem.location
     : (scheduleItem.location ? JSON.stringify(scheduleItem.location) : '');
-  // 위치가 이름과 같으면('도톤보리' / '📍 도톤보리') 핀 줄은 새 정보가 없어 그리지 않는다.
+  // 위치가 이름과 같으면('도톤보리' / '📍 도톤보리') 핀 줄은 새 정보가 없어 그리지 않는다. 출발·도착 이름('출발 · 호텔')도 같다.
   const pin = String(scheduleItem.stayUnsetLabel || locationStr).trim();
-  const pinText = pin === String(scheduleItem.title || '').trim() ? '' : pin;
+  const name = String(scheduleItem.title || '').trim();
+  const pinText = pin === name || name.endsWith(` · ${pin}`) ? '' : pin;
   const gmapsStr = safeHttpUrl(scheduleItem.googleMapsUrl);
   const officialUrl = safeHttpUrl(scheduleItem.officialWebsiteUrl);
 
