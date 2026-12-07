@@ -968,7 +968,7 @@ export const itineraryStyles = `
           :host([mobile-summary]) #timeline-container > .timeline-item { flex-direction: row; gap: 0.5rem; }
           :host([mobile-summary]) #timeline-container .time-badge {
             width: 3rem; padding: calc(0.8rem + var(--cp-hair)) 0 0; text-align: left;
-            font-size: 0.8rem; line-height: 1.4; color: var(--cp-ink-2); font-variant-numeric: tabular-nums;
+            font-size: 0.8rem; font-weight: 400; line-height: 1.4; color: var(--cp-ink-2); font-variant-numeric: tabular-nums;
           }
           /* 오른쪽 44px 은 '자세히' › 띠의 자리다. 글은 그 앞에서 끝난다. */
           :host([mobile-summary]) #timeline-container .schedule-card { flex: 1; min-width: 0; cursor: pointer; padding: 0.8rem 44px 0.8rem 1rem; }
@@ -1026,7 +1026,7 @@ export const itineraryStyles = `
           :host([mobile-summary]) .trip-dates { margin-top: 0; }
           :host([mobile-summary]) #timeline-container .schedule-title { font-size: 1.05rem; }
           :host([mobile-summary]) #timeline-container .visit-hours { margin: 0.5rem 0 0; }
-          :host([mobile-summary]) #timeline-container .stop-note-label:not([hidden]) { display: inline-block; margin: 0.5rem 0 0; padding: 2px 8px; font-size: 0.8rem; font-weight: 700; color: var(--cp-ink-2); background: var(--cp-sunken); border: 1px solid transparent; border-radius: var(--cp-pill); }
+          :host([mobile-summary]) #timeline-container .stop-note-label:not([hidden]) { display: inline-block; margin: 0.5rem 0 0; padding: 2px 8px; font-size: 0.8rem; font-weight: 600; color: var(--cp-ink-2); background: var(--cp-sunken); border: 1px solid transparent; border-radius: var(--cp-pill); }
           /* '자세히'는 카드 아래 버튼 줄(카드마다 약 48px)이 아니라 카드 높이 그대로의 오른쪽 44px 띠에 있는 › 다.
              카드를 누르면 지도가 따라가고 › 는 상세 보기를 연다. DOM 은 카드 끝 그대로라 낭독 순서와 이름('해변 자세히')이 같다. */
           :host([mobile-summary]) #timeline-container .card-detail-btn {

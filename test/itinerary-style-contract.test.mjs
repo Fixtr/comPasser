@@ -251,6 +251,17 @@ test('일차 탭은 한 줄이고, 날짜는 고른 탭과 오늘 탭에만 보�
   assert.doesNotMatch(hidden, /display:\s*none/);
 });
 
+test('휴대폰 목록의 굵기: 시각 칸은 보통, 메모 알약은 600, 누르는 이동 줄은 600 으로 굵기 위계를 둔다', () => {
+  // 장소 이름보다 시각이 먼저 눈에 들어오지 않게 보통 굵기다. 500 은 일부 안드로이드 기기 글꼴이 400 과 똑같이 그린다.
+  assert.match(block(':host([mobile-summary]) #timeline-container .time-badge {'), /font-weight:\s*400;/);
+  assert.match(block(':host([mobile-summary]) #timeline-container .stop-note-label:not([hidden]) {'), /font-weight:\s*600;/);
+  // 이동 줄은 지도를 여는 버튼이라 설명 글처럼 보이지 않게 그대로 600.
+  assert.match(block(':host([mobile-summary]) .leg-row {'), /font-weight:\s*600;/);
+  // 데스크톱은 바꾸지 않는다.
+  assert.match(block('.time-badge {'), /font-weight:\s*600;/);
+  assert.match(block('.stop-note-label {'), /font-weight:\s*700;/);
+});
+
 test('휴대폰 목록: 왼쪽 시각 칸과 흰 카드의 세로 목록, 데스크톱 구간 상자 대신 이동 줄', () => {
   // 한 칸 그리드: 일정 이름과 날짜 → 날짜 탭 → 안내 한 줄 → 목록 → 나머지 버튼. 넘기기 칸은 없다.
   assert.match(block(':host([mobile-summary]) #results-content {'), /display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
