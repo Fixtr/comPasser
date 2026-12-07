@@ -15,6 +15,7 @@ import { stopNoteKeys } from '../services/stop-notes.mjs';
 import { labelBoundaryItem } from '../../planner/services/planner-constraints.mjs';
 import { Capacitor } from '@capacitor/core';
 import { tripHeading } from '../services/itinerary-title.mjs';
+import { todayDayIndex } from '../services/upcoming-trip.mjs';
 
 // The page's h1 at the top of the schedule: the saved trip's name, else the trip ('도쿄 3박 4일'), large; its dates on the line below.
 export function renderPageHeading(view, days) {
@@ -74,14 +75,10 @@ export function renderDayTabs(view, safePlan) {
       const tabBtn = document.createElement('button');
       tabBtn.className = `day-tab-btn ${idx === view.activeDayIndex ? 'active' : ''}`;
       
-      // Use i18n formatter
-      const dayLabelTemplate = t('day_n') || '{0}일차';
-      const dayNum = dayData.day || idx + 1;
-      const dayLabel = dayLabelTemplate.replace('{0}', dayNum);
-      
-      // 모양은 전부 itinerary-style.js 의 .day-tab-btn 이 맡는다.
-      // 여기서 인라인으로 칠하던 보라 배경이 계약 밖에 있어 오래 남아 있었다.
-      tabBtn.innerHTML = `<strong>${escapeHtml(dayLabel)}</strong><span class="tab-date">${escapeHtml(dayData.date)}</span>`;
+      const { label, date, today } = dayParts(view, dayData, idx);
+      if (today) tabBtn.dataset.today = '';
+      // 모양은 전부 itinerary-style.js 의 .day-tab-btn 이 맡는다. 날짜는 고른 탭과 오늘 탭에만 보이고 나머지는 낭독기만 읽는다.
+      tabBtn.innerHTML = `<strong>${escapeHtml(label)}</strong>${date ? `<span class="tab-date">· ${escapeHtml(date)}</span>` : ''}`;
       
       tabBtn.addEventListener('click', () => {
         view.selectDay(idx);
@@ -93,6 +90,17 @@ export function renderDayTabs(view, safePlan) {
     tabsContainer.style.display = 'none';
   }
   view.renderPageHeading(safePlan.days);
+}
+
+/** '2일차' 와 '12.13'(그날이 여행지의 오늘이면 '오늘'). 일차 탭과 지도 위 날짜 알약이 같은 글자를 쓴다. */
+export function dayParts(view, dayData, idx) {
+  const date = /^\d{4}-(\d{2})-(\d{2})/.exec(String(dayData?.date || ''));
+  const today = idx === todayDayIndex(view.currentItinerary, new Date());
+  return {
+    label: (t('day_n') || '{0}일차').replace('{0}', dayData?.day || idx + 1),
+    date: today ? t('date_today') : date ? `${date[1]}.${date[2]}` : '',
+    today,
+  };
 }
 
 // 최후의 방어벽: 구버전 데이터 파손으로 인해 scheduleItems가 없을 때
@@ -216,6 +224,12 @@ export function renderActiveDay(view, safePlan) {
   tabs.forEach((tab, idx) => {
     tab.classList.toggle('active', idx === view.activeDayIndex);
   });
+  // 탭이 넘치면 고른 탭을 가운데로 가로로만 굴린다(scrollIntoView 는 시트·페이지까지 세로로 움직인다).
+  const chosen = tabs[view.activeDayIndex]?.getBoundingClientRect();
+  if (chosen) {
+    const box = tabsContainer.getBoundingClientRect();
+    tabsContainer.scrollLeft += chosen.left - box.left - (box.width - chosen.width) / 2;
+  }
 
   // Fade Out
   container.style.opacity = '0';

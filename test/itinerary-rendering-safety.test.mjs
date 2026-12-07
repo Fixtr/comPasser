@@ -12,6 +12,7 @@ import { suggestRouteOrder } from '../src/domains/itinerary/services/itinerary-r
 import { isFixedAnchor, minutesOf } from '../src/domains/itinerary/services/itinerary-schedule-adjust.mjs';
 import { buildItineraryCalendar } from '../src/domains/itinerary/services/itinerary-calendar.mjs';
 import { localizeBoundaryItem, labelBoundaryItem } from '../src/domains/planner/services/planner-constraints.mjs';
+import { todayDayIndex } from '../src/domains/itinerary/services/upcoming-trip.mjs';
 import { createVisitedStops, stopKeys, isVisitableStop, pickNextStop } from '../src/domains/itinerary/services/visited-stops.mjs';
 import { departureAdvice } from '../src/domains/itinerary/services/departure-advice.mjs';
 import { travelRegion, localTravelDate } from '../functions/travel-region.mjs';
@@ -58,7 +59,7 @@ function viewHarness({ user = null } = {}) {
     Capacitor: { isNativePlatform: () => false }, buildItineraryCalendar, localizeBoundaryItem, labelBoundaryItem, refreshReplanButton() {},
     visitedStops: createVisitedStops(), stopKeys, isVisitableStop, pickNextStop,
     stopNoteKeys: () => [], attachStopNoteControl() {},
-    travelRegion, localTravelDate, departureAdvice, transitDurationText: () => '', legModeText: () => '', tripHeading,
+    travelRegion, localTravelDate, departureAdvice, transitDurationText: () => '', legModeText: () => '', tripHeading, todayDayIndex,
     console,
   };
   const View = new Function(...Object.keys(dependencies), `${source}\nreturn ItineraryView;`)(...Object.values(dependencies));

@@ -6,7 +6,7 @@ import { labelBoundaryItem } from '../../planner/services/planner-constraints.mj
 import { visitedStops, pickNextStop } from '../services/visited-stops.mjs';
 import { getTransitStyle, legModeText, transitDurationText } from './itinerary-render-helpers.js';
 import { openNavPopup } from './nav-popup.js';
-import { cardContext, wireScheduleCard } from './itinerary-day-render.js';
+import { cardContext, dayParts, wireScheduleCard } from './itinerary-day-render.js';
 
 // 휴대폰 일정 목록(소프트 미니멀). 데스크톱과 같은 #timeline-container 의 카드를 CSS 가 세로 목록으로 놓고,
 // 여기서는 카드 사이 이동 줄, 지금 고른 장소(지도와 지도 위 '다음 장소' 패널이 따라간다), 상세 보기만 맡는다.
@@ -91,9 +91,9 @@ export function announceStop(view) {
   const to = items[view._cardIndex + 1];
   const leg = legFrom(view, view._cardIndex);
   const measured = leg && Number.isFinite(leg.durationMinutes);
-  const date = /^\d{4}-(\d{2})-(\d{2})/.exec(String(day?.date || ''));
+  const parts = day && dayParts(view, day, view.activeDayIndex);
   const detail = !day ? null : {
-    day: [t('day_n').replace('{0}', day.day || view.activeDayIndex + 1), date && `${date[1]}.${date[2]}`].filter(Boolean).join(' · '),
+    day: [parts.label, parts.date].filter(Boolean).join(' · '),
     next: to && !to.stayUnsetLabel ? {
       title: labelBoundaryItem(to, getLang()).title,
       travel: !measured ? '' : leg.samePlace ? t('samePlaceLabel') : [legModeText(leg), transitDurationText(leg)].filter(Boolean).join(' '),

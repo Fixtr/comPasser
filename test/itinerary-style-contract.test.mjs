@@ -240,6 +240,17 @@ test('휴대폰 목록의 자세히는 카드 오른쪽 끝 44px 세로 띠의 �
   assert.match(css, /:host\(\[mobile-summary\]\) \.leg-row:focus-visible \{ outline: 2px solid var\(--cp-ink\);/);
 });
 
+test('일차 탭은 한 줄이고, 날짜는 고른 탭과 오늘 탭에만 보이며 나머지는 낭독기만 읽는다', () => {
+  assert.match(block('.day-tab-btn {'), /display:\s*inline-flex;\s*align-items:\s*center;\s*gap:\s*0\.4rem;/);
+  // 숨긴 날짜의 기준 상자: 없으면 :host 가 기준이 되어 넘친 탭의 날짜가 탭 줄 밖에서 일정 칸을 넓힌다.
+  assert.match(block('.day-tab-btn {'), /position:\s*relative;/);
+  assert.doesNotMatch(block('.day-tab-btn .tab-date {'), /display:\s*block/);
+  // 숨기되 display:none 이 아니다: 낭독기는 '2일차 · 09.28' 을 읽는다.
+  const hidden = block('.day-tab-btn:not(.active):not([data-today]) .tab-date {');
+  assert.match(hidden, /position:\s*absolute;\s*width:\s*1px;\s*height:\s*1px;\s*overflow:\s*hidden;\s*clip:\s*rect\(0 0 0 0\);/);
+  assert.doesNotMatch(hidden, /display:\s*none/);
+});
+
 test('휴대폰 목록: 왼쪽 시각 칸과 흰 카드의 세로 목록, 데스크톱 구간 상자 대신 이동 줄', () => {
   // 한 칸 그리드: 일정 이름과 날짜 → 날짜 탭 → 안내 한 줄 → 목록 → 나머지 버튼. 넘기기 칸은 없다.
   assert.match(block(':host([mobile-summary]) #results-content {'), /display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\);/);

@@ -31,6 +31,7 @@ import { setupSaveListener, saveButtons, getShareUrl, setupShareListener, shareI
 import { loadItineraryById, retryFailedLoad } from './itinerary-loading.js';
 import { buildInsertSlot, openReplacement, openInsertForm, insertPlaceAt, improveRouteOrder, handleItemEdit, trimActiveDayToEndTime } from './itinerary-editing.js';
 import { refreshEndTimeWarning, updateAnchorWarning, refreshCostSummary, refreshTransitNotice, renderEndTimeWarning } from './itinerary-notices.js';
+import { todayDayIndex } from '../services/upcoming-trip.mjs';
 
 // Firestore finishes a queued write once the connection returns, so failing it here and retrying would write twice.
 const STALLED_WRITE_MS = 15000;
@@ -722,6 +723,8 @@ export default class ItineraryView extends HTMLElement {
     const entry = this.state.open(itineraryData, {
       kind: access === 'shared' ? 'shared' : id ? 'private' : 'draft', id, title,
     });
+    // 여행 중에 처음 열면 오늘 일차부터 보인다. 오늘이 일정에 없으면(-1) selectDay 가 무시한다.
+    if (entry) this.state.selectDay(todayDayIndex(itineraryData, new Date()));
     if (!entry) {
       this.clear();
       this.setError(`<div class="state-block"><p class="state-desc" data-i18n="viewNoItemsDesc">${t('viewNoItemsDesc')}</p></div>`);

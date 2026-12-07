@@ -899,6 +899,12 @@ export const itineraryStyles = `
 
         .day-tab-btn {
           flex-shrink: 0;
+          /* '2일차 · 12.13' 한 줄. 지도 위 날짜 알약과 같은 글자다. */
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          /* 숨긴 날짜(1px, absolute)를 탭 안에 묶는다. 없으면 가로로 넘친 탭의 날짜가 일정 칸을 옆으로 넓힌다. */
+          position: relative;
           padding: 0.5rem 0.9rem;
           /* 고르지 않은 탭은 눌린 회색 알약이다. 흰색은 카드의 것이라 탭에 쓰면 카드처럼 읽힌다. */
           background: var(--cp-sunken);
@@ -926,11 +932,13 @@ export const itineraryStyles = `
         }
 
         .day-tab-btn .tab-date {
-          display: block;
           /* 흐리지 않는다. 눌린 회색 위에서 .75 로 흐리면 4.14:1 이다. 작고 가는 글자로 이미 물러나 있다. */
           font-size: var(--cp-label-size);
           font-weight: 400;
         }
+
+        /* 날짜는 고른 탭과 오늘 탭에만 보인다. 나머지는 .visually-hidden 처럼 낭독기만 읽는다('2일차 · 09.28'). */
+        .day-tab-btn:not(.active):not([data-today]) .tab-date { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
         /* 여행 당일 카드. 상태는 글자로 알린다. 보라는 예약이라는 뜻만 더한다(지도의 보라 핀과 같다). */
         .departure-card:not([hidden]) { display: grid; gap: 0.15rem; padding: 0.75rem; margin-bottom: 0.75rem;
@@ -1059,8 +1067,7 @@ export const itineraryStyles = `
           /* 이동 시간을 재지 못했다는 안내가 뜨거나 상자에 출발 안내 두 줄이 더해져도 첫 방문지가 보여야 한다.
              내용은 그대로 두고 자리만 줄인다: 안내는 글자·여백을 작게, 날짜 탭은 한 줄(높이는 44px 그대로)로 둔다. */
           :host([mobile-summary]) .transit-notice { padding: 0.4rem 0.75rem; margin-bottom: 0.5rem; font-size: 0.8rem; line-height: 1.4; }
-          /* flex 라서 날짜는 블록 그대로다: 화면 낭독기가 '1일차 2026-09-27'로 띄어 읽는다. */
-          :host([mobile-summary]) .day-tab-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding-block: 0; }
+          :host([mobile-summary]) .day-tab-btn { min-height: 44px; padding-block: 0; }
         }
 
         /* 휴대폰 카드의 상세 보기(phone-stop-list.js). 데스크톱에서는 열리지 않는다. */

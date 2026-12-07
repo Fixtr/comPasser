@@ -40,7 +40,7 @@ async page => {
   if(JSON.stringify(await page.locator('itinerary-view .schedule-title').allTextContents())!==JSON.stringify(['P0','P1','P2','P3','P4'])) {
     await page.waitForFunction(()=>document.querySelector('itinerary-view').shadowRoot.querySelectorAll('.schedule-title')[1]?.textContent==='P1');
   }
-  await page.getByRole('button',{name:'2일차 2026-10-08',exact:true}).click();
+  await page.getByRole('button',{name:'2일차 · 10.08',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('itinerary-view').activeDayIndex===1);
   await send([30,10,30]);
   await send([30,10,30]);
@@ -55,13 +55,13 @@ async page => {
     const excluded=window.__qualityMapRequests.at(-1).plan.excludedPlaceIds;
     if(!excluded.includes('quality-7')) throw Error('Future-day must-visit not reserved against recommendations');
   });
-  await page.getByRole('button',{name:'3일차 2026-10-09',exact:true}).click();
+  await page.getByRole('button',{name:'3일차 · 10.09',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('itinerary-view').activeDayIndex===2);
   await send([48,30]);
   await send([48,30]);
   await page.waitForFunction(()=>document.querySelector('itinerary-view').shadowRoot.querySelectorAll('.time-badge')[1]?.textContent.includes('07:59'));
   if(await page.locator('itinerary-view #anchor-time-warning').isVisible()) throw Error('Flexible visit still reports a fixed-time conflict');
-  await page.getByRole('button',{name:'4일차 2026-10-10',exact:true}).click();
+  await page.getByRole('button',{name:'4일차 · 10.10',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('itinerary-view').activeDayIndex===3);
   await send([30,30,30,30]);
   await page.waitForFunction(()=>document.querySelector('itinerary-view').currentItinerary.days[3].scheduleItems[1].title==='P5');
@@ -71,7 +71,7 @@ async page => {
     if(items.slice(1,4).map(item=>item.title).join()!=='P5,P6,P7'||items.slice(1,4).some(item=>item.flexible!==true))
       throw Error('Required visits did not retain their improved route');
   });
-  await page.getByRole('button',{name:'3일차 2026-10-09',exact:true}).click();
+  await page.getByRole('button',{name:'3일차 · 10.09',exact:true}).click();
   await page.setViewportSize({width:390,height:844});
   // Phone width moves the schedule into the Ionic bottom sheet, which mounts a fresh itinerary-view once it presents.
   await page.waitForFunction(()=>{const timeline=document.querySelector('itinerary-view')?.shadowRoot.getElementById('timeline-container');return timeline&&Number(getComputedStyle(timeline).opacity)===1;});
@@ -81,13 +81,13 @@ async page => {
   await page.screenshot({path:page.smokeOutputDir+'/routing-quality-mobile.png',fullPage:true});
   await page.locator('itinerary-view #save-itinerary-btn').click();
   await page.waitForURL('**/view/smoke1');await page.reload();
-  await page.getByRole('button',{name:'3일차 2026-10-09',exact:true}).click();
+  await page.getByRole('button',{name:'3일차 · 10.09',exact:true}).click();
   await page.locator('itinerary-view .time-badge').filter({hasText:'07:59'}).waitFor({state:'visible'});
   const before=await page.evaluate(()=>JSON.stringify(document.querySelector('itinerary-view').currentItinerary.days));
   await send([90,30]);
   const after=await page.evaluate(()=>JSON.stringify(document.querySelector('itinerary-view').currentItinerary.days));
   if(before!==after) throw Error('Saved snapshot changed on read');
-  await page.getByRole('button',{name:'4일차 2026-10-10',exact:true}).click();
+  await page.getByRole('button',{name:'4일차 · 10.10',exact:true}).click();
   await page.locator('itinerary-view .schedule-title').filter({hasText:'P8'}).waitFor({state:'visible'});
   await page.evaluate(async () => {
     const {createFlexibleVisitChecks} = await import('/src/domains/planner/services/flexible-visit-checks.js');

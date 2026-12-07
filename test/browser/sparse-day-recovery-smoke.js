@@ -62,7 +62,7 @@ async page => {
   });
   await page.locator('itinerary-view #save-itinerary-btn').click();
   await page.waitForURL('**/view/smoke1');await page.reload();
-  await page.getByRole('button',{name:'1일차 2026-10-09',exact:true}).click();
+  await page.getByRole('button',{name:'1일차 · 10.09',exact:true}).click();
   await page.locator('itinerary-view .schedule-title').filter({hasText:'palace'}).waitFor();
   const saved=await page.evaluate(()=>JSON.stringify(document.querySelector('itinerary-view').currentItinerary.days));
   await settle(0);

@@ -33,6 +33,12 @@ export function upcomingTrip(items, now) {
   return best;
 }
 
+/** The index of the plan's day that is today in the trip's own time zone, or -1. */
+export function todayDayIndex(plan, now) {
+  const today = localTravelDate(now, travelRegion(plan?.request || plan?.metadata?.request).timeZone);
+  return (normalizeData(plan)?.days || []).findIndex(day => String(day?.date || '').slice(0, 10) === today);
+}
+
 // Same rules as the boarding pass (boarding-pass.mjs): day boundaries are not places, and a
 // must-visit the planner placed itself (flexible) is not a booked reservation.
 const BOUNDARY = new Set(['departure', 'arrival']);

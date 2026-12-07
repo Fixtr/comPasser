@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { upcomingTrip, tripGlance } from '../src/domains/itinerary/services/upcoming-trip.mjs';
+import { upcomingTrip, tripGlance, todayDayIndex } from '../src/domains/itinerary/services/upcoming-trip.mjs';
 
 const trip = (id, ...dates) => ({ id, itineraryPlan: { days: dates.map((date, index) => ({ day: index + 1, date })) } });
 // Noon in Seoul, the default trip time zone, on that date.
@@ -58,6 +58,17 @@ test("today is the trip's own local date", () => {
 
 const stop = (type, time, title, extra = {}) => ({ type, time, title, ...extra });
 const planOf = (...days) => ({ days: days.map((scheduleItems, index) => ({ day: index + 1, date: `2026-11-${28 + index}`, scheduleItems })) });
+
+test("todayDayIndex finds the day that is today in the trip's own time zone", () => {
+  const plan = trip('now', '2026-11-08', '2026-11-09T00:00:00', '2026-11-10').itineraryPlan;
+  assert.equal(todayDayIndex(plan, at('2026-11-09')), 1);
+  assert.equal(todayDayIndex(plan, at('2026-11-11')), -1);
+  assert.equal(todayDayIndex(null, at('2026-11-09')), -1);
+  // 23:30 UTC on the 8th is already the 9th in Seoul.
+  assert.equal(todayDayIndex(plan, new Date('2026-11-08T23:30:00Z')), 1);
+  // Before the 9th begins in Paris it is still the 8th there.
+  assert.equal(todayDayIndex({ ...plan, request: { destination: { id: 'paris', country: 'FRA' } } }, new Date('2026-11-08T22:30:00Z')), 0);
+});
 
 test('the glance counts visited places and fixed reservations, not the day boundaries', () => {
   const plan = planOf([

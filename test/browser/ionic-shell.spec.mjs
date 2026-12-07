@@ -1581,7 +1581,7 @@ test('지도가 이동 시간을 재지 못했다는 안내가 떠 있어도 휴
     const date = button.querySelector('.tab-date').getBoundingClientRect();
     return { height: button.getBoundingClientRect().height, sameLine: date.top < day.bottom && date.left >= day.right, date: button.querySelector('.tab-date').textContent };
   });
-  expect(tab).toEqual({ height: 44, sameLine: true, date: '2026-09-27' });
+  expect(tab).toEqual({ height: 44, sameLine: true, date: '· 09.27' });
   await expectCurrentCardInSheet(view);
 });
 

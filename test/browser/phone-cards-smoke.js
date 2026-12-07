@@ -52,7 +52,11 @@ async page => {
   await waitFor(async () => await marked() === ',true,,,', 'The opening card is not marked current: ' + await marked());
   // The map shows the day and the next stop on glass; nothing measured yet, so the panel names the stop only.
   await waitFor(async () => await panelText() === '다음 장소까지 공연 길찾기', 'The next-place panel is wrong: ' + await panelText());
-  if (await pill.textContent() !== '1일차 · 09.13') throw Error('The day pill is wrong: ' + await pill.textContent());
+  // Day 1 is today in the trip's city: the pill and its tab say so.
+  if (await pill.textContent() !== '1일차 · 오늘') throw Error('The day pill is wrong: ' + await pill.textContent());
+  // Only the chosen tab and today's show their date; the others keep it for screen readers only.
+  const tabDates = () => root.locator('.day-tab-btn').evaluateAll(tabs => tabs.map(tab => `${tab.textContent}:${tab.querySelector('.tab-date').getBoundingClientRect().width > 1}`).join());
+  if (await tabDates() !== '1일차· 오늘:true,2일차· 09.14:false') throw Error('The day tabs show the wrong dates: ' + await tabDates());
   const share = page.getByRole('button', { name: '일정 공유하기' }).first();
   for (const [control, name] of [[page.locator('.ionic-result-back'), '뒤로'], [page.locator('.ionic-result-share'), '일정 공유하기'], [panel.getByRole('button', { name: '길찾기' }), '길찾기']]) {
     const box = await control.boundingBox();
@@ -268,7 +272,7 @@ async page => {
   await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('en'));
   await waitFor(async () => /closed|conflict/.test(await cafe.locator('.visit-hours').getAttribute('data-status')) && !(await cafe.locator('.visit-hours').textContent()).includes('확인'), 'The details kept stale hours: ' + await cafe.locator('.visit-hours').textContent());
   // The map overlay follows the language without a new map request.
-  await waitFor(async () => /^Next stop Arrive · 역( · .*)? Directions$/.test(await panelText()) && await pill.textContent() === 'Day 1 · 09.13', 'The map overlay kept Korean: ' + await panelText());
+  await waitFor(async () => /^Next stop Arrive · 역( · .*)? Directions$/.test(await panelText()) && await pill.textContent() === 'Day 1 · Today', 'The map overlay kept Korean: ' + await panelText());
   await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('ko'));
   await waitFor(async () => await cards.count() === 5 && await current() === 3, 'The day did not come back after the language switch');
   await page.keyboard.press('Escape');
@@ -288,10 +292,20 @@ async page => {
   await noticeLine.click();
   if (await root.locator('#transit-notice').isVisible()) throw Error('The notice line does not fold the notices again');
 
+  // An overflowing tab row scrolls sideways (only) so the chosen tab is in view. Narrowed here: two days fit at 375px.
+  const tabInView = () => root.evaluate(view => {
+    const row = view.shadowRoot.getElementById('day-tabs-container');
+    const tab = row.querySelector('.day-tab-btn.active').getBoundingClientRect(), box = row.getBoundingClientRect();
+    return row.scrollLeft > 0 && tab.left >= box.left - 1 && tab.right <= box.right + 1;
+  });
+  await root.evaluate(view => { view.shadowRoot.getElementById('day-tabs-container').style.width = '150px'; view.selectDay(1); });
+  await waitFor(tabInView, 'The chosen tab was not scrolled into the tab row');
+  await root.evaluate(view => { view.shadowRoot.getElementById('day-tabs-container').style.width = ''; });
   // Another day starts at its first stop (not the trip day); the pill names that day.
   await root.locator('.day-tab-btn').nth(1).click();
   await waitFor(async () => await current() === 0 && await pill.textContent() === '2일차 · 09.14', 'Day 2 did not start at its first stop: ' + await current());
   await waitFor(async () => (await panelText()).startsWith('다음 장소까지 시장'), 'The panel did not follow the day: ' + await panelText());
+  if (await tabDates() !== '1일차· 오늘:true,2일차· 09.14:true') throw Error('The chosen tab does not show its date: ' + await tabDates());
 
   // A visited booking is skipped: reopening the trip day starts before the next unvisited stop (카페, card 4).
   await root.locator('.day-tab-btn').nth(0).click();
@@ -302,7 +316,21 @@ async page => {
   await page.clock.setFixedTime(new Date('2026-09-13T10:00:00.000Z'));
   await page.reload();
   await waitFor(async () => await current() === 4 && await pill.isVisible() && !await panel.count(), 'A finished trip day did not open on the last stop: ' + await current());
+  // Opened afresh on the second trip day, the trip opens on that day (today); the first tab keeps its date for screen readers.
+  await page.clock.setFixedTime(new Date('2026-09-14T03:00:00.000Z'));
+  await page.evaluate(() => sessionStorage.removeItem('compasser.itineraries.v1'));
+  await page.reload();
+  await waitFor(async () => await pill.textContent() === '2일차 · 오늘', 'A fresh open on day 2 did not open today: ' + await pill.textContent());
+  if (await tabDates() !== '1일차· 09.13:false,2일차· 오늘:true') throw Error('The day tabs show the wrong dates on day 2: ' + await tabDates());
+  // Coming back to the open trip keeps the day chosen, even when it is not today.
+  await root.locator('.day-tab-btn').nth(0).click();
+  await waitFor(async () => await pill.textContent() === '1일차 · 09.13', 'Day 1 was not chosen');
+  await page.reload();
+  await waitFor(async () => await pill.textContent() === '1일차 · 09.13', 'Coming back jumped to today: ' + await pill.textContent());
   await page.clock.setFixedTime(new Date('2026-09-13T03:00:00.000Z'));
+  await page.evaluate(() => sessionStorage.removeItem('compasser.itineraries.v1'));
+  await page.reload();
+  await waitFor(async () => await pill.textContent() === '1일차 · 오늘' && await cards.count() === 5, 'The trip did not reopen on day 1: ' + await pill.textContent());
 
   // Edits from the details (last: an edit asks the map again and re-plans the day). The beach's ↓ is the 14:00 booking's
   // place, which keeps its time, so the move is refused; the notice lives outside the modal, so the details close first

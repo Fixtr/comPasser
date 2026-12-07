@@ -6,6 +6,7 @@ import { createItineraryState } from '../src/domains/itinerary/services/itinerar
 import { createItineraryActions } from '../src/domains/itinerary/services/itinerary-actions.mjs';
 import { getDayConstraints, getEndTimeWarning } from '../src/domains/itinerary/services/itinerary-view-model.mjs';
 import { buildItineraryTitle, tripHeading } from '../src/domains/itinerary/services/itinerary-title.mjs';
+import { todayDayIndex } from '../src/domains/itinerary/services/upcoming-trip.mjs';
 import { insertScheduleItem, removeScheduleItem, moveScheduleItem } from '../src/domains/itinerary/services/itinerary-edit.mjs';
 import { trimScheduleToEndTime, applyTransitDelays } from '../src/domains/itinerary/services/itinerary-schedule-adjust.mjs';
 import { measuredTransit } from '../src/domains/itinerary/services/boarding-pass.mjs';
@@ -81,7 +82,7 @@ function itineraryView({ user = null, load = async () => null, confirm = true, p
     showConfirm: async options => { calls.confirms.push(options); return typeof state.confirm === 'function' ? state.confirm() : state.confirm; },
     t: realTranslations ? t : key => key, getLang: realTranslations ? getLang : () => 'ko', applyTranslations,
     trackEvent() {}, showGlobalToast: message => calls.toasts.push([message]),
-    icons: {}, normalizeData, buildItineraryTitle, tripHeading, escapeHtml, safeHttpUrl, createItineraryState, createItineraryActions,
+    icons: {}, normalizeData, buildItineraryTitle, tripHeading, todayDayIndex, escapeHtml, safeHttpUrl, createItineraryState, createItineraryActions,
     insertScheduleItem, removeScheduleItem, moveScheduleItem, trimScheduleToEndTime, getDayConstraints, getEndTimeWarning,
     suggestRouteOrder, improveMeasuredRouteOrder, createFlexibleVisitChecks: () => ({travelMinutes:routeMinutes}),
     hoursPlaceId, lookupPlaceHours, loadScheduleHours, applyTransitDelays, fitMeasuredSchedule, hasFixedArrivalConflict, refreshHours() {}, refreshRainBanner() {},
