@@ -36,7 +36,7 @@ function itineraryView({ user = null, load = async () => null, confirm = true, p
     'save-itinerary-btn', 'edit-bar-save-btn', 'shared-notice', 'results', 'timeline-container',
     'actions-primary', 'share-itinerary-btn', 'download-image-btn',
     'end-time-warning', 'transit-notice', 'cost-summary', 'boundary-route-warning',
-    'day-tabs-container', 'day-title-header', 'rebuild-trip-btn',
+    'day-tabs-container', 'day-title-header', 'rebuild-trip-btn', 'rebuild-inline-btn',
   ].map(id => [id, fakeElement()]));
   const calls = { loads: [], saves: [], updates: [], shares: [], confirms: [], navigations: [], events: [], renders: [], errors: [], exports: [], toasts: [], copies: [] };
   const state = { user, confirm };
@@ -201,6 +201,7 @@ test('비로그인 공유 일정은 읽기 전용으로 표시하고 지도에�
   assert.equal(app.control('save-itinerary-btn').textContent, 'loginToSaveSharedBtn');
   // 같은 입력으로 다시 만들기(저장 줄)는 고칠 수 있는 일정에만 있다.
   assert.equal(app.control('rebuild-trip-btn').hidden, true);
+  assert.equal(app.control('rebuild-inline-btn').hidden, true);
   assert.deepEqual(app.calls.navigations, []);
   const requests = app.calls.events.filter(event => event.type === 'render-map-route');
   assert.equal(requests.length, 1);
@@ -348,6 +349,11 @@ test('개인 일정 조회는 현재 사용자와 조회 모드를 전달하고 
   assert.equal(app.view.sharedId, null);
   assert.equal(app.view.canEdit(), true);
   assert.equal(app.control('rebuild-trip-btn').hidden, false);
+  // 저장한 일정의 휴대폰 목록 끝 글자 버튼도 같은 조건으로 보이고, 같은 다시 만들기를 연다.
+  assert.equal(app.control('rebuild-inline-btn').hidden, false);
+  app.view.setupDayControls();
+  app.control('rebuild-inline-btn').listeners.click();
+  assert.deepEqual(app.calls.events.filter(event => event.type === 'rebuild-trip'), [{ type: 'rebuild-trip', on: 'view' }]);
   assert.equal(app.control('shared-notice').hidden, true);
   assert.deepEqual(app.calls.errors, []);
 });
@@ -666,14 +672,14 @@ test('이미지 내보내기가 실패하면 오류를 알리고 다시 시도�
 
 const exportCopy = {
   ko: {
-    generating: '이미지 만드는 중...', idle: '티켓 이미지로 저장·공유',
+    generating: '이미지 만드는 중...', idle: '이미지로 저장·공유',
     labels: { fixedLabel: '확정', fromLabel: '출발', toLabel: '도착', transitLabel: '이동', costLabel: '1인 비용' },
     shared: '티켓을 공유했습니다.', downloaded: '티켓 이미지를 저장했습니다.',
     empty: '아직 공유할 일정이 없습니다.',
     failed: '티켓 이미지를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.',
   },
   en: {
-    generating: 'Creating image...', idle: 'Save or share as a ticket image',
+    generating: 'Creating image...', idle: 'Save or share image',
     labels: { fixedLabel: 'FIXED', fromLabel: 'FROM', toLabel: 'TO', transitLabel: 'Travel time', costLabel: 'Cost per person' },
     shared: 'Ticket image shared.', downloaded: 'Ticket image saved.',
     empty: 'There is no itinerary to share yet.',

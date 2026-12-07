@@ -189,15 +189,20 @@ async page => {
   await waitFor(async () => await panelGap() >= 0 && await panelGap() <= 24, 'The panel did not follow the low sheet: ' + await panelGap());
   if (await root.locator('#actions-primary').isVisible()) throw Error('The floating bar covers the day tabs on the low sheet');
   await sheet.evaluate(modal => modal.setCurrentBreakpoint(0.45));
-  await waitFor(async () => await root.locator('#actions-primary').isVisible(), 'The rebuild row did not come back');
-  // This trip is saved: its lone 다시 만들기 does not float over the cards' › strips. It is the last grey pill under the list.
-  const rebuildRow = await root.evaluate(view => {
-    const shadow = view.shadowRoot;
-    const rebuild = shadow.getElementById('rebuild-trip-btn');
-    return { saved: shadow.getElementById('results').hasAttribute('data-saved'), position: getComputedStyle(shadow.getElementById('actions-primary')).position,
-      last: shadow.querySelector('.itinerary-actions').getBoundingClientRect().bottom <= rebuild.getBoundingClientRect().top, fill: getComputedStyle(rebuild).backgroundColor };
+  await waitFor(async () => await breakpoint() === 0.45, 'The sheet did not come back up');
+  // This trip is saved, so nothing floats over the cards' › strips. Under the list: the cost line, then the change row
+  // (edit, then a text-only 다시 만들기), then the send row (image, then link; the web's calendar button sits between and may wrap the link).
+  const bottomRows = await root.evaluate(view => {
+    const shadow = view.shadowRoot, box = id => shadow.getElementById(id).getBoundingClientRect();
+    const [cost, edit, rebuild, image, link] = ['cost-summary', 'edit-mode-btn', 'rebuild-inline-btn', 'download-image-btn', 'share-itinerary-btn'].map(box);
+    return { saved: shadow.getElementById('results').hasAttribute('data-saved'), floating: getComputedStyle(shadow.getElementById('actions-primary')).display,
+      costAbove: cost.height > 0 && cost.bottom <= edit.top, oneRow: Math.abs(edit.top - rebuild.top) <= 1 && edit.right <= rebuild.left,
+      sendBelow: rebuild.bottom <= image.top && image.top <= link.top, tall: rebuild.height >= 44,
+      fill: getComputedStyle(shadow.getElementById('rebuild-inline-btn')).backgroundColor,
+      labels: [shadow.getElementById('rebuild-inline-btn').textContent, shadow.getElementById('download-image-btn').textContent, shadow.getElementById('share-itinerary-btn').textContent] };
   });
-  if (JSON.stringify(rebuildRow) !== JSON.stringify({ saved: true, position: 'static', last: true, fill: 'rgb(229, 232, 235)' })) throw Error('A saved trip\'s rebuild still floats: ' + JSON.stringify(rebuildRow));
+  if (JSON.stringify(bottomRows) !== JSON.stringify({ saved: true, floating: 'none', costAbove: true, oneRow: true, sendBelow: true, tall: true,
+    fill: 'rgba(0, 0, 0, 0)', labels: ['다시 만들기', '이미지로 저장·공유', '링크로 공유'] })) throw Error('The saved trip\'s bottom rows are wrong: ' + JSON.stringify(bottomRows));
 
   // '자세히' opens the stop's details as a modal dialog over the sheet, with the rest of the stop.
   const dialog = page.getByRole('dialog', { name: '해변', exact: true });
@@ -298,9 +303,9 @@ async page => {
     const tab = row.querySelector('.day-tab-btn.active').getBoundingClientRect(), box = row.getBoundingClientRect();
     return row.scrollLeft > 0 && tab.left >= box.left - 1 && tab.right <= box.right + 1;
   });
-  await root.evaluate(view => { view.shadowRoot.getElementById('day-tabs-container').style.width = '150px'; view.selectDay(1); });
+  await root.evaluate(view => { view.shadowRoot.getElementById('day-tabs-container').style.maxWidth = '150px'; view.selectDay(1); });
   await waitFor(tabInView, 'The chosen tab was not scrolled into the tab row');
-  await root.evaluate(view => { view.shadowRoot.getElementById('day-tabs-container').style.width = ''; });
+  await root.evaluate(view => { view.shadowRoot.getElementById('day-tabs-container').style.maxWidth = ''; });
   // Another day starts at its first stop (not the trip day); the pill names that day.
   await root.locator('.day-tab-btn').nth(1).click();
   await waitFor(async () => await current() === 0 && await pill.textContent() === '2일차 · 09.14', 'Day 2 did not start at its first stop: ' + await current());

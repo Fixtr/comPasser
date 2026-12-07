@@ -987,8 +987,10 @@ export const itineraryStyles = `
           :host([mobile-summary]) .leg-row:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
           /* 편집 중에는 카드 사이에서 장소를 넣는다. 읽기 모드는 위의 공통 규칙대로 숨는다. */
           :host([mobile-summary]) .timeline > .insert-slot { padding-left: calc(3rem + 0.5rem); margin-block: 0; }
-          /* 일정 이름과 날짜(시트 맨 위) → 날짜 탭 → 안내 한 줄(펼치면 안내들) → 목록, 나머지 버튼·비용은 목록 아래로. 모두 한 칸이다. */
-          :host([mobile-summary]) #results-content { display: grid; grid-template-columns: minmax(0, 1fr); }
+          /* 일정 이름과 날짜(시트 맨 위) → 날짜 탭 → 안내 한 줄(펼치면 안내들) → 목록, 나머지 버튼·비용은 목록 아래로.
+             줄바꿈 flex 라 항목은 저마다 한 줄 전체이고(줄어들 수 있다), 목록 아래 알약 버튼만 제 폭으로 나란히 선다(아래 편집·남은 일정 맞추기). */
+          :host([mobile-summary]) #results-content { display: flex; flex-wrap: wrap; align-items: flex-start; }
+          :host([mobile-summary]) #results-content > *, :host([mobile-summary]:not([edit-mode])) #edit-bar > * { flex: 1 1 100%; min-width: 0; }
           :host([mobile-summary]) #results-content > * { order: 5; }
           :host([mobile-summary]) #results-content > #day-title-header { order: -2; }
           :host([mobile-summary]) #results-content > #day-tabs-container { order: 0; }
@@ -997,8 +999,10 @@ export const itineraryStyles = `
           :host([mobile-summary]) #results-content > #timeline-container { order: 4; margin-bottom: 0.75rem; }
           /* 편집 중에는 되돌리기·저장 줄(#edit-bar)이 일정 이름보다 위다. 목록 아래로 밀리면 찾으러 내려가야 한다. */
           :host([mobile-summary][edit-mode]) #results-content > #edit-bar { order: -3; }
-          /* 읽기 모드의 #edit-bar 는 display: contents 라 > * 순서 규칙이 자식(편집 토글·수정 표시·되돌리기)에 닿지 않는다. 다른 버튼 줄처럼 목록 아래로 보낸다. */
-          :host([mobile-summary]) #edit-bar > * { order: 5; }
+          /* 목록 아래: 비용 한 줄(기본 5) → 바꾸는 줄(6, DOM 순서 그대로: 수정 표시·되돌리기, 편집, 남은 일정 맞추기, 편집 중의 시각 조정·동선 개선,
+             다시 만들기). DOM 순서를 지켜야 키보드·낭독 순서가 보이는 순서와 같다. 보내는 줄(이미지·링크)은 #results-content 밖이라 그 뒤다.
+             읽기 모드의 #edit-bar 는 display: contents 라 > * 순서 규칙이 자식에 닿지 않아 직접 준다. */
+          :host([mobile-summary]) #edit-bar > *, :host([mobile-summary]) #results-content > :is(#replan-trip-btn, #recalculate-times-btn, #improve-route-btn, #rebuild-inline-btn) { order: 6; }
           /* 안내는 목록 위 한 줄로 접힌다. 모듈들이 style.display 로 켜므로 !important 로 접고, 한 줄을 누르면(notices-open) 펼친다. */
           :host([mobile-summary]:not([notices-open])) #results-content > :is(#shared-notice, #transit-notice, #end-time-warning, #anchor-time-warning, #boundary-route-warning, .rain-banner, .stop-notes-status) { display: none !important; }
           :host([mobile-summary]) .notice-line:not([hidden]) {
@@ -1044,15 +1048,17 @@ export const itineraryStyles = `
           /* 공유는 지도 위 둥근 버튼이 맡고, 이미지·캘린더·공유는 목록 끝의 작은 회색 알약으로 남는다(전체 폭 버튼 더미가 아니다). */
           :host([mobile-summary]) .itinerary-actions { flex-direction: row; flex-wrap: wrap; margin-top: 0.5rem; }
           :host([mobile-summary]) .itinerary-actions > button { width: auto; min-height: 44px; padding: 0 1rem; font-size: 0.9rem; border-radius: var(--cp-pill); }
-          /* 목록 아래 편집·남은 일정 맞추기(편집 중에는 시각 다시 조정·동선 개선도) 같은 줄 버튼도 같은 알약이다(전체 폭 막대가 아니다). */
-          :host([mobile-summary]:not([edit-mode])) #edit-mode-btn, :host([mobile-summary]) #results-content > :is(#replan-trip-btn, #recalculate-times-btn, #improve-route-btn) { justify-self: start; min-height: 44px; margin: 0 0 0.5rem; padding: 0 1rem; font-size: 0.9rem; border-radius: var(--cp-pill); }
+          /* 목록 아래 편집·남은 일정 맞추기(편집 중에는 시각 다시 조정·동선 개선도) 같은 줄 버튼도 같은 알약이고, 한 줄에 나란히 선다(좁으면 다음 줄로). */
+          :host([mobile-summary]:not([edit-mode])) #edit-mode-btn, :host([mobile-summary]) #results-content > :is(#replan-trip-btn, #recalculate-times-btn, #improve-route-btn) { flex: 0 1 auto; min-height: 44px; margin: 0 0.5rem 0.5rem 0; padding: 0 1rem; font-size: 0.9rem; border-radius: var(--cp-pill); }
           /* 시트를 가장 낮게 내리면 날짜 탭만 보인다. 떠 있는 줄이 그 위를 덮지 않게 물린다(올리면 돌아온다). */
           :host([mobile-summary][sheet-peek]) #actions-primary { display: none; }
-          /* 저장한 뒤에는 다시 만들기 하나만 남는다. 떠 있으면 카드 오른쪽 › 띠를 덮으므로, 유리를 끄고 목록 끝의
-             이미지·캘린더 아래에 같은 회색 알약으로 둔다(저장 전 초안의 떠 있는 줄은 그대로다). */
-          :host([mobile-summary]) #results[data-saved] #actions-primary { position: static; width: fit-content; margin-top: 0.5rem; padding: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; }
-          :host([mobile-summary]) #results[data-saved] #rebuild-trip-btn { padding: 0 1rem; font-size: 0.9rem; background: var(--cp-sunken); }
-          @media (hover: hover) { :host([mobile-summary]) #results[data-saved] #rebuild-trip-btn:hover { background: var(--cp-fill-strong); } }
+          /* 저장한 뒤에는 떠 있는 줄에 다시 만들기 하나만 남는데, 떠 있으면 카드 오른쪽 › 띠를 덮는다. 줄은 숨기고 다시 만들기는
+             목록 끝 편집 옆의 글자 버튼(#rebuild-inline-btn)이 맡는다: 일정을 바꾸는 일끼리 한 줄이고, 채우지 않아 편집보다 한 단계 낮다.
+             고쳐서 저장할 것이 생기면(data-saved 가 빠지면) 떠 있는 줄이 돌아오고 글자 버튼은 숨는다. 저장 전 초안도 그대로다. */
+          :host([mobile-summary]) #results[data-saved] #actions-primary { display: none; }
+          /* 숨은 줄이 맡던 홈 표시줄 자리(아래 여백)는 이제 목록 끝 보내는 줄이 비킨다. */
+          :host([mobile-summary]) #results[data-saved] .itinerary-actions { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+          :host([mobile-summary]:not([edit-mode])) #results[data-saved] #rebuild-inline-btn:not([hidden]) { display: block; flex: 0 1 auto; min-height: 44px; margin: 0 0 0.5rem; padding: 0 0.75rem; font-size: 0.9rem; border-radius: var(--cp-pill); }
         }
         @media (max-width: 899px) {
           /* 여러 날짜 일정은 상자·버튼 줄·비용·날짜 탭이 쌓여 첫 방문지가 시트 기본 높이 밖으로 밀린다. 휴대폰 요약에서는 그 사이 여백을 줄인다.
@@ -1060,8 +1066,6 @@ export const itineraryStyles = `
           :host([mobile-summary]) .end-time-fix-btn { margin-right: 0; }
           /* 휴대폰의 비용은 상자 없이 작은 한 줄이다. 날짜 옆에 붙이면 375px 에서 제목이 두 줄로 꺾여 따로 둔다. */
           :host([mobile-summary]) .cost-summary { padding: 0; margin-bottom: 0.35rem; background: transparent; border: 0; font-size: 0.82rem; line-height: 1.3; }
-          /* 저장한 뒤의 '저장됨'은 할 일이 없는 버튼이다. 휴대폰 떠 있는 줄에서는 물리고 다시 만들기만 남는다. */
-          :host([mobile-summary]) #results[data-saved] #save-itinerary-btn { display: none; }
           /* 하루짜리 일정은 날짜 탭 대신 제목 줄이 온다. 제목 아래 여백이 24px 라 여행 당일 상자가 길어지면 첫 방문지가 밀린다. */
           /* 위 여백은 시트 손잡이 막대(시트 위 5~11px) 바로 밑까지만 제목을 내린다. 첫 화면에 방문지가 더 들어오게 아래도 좁힌다. */
           :host([mobile-summary]) #day-title-header { margin-bottom: 0.5rem; padding: 1rem 0 0; }
@@ -1270,6 +1274,8 @@ export const itineraryStyles = `
         @media (hover: hover) { .rebuild-btn:hover { background: var(--cp-sunken); } }
         .rebuild-btn:focus-visible, .actions-primary > .save-btn:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
         .rebuild-btn[hidden] { display: none; }
+        /* 목록 끝 글자 버튼은 저장한 휴대폰 일정에서만 보인다(아래 휴대폰 규칙). 넓은 화면은 떠 있는 줄의 다시 만들기 그대로다. */
+        #rebuild-inline-btn { display: none; }
         /* 흐림을 못 쓰는 브라우저에서는 틴트만 남아 글자가 비친다. 예전처럼 불투명한 지면색으로 돌아간다. */
         @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .actions-primary { background: var(--cp-paper); } }
 

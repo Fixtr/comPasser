@@ -264,7 +264,9 @@ test('휴대폰 목록의 굵기: 시각 칸은 보통, 메모 알약은 600, �
 
 test('휴대폰 목록: 왼쪽 시각 칸과 흰 카드의 세로 목록, 데스크톱 구간 상자 대신 이동 줄', () => {
   // 한 칸 그리드: 일정 이름과 날짜 → 날짜 탭 → 안내 한 줄 → 목록 → 나머지 버튼. 넘기기 칸은 없다.
-  assert.match(block(':host([mobile-summary]) #results-content {'), /display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
+  // 줄바꿈 flex: 항목은 한 줄 전체이고(줄어들 수 있다), 목록 아래 알약 버튼만 제 폭으로 나란히 선다.
+  assert.match(block(':host([mobile-summary]) #results-content {'), /display:\s*flex;\s*flex-wrap:\s*wrap;\s*align-items:\s*flex-start;/);
+  assert.match(css, /:host\(\[mobile-summary\]\) #results-content > \*, :host\(\[mobile-summary\]:not\(\[edit-mode\]\)\) #edit-bar > \* \{ flex: 1 1 100%; min-width: 0; \}/);
   assert.match(css, /:host\(\[mobile-summary\]\) #results-content > \* \{ order: 5; \}/);
   assert.match(css, /:host\(\[mobile-summary\]\) #results-content > #day-title-header \{ order: -2; \}/);
   // 제목은 시트 손잡이 막대(시트 위 5~11px) 바로 밑에서 시작하고 아래 여백도 좁다: 첫 화면에 방문지가 더 들어온다.
@@ -276,8 +278,6 @@ test('휴대폰 목록: 왼쪽 시각 칸과 흰 카드의 세로 목록, 데스
   assert.match(css, /:host\(\[mobile-summary\]\) #results-content > #day-tabs-container \{ order: 0; \}/);
   // 편집 중의 되돌리기·저장 줄은 일정 이름보다도 위다.
   assert.match(css, /:host\(\[mobile-summary\]\[edit-mode\]\) #results-content > #edit-bar \{ order: -3; \}/);
-  // 읽기 모드의 #edit-bar 는 display: contents 라 그 자식도 목록 아래로 간다.
-  assert.match(css, /:host\(\[mobile-summary\]\) #edit-bar > \* \{ order: 5; \}/);
   assert.match(css, /:host\(\[mobile-summary\]\) #timeline-container > \.timeline-item \{ flex-direction: row; gap: 0\.5rem; \}/);
   const time = block(':host([mobile-summary]) #timeline-container .time-badge {');
   assert.match(time, /width:\s*3rem/);
@@ -299,16 +299,25 @@ test('휴대폰 목록: 따라가는 카드 표시, 손잡이 아래 멈춤, 터
   assert.match(css, /:host\(\[mobile-summary\]\[edit-mode\]\) \.itinerary-actions \{ padding-bottom: calc\(0\.6rem \+ env\(safe-area-inset-bottom, 0px\)\); \}/);
   // 가장 낮은 시트에서는 떠 있는 줄이 날짜 탭을 덮지 않는다.
   assert.match(css, /:host\(\[mobile-summary\]\[sheet-peek\]\) #actions-primary \{ display: none; \}/);
-  // 저장한 뒤 혼자 남은 다시 만들기는 떠 있지 않고 목록 끝의 회색 알약이다(떠 있으면 카드 오른쪽 › 띠를 덮는다).
-  const saved = block(':host([mobile-summary]) #results[data-saved] #actions-primary {');
-  assert.match(saved, /position:\s*static;/);
-  assert.match(saved, /background:\s*transparent;/);
-  assert.match(saved, /-webkit-backdrop-filter:\s*none;\s*backdrop-filter:\s*none;/);
-  assert.match(block(':host([mobile-summary]) #results[data-saved] #rebuild-trip-btn {'), /background:\s*var\(--cp-sunken\);/);
+  // 저장한 뒤에는 떠 있는 줄이 물러나고(떠 있으면 카드 오른쪽 › 띠를 덮는다), 다시 만들기는 편집 옆의 글자 버튼이 된다.
+  assert.match(css, /:host\(\[mobile-summary\]\) #results\[data-saved\] #actions-primary \{ display: none; \}/);
+  assert.match(css, /#rebuild-inline-btn \{ display: none; \}/);
+  const inline = block(':host([mobile-summary]:not([edit-mode])) #results[data-saved] #rebuild-inline-btn:not([hidden]) {');
+  assert.match(inline, /display:\s*block;/);
+  assert.match(inline, /min-height:\s*44px;/);
+  // 채우지 않은 글자 버튼이다: 이 줄의 채운 알약은 남은 일정 맞추기·편집이다.
+  assert.doesNotMatch(inline, /background:\s*var/);
+  // 휴대폰 목록 아래: 비용 한 줄(기본 order 5) → 바꾸는 줄(남은 일정 맞추기·편집·다시 만들기) → 보내는 줄(이미지·링크, #results-content 밖).
+  // 바꾸는 줄은 한 순서값이라 DOM 순서(편집 → 남은 일정 맞추기 → 다시 만들기) 그대로 보이고 읽힌다. 읽기 모드의 #edit-bar 는 display: contents 라 그 자식에 직접 준다.
+  assert.match(css, /:host\(\[mobile-summary\]\) #edit-bar > \*, :host\(\[mobile-summary\]\) #results-content > :is\(#replan-trip-btn, #recalculate-times-btn, #improve-route-btn, #rebuild-inline-btn\) \{ order: 6; \}/);
+  // 저장한 일정은 떠 있는 줄이 숨으므로 목록 끝 보내는 줄이 홈 표시줄을 비킨다.
+  assert.match(css, /:host\(\[mobile-summary\]\) #results\[data-saved\] \.itinerary-actions \{ padding-bottom: calc\(0\.75rem \+ env\(safe-area-inset-bottom, 0px\)\); \}/);
   // 목록 아래 편집·남은 일정 맞추기도 이미지·캘린더·공유와 같은 44px 알약이다.
   const pills = css.match(/:host\(\[mobile-summary\]:not\(\[edit-mode\]\)\) #edit-mode-btn, :host\(\[mobile-summary\]\) #results-content > :is\(#replan-trip-btn, #recalculate-times-btn, #improve-route-btn\) \{([^}]*)\}/);
   assert.ok(pills, '편집·남은 일정 맞추기의 알약 규칙이 없다');
-  assert.match(pills[1], /justify-self:\s*start;/);
+  // 편집과 남은 일정 맞추기는 한 줄에 나란히 선다(좁으면 다음 줄로 넘어간다).
+  assert.match(pills[1], /flex:\s*0 1 auto;/);
+  assert.match(pills[1], /margin:\s*0 0\.5rem 0\.5rem 0;/);
   assert.match(pills[1], /min-height:\s*44px;/);
   assert.match(pills[1], /border-radius:\s*var\(--cp-pill\);/);
 });

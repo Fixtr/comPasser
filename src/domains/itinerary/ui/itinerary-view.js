@@ -106,8 +106,10 @@ export default class ItineraryView extends HTMLElement {
     const replanButton = this.shadowRoot.getElementById('replan-trip-btn');
     replanButton?.addEventListener('click', () => showItineraryReplan(this, replanButton));
     this.shadowRoot.getElementById('improve-route-btn')?.addEventListener('click', () => this.improveRouteOrder());
-    // 같은 입력으로 다시 만들기는 셸의 일이다(계획 화면으로 간다). 버튼은 아래 저장 줄에 있다.
-    this.shadowRoot.getElementById('rebuild-trip-btn')?.addEventListener('click', () => this.dispatchEvent(new CustomEvent('rebuild-trip')));
+    // 같은 입력으로 다시 만들기는 셸의 일이다(계획 화면으로 간다). 버튼은 아래 저장 줄과, 저장한 일정의 휴대폰 목록 끝에 있다.
+    for (const id of ['rebuild-trip-btn', 'rebuild-inline-btn']) {
+      this.shadowRoot.getElementById(id)?.addEventListener('click', () => this.dispatchEvent(new CustomEvent('rebuild-trip')));
+    }
     this.shadowRoot.getElementById('departure-leg-btn')?.addEventListener('click', () => showMapLeg(this._departureLeg, 'departure_card'));
     // 읽기 모드가 기본이다. 편집 버튼은 그대로 그려 두고 호스트 속성으로 CSS 가 숨긴다.
     this.shadowRoot.getElementById('edit-mode-btn')?.addEventListener('click', () => {
@@ -402,8 +404,10 @@ export default class ItineraryView extends HTMLElement {
     this.toggleAttribute?.('edit-mode', editModeOn && hasPlan && this.canEdit());
     if (improveBtn) improveBtn.hidden = !hasPlan || !this.canEdit() ||
       !suggestRouteOrder(this.normalizeData(this.currentItinerary)?.days?.[this.activeDayIndex]?.scheduleItems, this.lastResolvedPlaces).changed;
-    const rebuild = this.shadowRoot.getElementById('rebuild-trip-btn');
-    if (rebuild) rebuild.hidden = !hasPlan || !this.canEdit();
+    for (const id of ['rebuild-trip-btn', 'rebuild-inline-btn']) {
+      const rebuild = this.shadowRoot.getElementById(id);
+      if (rebuild) rebuild.hidden = !hasPlan || !this.canEdit();
+    }
   }
 
   setupSaveListener() { return setupSaveListener(this); }
@@ -601,6 +605,8 @@ export default class ItineraryView extends HTMLElement {
           <button type="button" id="replan-trip-btn" class="end-time-fix-btn" data-i18n="replanBtn" hidden></button>
           <button id="recalculate-times-btn" class="end-time-fix-btn" data-i18n="recalculateTimesBtn" hidden>${t('recalculateTimesBtn')}</button>
           <button id="improve-route-btn" class="end-time-fix-btn" data-i18n="routeOrderBtn" hidden>${t('routeOrderBtn')}</button>
+          <!-- 저장한 일정의 휴대폰 목록 끝, 편집 옆의 다시 만들기(글자 버튼). 떠 있는 줄의 #rebuild-trip-btn 과 같은 일을 한다. 그 밖에는 CSS 가 숨긴다. -->
+          <button type="button" id="rebuild-inline-btn" class="rebuild-btn" data-i18n="rebuildTripShort" data-i18n-aria="editItineraryBtn" aria-label="${t('editItineraryBtn')}" hidden>${t('rebuildTripShort')}</button>
           <div id="cost-summary" class="cost-summary" style="display: none;"></div>
           <div id="day-tabs-container" class="day-tabs-container" style="display: none;">
             <!-- Tabs injected dynamically -->
@@ -615,7 +621,7 @@ export default class ItineraryView extends HTMLElement {
         <div class="itinerary-actions">
           <button id="download-image-btn" class="download-btn" data-i18n="downloadTicketBtn">${t('downloadTicketBtn')}</button>
           <button id="calendar-export-btn" class="download-btn" data-i18n="calendarExportBtn">${t('calendarExportBtn')}</button>
-          <button id="share-itinerary-btn" class="share-btn" data-i18n="shareItineraryBtn">일정 공유하기</button>
+          <button id="share-itinerary-btn" class="share-btn" data-i18n="shareLinkBtn">${t('shareLinkBtn')}</button>
         </div>
         <!-- 주 버튼은 .itinerary-actions **밖**에 있어야 한다.
 

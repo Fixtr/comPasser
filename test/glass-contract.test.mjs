@@ -57,12 +57,8 @@ test('유리를 쓰는 규칙은 지도 위 버튼·날짜 알약·다음 장소
     '.ionic-result-back::part(native), .ionic-result-share::part(native)',
     '.ionic-day-pill, .ionic-next-place',
   ]);
-  // 둘째 규칙은 유리를 끄기만 한다: 저장한 휴대폰 일정의 다시 만들기는 목록 끝 회색 알약이다.
-  const savedPhone = ':host([mobile-summary]) #results[data-saved] #actions-primary';
-  assert.deepEqual(glassRules(itinerary).map(([selector]) => selector).sort(), [savedPhone, '.actions-primary'].sort());
-  const [, off] = glassRules(itinerary).find(([selector]) => selector === savedPhone);
-  assert.deepEqual([...off.matchAll(/backdrop-filter\s*:\s*([^;]+);/g)].map(m => m[1]), ['none', 'none']);
-  assert.doesNotMatch(off, /--cp-glass/);
+  // 저장한 휴대폰 일정에서는 이 줄이 통째로 숨는다(다시 만들기는 목록 끝 편집 옆 글자 버튼이다). 유리를 끄는 규칙이 따로 없다.
+  assert.deepEqual(glassRules(itinerary).map(([selector]) => selector), ['.actions-primary']);
 });
 
 test('반투명 토큰은 가림막과 유리 둘뿐이고, 유리 값은 못박혀 있다', () => {

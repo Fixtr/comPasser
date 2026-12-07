@@ -5,9 +5,9 @@ async (page) => {
   check(page.url().startsWith((page.smokeOrigin || 'http://127.0.0.1:4173') + '/'), 'Local harness required');
   check(await page.evaluate(() => !!window.__smoke), 'Run the isolated smoke setup first');
   const copy = {
-    ko: { busy: '이미지 만드는 중...', idle: '티켓 이미지로 저장·공유', badge: '확정',
+    ko: { busy: '이미지 만드는 중...', idle: '이미지로 저장·공유', badge: '확정',
       totals: ['이동', '1인 비용'], shared: '티켓을 공유했습니다.', saved: '티켓 이미지를 저장했습니다.' },
-    en: { busy: 'Creating image...', idle: 'Save or share as a ticket image', badge: 'FIXED',
+    en: { busy: 'Creating image...', idle: 'Save or share image', badge: 'FIXED',
       totals: ['Travel time', 'Cost per person'], shared: 'Ticket image shared.', saved: 'Ticket image saved.' },
   };
   const previousLang = await page.evaluate(async () => (await import('/src/utils/i18n.js')).getLang());

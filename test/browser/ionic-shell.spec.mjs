@@ -2667,7 +2667,7 @@ test('저장 중 연결이 끊기면 알려 주고, 다시 연결되어 끝나�
   await expect(page.getByText('연결이 불안정해요', { exact: false })).toHaveCount(0);
 });
 
-test('휴대폰에서는 저장한 뒤 저장 버튼이 물러나고 다시 만들기만 목록 끝 회색 알약으로 남으며, 고치면 다시 나온다. 넓은 화면에서는 그대로 있다', async ({ page }) => {
+test('휴대폰에서는 저장한 뒤 떠 있는 줄이 물러나고 다시 만들기는 편집 옆 글자 버튼이 되며, 고치면 떠 있는 줄이 다시 나온다. 넓은 화면에서는 그대로 있다', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openUnsavedDraft(page);
   // 저장하면 주소가 바뀌며 새 화면이 뒤에 붙는다. 앞 화면이 잠깐 함께 남으므로 늘 맨 뒤 화면을 본다.
@@ -2697,29 +2697,34 @@ test('휴대폰에서는 저장한 뒤 저장 버튼이 물러나고 다시 만�
   expect(await bar.evaluate(row => [getComputedStyle(row).backgroundColor, getComputedStyle(row).backdropFilter, getComputedStyle(row).position, getComputedStyle(row).bottom])).toEqual(['rgba(255, 255, 255, 0.8)', 'blur(12px)', 'sticky', '12px']);
   await save.click();
   await expect(page).toHaveURL(/\/view\/saved1$/);
-  // 저장한 뒤에는 저장 버튼이 물러나고, 혼자 남은 다시 만들기는 떠 있지 않다(카드 오른쪽 › 띠를 덮지 않게).
+  // 저장한 뒤에는 떠 있는 줄이 통째로 물러난다(카드 오른쪽 › 띠를 덮지 않게). 다시 만들기는 목록 끝 편집 옆의 글자 버튼이다.
+  const inline = view.locator('#rebuild-inline-btn');
   const hiddenBecauseSaved = async () => {
     await expect(save).toHaveText('저장됨');
     await expect(save).toBeDisabled();
     await expect(view.locator('#timeline-container .schedule-card').first()).toBeVisible();
     await expect(view.locator('#results')).toHaveAttribute('data-saved', '');
-    await expect(save).not.toHaveAttribute('hidden');
-    await expect(save).toBeHidden();
-    await expect(bar).toBeVisible();
-    await expect(rebuild).toBeVisible();
-    expect(await bar.evaluate(row => [getComputedStyle(row).position, getComputedStyle(row).backgroundColor, getComputedStyle(row).backdropFilter])).toEqual(['static', 'rgba(0, 0, 0, 0)', 'none']);
-    // 목록 끝의 이미지·캘린더 버튼 아래, 같은 회색 알약이다.
-    expect(await view.evaluate(element => element.shadowRoot.querySelector('.itinerary-actions').getBoundingClientRect().bottom)).toBeLessThanOrEqual((await rebuild.boundingBox()).y);
-    expect(await rebuild.evaluate(button => getComputedStyle(button).backgroundColor)).toBe('rgb(229, 232, 235)');
+    await expect(bar).not.toHaveAttribute('hidden');
+    await expect(bar).toBeHidden();
+    await expect(inline).toBeVisible();
+    await expect(inline).toHaveText('다시 만들기');
+    await expect(inline).toHaveAccessibleName('이 조건으로 다시 만들기');
+    const [editBox, inlineBox, imageBox] = await Promise.all([view.locator('#edit-mode-btn').boundingBox(), inline.boundingBox(), view.locator('#download-image-btn').boundingBox()]);
+    expect(Math.abs(editBox.y - inlineBox.y)).toBeLessThanOrEqual(1);
+    expect(editBox.x + editBox.width).toBeLessThanOrEqual(inlineBox.x);
+    expect(inlineBox.height).toBeGreaterThanOrEqual(44);
+    expect(inlineBox.y + inlineBox.height).toBeLessThanOrEqual(imageBox.y);
+    // 채우지 않은 글자 버튼이다: 채운 알약(편집)보다 한 단계 낮은 일이다.
+    expect(await inline.evaluate(button => getComputedStyle(button).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    await expect(view.locator('#share-itinerary-btn')).toHaveText('링크로 공유');
+    await expect(view.locator('#download-image-btn')).toHaveText('이미지로 저장·공유');
   };
   await hiddenBecauseSaved();
-  // 혼자 남은 다시 만들기는 줄을 채운 띠가 아니라 글자만큼의 알약이다.
-  const [barBox, loneBox] = await Promise.all([bar.boundingBox(), rebuild.boundingBox()]);
-  expect(barBox.width).toBeLessThan(loneBox.width + 20);
   // 넓은 화면은 바뀌지 않는다: 저장된 상태에서도 저장 버튼이 상태를 말한다.
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(save).toBeVisible();
   await expect(save).toHaveText('저장됨');
+  await expect(inline).toBeHidden();
   await page.setViewportSize({ width: 375, height: 812 });
   await hiddenBecauseSaved();
   // 고치면 저장할 것이 생겼으므로 다시 나온다. 편집 코드가 하듯 상태를 바꾸고 조작 버튼을 갱신한다.
@@ -2730,6 +2735,9 @@ test('휴대폰에서는 저장한 뒤 저장 버튼이 물러나고 다시 만�
   await expect(save).toBeVisible();
   await expect(save).toHaveText('변경 사항 저장');
   await expect(save).toBeEnabled();
+  // 저장할 것이 생기면 다시 만들기도 떠 있는 줄로 돌아가 한 번만 보인다.
+  await expect(rebuild).toBeVisible();
+  await expect(inline).toBeHidden();
 });
 
 test('휴대폰 편집 모드에서는 기본 시트에서도, 목록 끝까지 내려가도 되돌리기와 저장이 위에 있고 둘 다 동작한다', async ({ page }) => {
