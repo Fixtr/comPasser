@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { IonButton, IonContent, IonModal, IonPage, IonProgressBar } from '@ionic/react';
+import { IonButton, IonContent, IonModal, IonPage, IonProgressBar, useIonActionSheet } from '@ionic/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { sheetFramePadding } from '../domains/map/services/map-framing.mjs';
 import { offlineTrips } from '../domains/itinerary/services/offline-trips.mjs';
@@ -506,17 +506,24 @@ export function ResultScreen({ path, active, user, authSettled }) {
     navigate(window.history.state?.idx > 0 ? -1 : '/');
   };
 
-  const share = async () => {
+  // ↑ offers the same two ways to share as the end of the list: copy a link, or save or share the ticket image.
+  const [presentShare] = useIonActionSheet();
+  const share = async action => {
     setSharing(true);
-    try { await itinerary.current?.shareItinerary(); } finally { setSharing(false); }
+    try { await action(itinerary.current); } finally { setSharing(false); }
   };
+  const chooseShare = () => presentShare({ header: t('shareItineraryBtn'), buttons: [
+    { text: t('shareLinkBtn'), handler: () => { void share(view => view?.shareItinerary()); } },
+    { text: t('downloadTicketBtn'), handler: () => { void share(view => view?.downloadAsImage()); } },
+    { text: t('cancelBtn'), role: 'cancel' },
+  ] });
   // On a phone the map carries the day, share and the next stop (soft minimal); the desktop keeps them in its schedule column.
   const overlay = !desktop && !missing && stop;
   const map = <IonContent fullscreen scrollY={false} className="ionic-map-content" style={{ '--sheet-cover': cover }}>
       <map-view ref={mapView} />
       <IonButton className="ionic-result-back" aria-label={t('shellBack')} onClick={() => void back()}><span aria-hidden="true">←</span></IonButton>
       {overlay && <p className="ionic-day-pill">{stop.day}</p>}
-      {overlay && <IonButton className="ionic-result-share" aria-label={t('shareItineraryBtn')} disabled={sharing} onClick={() => void share()}><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg></IonButton>}
+      {overlay && <IonButton className="ionic-result-share" aria-label={t('shareItineraryBtn')} disabled={sharing} onClick={chooseShare}><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg></IonButton>}
       {overlay && stop.next && <section className="ionic-next-place" aria-label={t('nextPlaceLabel')}>
         {/* A constant SVG from itinerary-render-helpers.js ICON, never trip data. */}
         <span className="ionic-next-place-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stop.next.icon }} />

@@ -63,6 +63,22 @@ async page => {
     if (!box || box.width < 44 || box.height < 44) throw Error(name + ' is smaller than 44px');
   }
   if (!await share.isVisible()) throw Error('The map has no share button');
+  // ↑ opens a choice of the two ways to share, the same two as at the end of the list; each runs the view's own action.
+  await root.evaluate(view => {
+    window.__shares = [];
+    view.shareItinerary = async () => { window.__shares.push('link'); };
+    view.downloadAsImage = async () => { window.__shares.push('image'); };
+  });
+  const sheetChoice = page.locator('ion-action-sheet');
+  for (const [choice, expected] of [['링크로 공유', 'link'], ['이미지로 저장·공유', 'image'], ['취소', '']]) {
+    await share.click();
+    await sheetChoice.getByRole('button', { name: choice, exact: true }).click();
+    await sheetChoice.waitFor({ state: 'detached' });
+    const made = await page.evaluate(() => window.__shares.splice(0).join());
+    if (made !== expected) throw Error(`'${choice}' ran '${made}'`);
+  }
+  await root.evaluate(view => { delete view.shareItinerary; delete view.downloadAsImage; });
+  if (!await page.evaluate(() => document.activeElement?.closest('.ionic-result-share'))) throw Error('Focus did not return to the share button');
 
   // A vertical list of cards, the time in a column left of each card, no carousel controls and no desktop leg boxes.
   const layout = await root.locator('#timeline-container').evaluate(container => ({
