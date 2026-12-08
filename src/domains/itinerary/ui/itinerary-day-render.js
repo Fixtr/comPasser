@@ -68,6 +68,7 @@ export function renderCurrentState(view) {
 export function renderDayTabs(view, safePlan) {
   const tabsContainer = view.shadowRoot.getElementById('day-tabs-container');
   tabsContainer.innerHTML = '';
+  view._tabsToday = todayDayIndex(view.currentItinerary, new Date());
   
   if (safePlan.days.length > 1) {
     tabsContainer.style.display = 'flex';

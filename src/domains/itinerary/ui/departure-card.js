@@ -7,10 +7,17 @@ import { minutesOf } from '../services/itinerary-schedule-adjust.mjs';
 import { visitedStops } from '../services/visited-stops.mjs';
 import { transitDurationText, legModeText } from './itinerary-render-helpers.js';
 import { refreshReplanButton } from './itinerary-replan.js';
-import { isPhoneCards } from './phone-stop-list.js';
+import { announceStop, isPhoneCards } from './phone-stop-list.js';
+import { todayDayIndex } from '../services/upcoming-trip.mjs';
 
 // The advice follows the clock: run on each minute a card is up and when the screen comes back.
 export function tickDepartureCard(view) {
+  // 여행지 자정이 지나면 '오늘'이 옮겨 간다. 고른 날은 두고 일차 탭과 지도 날짜 알약의 글자만 다시 쓴다.
+  const plan = view._tabsToday !== undefined && view.normalizeData(view.currentItinerary);
+  if (plan?.days?.length && todayDayIndex(view.currentItinerary, new Date()) !== view._tabsToday) {
+    view.renderDayTabs(plan);
+    announceStop(view);
+  }
   refreshReplanButton(view);
   refreshDepartureCard(view);
 }

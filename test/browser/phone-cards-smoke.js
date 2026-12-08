@@ -352,6 +352,15 @@ async page => {
   await page.evaluate(() => sessionStorage.removeItem('compasser.itineraries.v1'));
   await page.reload();
   await waitFor(async () => await pill.textContent() === '1일차 · 오늘' && await cards.count() === 5, 'The trip did not reopen on day 1: ' + await pill.textContent());
+  // Left open past the trip's midnight: coming back moves '오늘' to day 2 on the tabs and the pill, and keeps day 1 chosen.
+  await page.clock.setFixedTime(new Date('2026-09-14T03:00:00.000Z'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await waitFor(async () => await tabDates() === '1일차· 09.13:true,2일차· 오늘:true' && await pill.textContent() === '1일차 · 09.13',
+    'Today did not move after midnight: ' + await tabDates() + ' / ' + await pill.textContent());
+  if (await root.locator('.day-tab-btn.active').textContent() !== '1일차· 09.13') throw Error('Midnight changed the chosen day');
+  await page.clock.setFixedTime(new Date('2026-09-13T03:00:00.000Z'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await waitFor(async () => await pill.textContent() === '1일차 · 오늘', 'Today did not move back');
 
   // Edits from the details (last: an edit asks the map again and re-plans the day). The beach's ↓ is the 14:00 booking's
   // place, which keeps its time, so the move is refused; the notice lives outside the modal, so the details close first
