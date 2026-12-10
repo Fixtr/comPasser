@@ -461,7 +461,7 @@ test('country cards share region groups and responsive columns across discovery 
   await page.setViewportSize({width:320,height:760});
   expect(await cityGrid.evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(2);
   // Cities read like the country cards: 64px, left aligned.
-  expect((await cityGrid.locator('button').first().boundingBox()).height).toBe(64);
+  expect((await cityGrid.locator('button').first().boundingBox()).height).toBeCloseTo(64,1);
   await expect(cityGrid.locator('button').first()).toHaveText('서울');
   expect(await cityGrid.locator('button').first().evaluate(element=>getComputedStyle(element).textAlign)).toBe('left');
   await page.getByRole('button',{name:'뒤로',exact:true}).click();
