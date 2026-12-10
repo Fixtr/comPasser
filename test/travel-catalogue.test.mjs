@@ -137,3 +137,12 @@ test('fetched places link to their own guide page, not a shared landing page', (
   const shared = Object.entries(Object.groupBy(places, place => place.guide)).filter(([, group]) => group.length > 1).map(([url]) => new URL(url).host);
   assert.deepEqual([...new Set(shared)].sort(), ['turismoroma.it', 'vietnam.travel']);
 });
+
+test('the far-location warning finds a translated name for every city from its server name', async () => {
+  // travel-form.js builds `city<Name>` / `discover<Name>` from the server's English name without spaces.
+  const { RECOMMENDATION_CITIES } = await import('../functions/recommendation-cities.mjs');
+  for (const id of Object.keys(RECOMMENDATION_CITIES)) {
+    const english = RECOMMENDATION_CITIES[id][0].replaceAll(' ', '');
+    assert.ok([`city${english}`, `discover${english}`].some(key => tFor(key, 'ko') !== key), id);
+  }
+});

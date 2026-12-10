@@ -6,14 +6,14 @@ import { travelRegion } from '../functions/travel-region.mjs';
 import { tFor } from '../src/utils/i18n.js';
 import { GeocodingService } from '../src/domains/map/services/geocoding-service.js';
 
-// Public Places responses checked on 2026-10-12; the suite makes no live requests.
+// Public Places responses checked on 2026-10-12 (Osaka, Fukuoka, Sapporo and Da Nang on 2026-12-10); the suite makes no live requests.
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/destination-places.json', import.meta.url)));
 const loader = candidates => ({ importLibrary: async () => ({ Place: { searchByText: async () => ({ places: candidates }) } }) });
 
-test('all 111 catalogue places resolve their observed Google names with country checks', async () => {
+test('all 123 catalogue places resolve their observed Google names with country checks', async () => {
   assert.equal(new Set(destinations.map(city => city.country)).size, 11);
-  assert.equal(destinations.length, 24);
-  assert.equal(fixtures.length, 111);
+  assert.equal(destinations.length, 28);
+  assert.equal(fixtures.length, 123);
   for (const city of destinations) {
     for (const place of city.places) {
       const fixture = fixtures.find(row => row.city === city.id && row.id === place.id);

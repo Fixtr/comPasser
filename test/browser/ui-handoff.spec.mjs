@@ -375,7 +375,7 @@ test('travel dates hide the city summary when no destination has been selected',
  await expect(view.locator('[data-date-type=today]')).toBeVisible();
 });
 
-test('all 111 recommended places across 11 countries save verified catalogue identities', async ({ page }) => {
+test('all 123 recommended places across 11 countries save verified catalogue identities', async ({ page }) => {
  test.setTimeout(120000);
  await page.route('**/src/domains/map/services/google-maps-loader.js', route => route.fulfill({contentType:'text/javascript',body:catalogueMaps(maps)}));
  await page.goto('/recommend');
@@ -586,7 +586,7 @@ test('recommend waits for country and city, scopes Korean landmarks, and reuses 
  await expect(page.locator('home-recommendations')).toHaveCount(0);
  await page.getByRole('button',{name:'뒤로',exact:true}).click();
  await page.locator('[data-recommend-country=JPN]').click();
- await expect(page.locator('[data-recommend-city]')).toHaveCount(2);
+ await expect(page.locator('[data-recommend-city]')).toHaveCount(5);
  await page.locator('[data-recommend-city=tokyo]').click();
  await expect(page.locator('.flow-place-list')).toContainText('센소지');
  await expect(page.locator('home-recommendations')).toHaveCount(0);

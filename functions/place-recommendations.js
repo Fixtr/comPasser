@@ -245,7 +245,7 @@ function matchesCity(components, cityId, city) {
     && [component.longText,component.shortText].some(area => city[4].some(alias => normalized(area) === normalized(alias))));
   if (matches(['locality','postal_town'])) return true;
   // Metro/prefecture cities contain wards; other cities must not match an entire state or county.
-  if (['seoul','busan','jeju','incheon','daegu','daejeon','tokyo','taipei','bangkok','hanoi','washingtondc'].includes(cityId)
+  if (['seoul','busan','jeju','incheon','daegu','daejeon','tokyo','taipei','bangkok','hanoi','danang','washingtondc'].includes(cityId)
     && matches(['administrative_area_level_1'])) return true;
   if (cityId === 'singapore' && matches(['country'])) return true;
   const hasLocality = components.some(component => component.types?.some(type => ['locality','postal_town'].includes(type)));

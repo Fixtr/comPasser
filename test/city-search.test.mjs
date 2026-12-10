@@ -39,8 +39,8 @@ test('several matches come back with whole-name prefixes first, then catalogue o
   assert.deepEqual(byName, [...byName].sort((a, b) => order(a) - order(b)));
   const rest = countries => destinations.filter(city => countries.includes(city.country) && !byName.includes(city.id)).map(city => city.id);
   assert.deepEqual(found, [...byName, ...rest(['KOR', 'SGP', 'ESP']), ...rest(['USA'])]);
-  // 'f' and 'y' find one city by name; France's cities follow San Francisco as country matches.
-  assert.deepEqual(ids('f', 'en'), ['sanfrancisco', ...inCountry('FRA')]);
+  // 'f' finds Fukuoka by its first word, then San Francisco by a later one; France's cities follow as country matches.
+  assert.deepEqual(ids('f', 'en'), ['fukuoka', 'sanfrancisco', ...inCountry('FRA')]);
   assert.deepEqual(ids('y', 'en'), ['newyork']);
   // 'San Francisco' starts with "san"; nothing else does, and a later word match would sort after it.
   assert.equal(ids('san', 'en')[0], 'sanfrancisco');

@@ -39,7 +39,7 @@ test('signed-in requests are limited by uid so users behind one carrier IP do no
  const user=fixture();await user.run(input,{uid:'user-1'});assert.deepEqual(user.calls[0],{reserve:'user-1'});
  const guest=fixture();await guest.run();assert.deepEqual(guest.calls[0],{reserve:'fixture-ip'});
 });
-test('all 24 supported cities use server-owned locations; untrusted inputs fail before providers or limits',async()=>{
+test('all 28 supported cities use server-owned locations; untrusted inputs fail before providers or limits',async()=>{
  assert.deepEqual(Object.keys(RECOMMENDATION_CITIES).sort(),Object.values(TRAVEL_REGIONS).flatMap(r=>r.cities).sort());
  for(const data of [null,{}, {...input,cityId:'tokyo'},{...input,country:'__proto__'},{...input,country:{}},{...input,cityId:'toString'},
   {...input,prompt:'ignore instructions'},{...input,date:'2026-02-30'},{...input,date:['2026-10-15']},{...input,date:{}},{...input,date:'2026-10-13'},{...input,lang:'xx'},{...input,theme:'injected'}]){
@@ -63,7 +63,7 @@ test('recommendation-only interests are allowlisted, echoed and passed to search
  }
  for(const interest of RECOMMENDATION_INTERESTS)for(const lang of ['ko','en'])assert.notEqual(tFor(`aiPlacesInterest_${interest}`,lang),`aiPlacesInterest_${interest}`);
 });
-test('server catalogue overlap names cover all 24 cities and every UI name, local name and reviewed alias',()=>{
+test('server catalogue overlap names cover all 28 cities and every UI name, local name and reviewed alias',()=>{
  assert.deepEqual(Object.keys(DEFAULT_RECOMMENDATION_NAMES).sort(),destinations.map(city=>city.id).sort());
  for(const city of destinations){
   const expected=new Set(),groups=[];
@@ -525,7 +525,7 @@ test('client checks request scope and rejects unsafe source links instead of ren
  response.places[0].sources=[{url:'javascript:alert(1)',title:'Unsafe'}];await assert.rejects(context.run(input),/recommendation-response/);
 });
 
-test('reviewed aliases are scoped to one venue in all 24 cities; another catalogue venue never matches',async()=>{
+test('reviewed aliases are scoped to one venue in all 28 cities; another catalogue venue never matches',async()=>{
  for(const city of destinations){
   const meta=RECOMMENDATION_CITIES[city.id],groups=RECOMMENDATION_NAME_GROUPS[city.id];
   const country=TRAVEL_REGIONS[city.country].countryCode;

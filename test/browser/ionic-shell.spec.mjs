@@ -85,7 +85,7 @@ test('코스는 나라와 도시를 고른 뒤 해당 도시만 표시하고 이
   await page.locator('public-courses').scrollIntoViewIfNeeded();await expect(page.locator('public-courses article')).toHaveCount(1);
   await expect(page.locator('public-courses article')).toContainText('Tokyo course');
   await page.getByRole('button', { name: '뒤로', exact: true }).click();
-  await expect(page.locator('[data-course-city]')).toHaveCount(2);
+  await expect(page.locator('[data-course-city]')).toHaveCount(5);
   await page.getByRole('button', { name: '뒤로', exact: true }).click();
   await chooseCourseCity(page, 'nice', 'FRA');
   await page.locator('public-courses').scrollIntoViewIfNeeded();
@@ -120,7 +120,7 @@ test('코스·추천에서 고른 나라와 도시는 주소에 남아 뒤로가
   await expect(page).toHaveURL(/\/courses$/);
 
   await page.goto('/recommend?country=JPN&city=seoul');
-  await expect(page.locator('[data-recommend-city]')).toHaveCount(2);
+  await expect(page.locator('[data-recommend-city]')).toHaveCount(5);
   await page.goto('/recommend?country=nope');
   await expect(page.locator('[data-recommend-country=KOR]')).toBeVisible();
   await page.locator('[data-recommend-country=KOR]').click();
@@ -1875,7 +1875,7 @@ test('여행자 후기 링크는 그 공개 코스의 나라·도시를 고르�
   await expect(courses.getByRole('button', { name: 'Close traveler reviews', expanded: true })).toBeVisible();
   await expect(courses.locator('course-reviews').getByRole('heading', { name: 'Traveler experience reviews' })).toBeInViewport();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.locator('[data-course-city]')).toHaveCount(2);
+  await expect(page.locator('[data-course-city]')).toHaveCount(5);
   await page.goto('/courses?review=missingRoute');
   await expect(page.getByRole('heading', { name: 'Choose a country to browse routes', exact: true })).toBeVisible();
   await expect(page.locator('public-courses')).toHaveCount(0);

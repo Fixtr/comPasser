@@ -12,7 +12,7 @@
 
 ### 1.1. Project Overview
 - **Project:** ComPasser (컴패서)
-- **Target User:** Travelers planning day-by-day trips in the 24 supported cities across 11 countries (6 of them in South Korea), in Korean or English.
+- **Target User:** Travelers planning day-by-day trips in the 28 supported cities across 11 countries (6 of them in South Korea), in Korean or English.
 - **Core Value Proposition:** Fill empty time slots around fixed schedules ('Anchor Events') with optimal travel routes.
 
 ### 1.2. Scope (MVP)
@@ -43,7 +43,7 @@
 ComPasser는 복잡하고 피곤한 여행 동선 설계와 시간 계산을 AI 기술과 정교한 지도 시스템으로 해결해 주는 지능형 웹 애플리케이션입니다. 사용자의 '필수 방문지(Anchor)'를 중심으로 빈 시간을 계산하여 최적화된 동선과 장소를 추천합니다.
 
 ## 3. Target Audience (타겟 고객)
-- **지원 도시를 여행하는 사람** (11개국 24개 도시. 한국 6곳, 미국 7곳, 일본·프랑스 각 2곳, 대만·태국·베트남·싱가포르·이탈리아·스페인·영국 각 1곳)
+- **지원 도시를 여행하는 사람** (11개국 28개 도시. 미국 7곳, 한국 6곳, 일본 5곳(도쿄·교토·오사카·후쿠오카·삿포로), 프랑스·베트남(하노이·다낭) 각 2곳, 대만·태국·싱가포르·이탈리아·스페인·영국 각 1곳)
   - **외국인 관광객**: 한국어·영어 UI와 구글맵 기반 시각화로 낯선 도시에서도 동선을 파악할 수 있다.
   - **한국 내 여행**: 네이버 지도 / 카카오맵 링크로 익숙한 지도 앱에서 바로 길찾기를 연다.
   - **해외 도시 여행**: 길찾기 버튼이 Google Maps 경로를 바로 연다. 네이버 지도 / 카카오맵 창은 한국 여행에서만 뜬다.

@@ -90,7 +90,7 @@ test('the result screen heading is the city and trip length, with the dates on t
   assert.deepEqual(tripHeading(tokyo), { title: '도쿄 3박 4일', dates: '12월 12일 – 12월 15일' });
   assert.deepEqual(tripHeading(tokyo, 'en'), { title: 'Tokyo · 4 days', dates: 'Dec 12 – Dec 15' });
   // A city outside the catalogue keeps its name from the request instead of a generic title.
-  assert.deepEqual(tripHeading({ request: { destination: { id: 'osaka', name: 'Osaka, Japan' } }, days }), { title: 'Osaka 3박 4일', dates: '12월 12일 – 12월 15일' });
+  assert.deepEqual(tripHeading({ request: { destination: { id: 'nagoya', name: 'Nagoya, Japan' } }, days }), { title: 'Nagoya 3박 4일', dates: '12월 12일 – 12월 15일' });
   // One day, and a plan with no catalogue city, still get a title. The dates are never in it twice.
   assert.deepEqual(tripHeading({ request: { destination: { id: 'tokyo' } }, days: [day('2026-12-12', stop('도톤보리'))] }), { title: '도쿄 당일치기', dates: '12월 12일' });
   assert.deepEqual(tripHeading({ days }), { title: '3박 4일 여행', dates: '12월 12일 – 12월 15일' });

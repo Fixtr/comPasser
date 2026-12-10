@@ -1,11 +1,11 @@
 // Supported trip regions are shared by client validation and server packaging.
 export const TRAVEL_REGIONS = {
   KOR: { countryCode: 'KR', timeZone: 'Asia/Seoul', cities: ['seoul', 'busan', 'jeju', 'incheon', 'daegu', 'daejeon'] },
-  JPN: { countryCode: 'JP', timeZone: 'Asia/Tokyo', cities: ['tokyo', 'kyoto'] },
+  JPN: { countryCode: 'JP', timeZone: 'Asia/Tokyo', cities: ['tokyo', 'kyoto', 'osaka', 'fukuoka', 'sapporo'] },
   FRA: { countryCode: 'FR', timeZone: 'Europe/Paris', cities: ['paris', 'nice'] },
   TWN: { countryCode: 'TW', timeZone: 'Asia/Taipei', cities: ['taipei'] },
   THA: { countryCode: 'TH', timeZone: 'Asia/Bangkok', cities: ['bangkok'] },
-  VNM: { countryCode: 'VN', timeZone: 'Asia/Ho_Chi_Minh', cities: ['hanoi'] },
+  VNM: { countryCode: 'VN', timeZone: 'Asia/Ho_Chi_Minh', cities: ['hanoi', 'danang'] },
   SGP: { countryCode: 'SG', timeZone: 'Asia/Singapore', cities: ['singapore'] },
   ITA: { countryCode: 'IT', timeZone: 'Europe/Rome', cities: ['rome'] },
   ESP: { countryCode: 'ES', timeZone: 'Europe/Madrid', cities: ['barcelona'] },

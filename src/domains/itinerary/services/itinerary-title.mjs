@@ -105,7 +105,7 @@ function datedTitle(itinerary, language) {
  * 결과 화면 맨 위의 큰 제목과 그 아래 날짜 줄.
  * 저장한 일정은 저장 이름(itinerary.title)을 쓴다. 저장할 때 붙는 이름(buildItineraryTitle)은 이미 날짜를 담으므로,
  * 이름에 그 날짜 글자가 있으면(어느 언어로 저장했든) 날짜 줄을 비운다. 사용자가 고른 이름 아래에는 날짜 줄이 남는다.
- * 이름이 없으면(초안·공유본·이름 이전 저장본) 도시와 일수로 만든다. 카탈로그에 없는 도시는 요청의 영문 이름 첫 부분('Osaka, Japan' → 'Osaka')을 쓴다.
+ * 이름이 없으면(초안·공유본·이름 이전 저장본) 도시와 일수로 만든다. 카탈로그에 없는 도시는 요청의 영문 이름 첫 부분('Nagoya, Japan' → 'Nagoya')을 쓴다.
  * @returns {{title: string, dates: string}} 예: {title: "도쿄 3박 4일", dates: "12월 12일 – 12월 15일"}
  */
 export function tripHeading(itinerary, language = 'ko') {

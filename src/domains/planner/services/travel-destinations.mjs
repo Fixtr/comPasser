@@ -13,6 +13,21 @@ export const destinations = [
     { id: '伏見稲荷大社', searchAliases: ["Fushimi Inari Taisha"], name: '후시미 이나리 신사', englishName: 'Fushimi Inari-taisha Shrine', location: '伏見稲荷大社, Kyoto', stayMinutes: 60, guide: 'https://kyoto.travel/en/destinations/fushimi-inaritaisha-shrine/' },
     { id: '嵐山', name: '아라시야마', englishName: 'Arashiyama', location: '嵐山, Kyoto', stayMinutes: 60, guide: 'https://kyoto.travel/en/areas/saga-arashiyama/' },
   ] },
+  { id: 'osaka', key: 'cityOsaka', country: 'JPN', places: [
+    { id: '大阪城', name: '오사카성', englishName: 'Osaka Castle', location: '大阪城, Osaka', stayMinutes: 90, guide: 'https://osaka-info.jp/en/spot/osaka-castle-main-keep/' },
+    { id: '道頓堀', name: '도톤보리', englishName: 'Dotonbori', location: '道頓堀, Osaka', stayMinutes: 60, guide: 'https://osaka-info.jp/en/spot/dotonbori/' },
+    { id: '通天閣', searchAliases: ["Tsutenkaku"], name: '츠텐카쿠', englishName: 'Tsutenkaku Tower', location: '通天閣, Osaka', stayMinutes: 60, guide: 'https://osaka-info.jp/en/spot/tsutenkaku/' },
+  ] },
+  { id: 'fukuoka', key: 'cityFukuoka', country: 'JPN', places: [
+    { id: '櫛田神社', name: '구시다 신사', englishName: 'Kushida Shrine', location: '櫛田神社, Fukuoka', stayMinutes: 45, guide: 'https://gofukuoka.jp/en/spots/detail/26906' },
+    { id: '大濠公園', name: '오호리 공원', englishName: 'Ohori Park', location: '大濠公園, Fukuoka', stayMinutes: 60, guide: 'https://www.crossroadfukuoka.jp/en/spot/12492' },
+    { id: '福岡タワー', name: '후쿠오카 타워', englishName: 'Fukuoka Tower', location: '福岡タワー, Fukuoka', stayMinutes: 60, guide: 'https://gofukuoka.jp/en/spots/detail/26798' },
+  ] },
+  { id: 'sapporo', key: 'citySapporo', country: 'JPN', places: [
+    { id: '大通公園', name: '오도리 공원', englishName: 'Odori Park', location: '大通公園, Sapporo', stayMinutes: 60, guide: 'https://www.sapporo.travel/en/spot/facility/odori_park/' },
+    { id: '札幌市時計台', name: '삿포로 시계탑', englishName: 'Sapporo Clock Tower', location: '札幌市時計台, Sapporo', stayMinutes: 30, guide: 'https://www.sapporo.travel/en/spot/facility/clock_tower/' },
+    { id: '北海道神宮', searchAliases: ["Hokkaido Jingu"], name: '홋카이도 신궁', englishName: 'Hokkaido Jingu Shrine', location: '北海道神宮, Sapporo', stayMinutes: 60, guide: 'https://www.sapporo.travel/en/spot/facility/hokkaido_shrine/' },
+  ] },
   { id: 'paris', key: 'cityParis', country: 'FRA', places: [
     { id: 'Tour Eiffel', name: '에펠탑', englishName: 'Eiffel Tower', location: 'Tour Eiffel, Paris', stayMinutes: 60, guide: 'https://www.toureiffel.paris/en' },
     { id: 'Musée du Louvre', name: '루브르 박물관', englishName: 'Louvre Museum', location: 'Musée du Louvre, Paris', stayMinutes: 60, guide: 'https://www.louvre.fr/en' },
@@ -37,6 +52,11 @@ export const destinations = [
     { id: 'hanoi-1', searchAliases: ["Hoàn Kiếm Lake"], name: '호안끼엠 호수', englishName: 'Hoan Kiem Lake', location: 'Hoan Kiem Lake, Hanoi', stayMinutes: 60, guide: 'https://vietnam.travel/things-to-do/11-must-see-attractions-ha-noi' },
     { id: 'hanoi-2', name: '응옥선 사당', englishName: 'Ngoc Son Temple', location: 'Ngoc Son Temple, Hanoi', stayMinutes: 45, guide: 'https://vietnam.travel/things-to-do/11-must-see-attractions-ha-noi' },
     { id: 'hanoi-3', name: '하노이 문묘', englishName: 'Temple of Literature', location: 'Temple of Literature, Hanoi', stayMinutes: 60, guide: 'https://vietnam.travel/things-to-do/hanoi-six-heritage-sites/' },
+  ] },
+  { id: 'danang', key: 'cityDaNang', country: 'VNM', places: [
+    { id: 'danang-1', searchAliases: ["Cầu Rồng"], name: '용다리', englishName: 'Dragon Bridge', location: 'Dragon Bridge, Da Nang', stayMinutes: 30, guide: 'https://danangfantasticity.com/en/dragon-bridge' },
+    { id: 'danang-2', searchAliases: ["Bãi biển Mỹ Khê"], name: '미케 비치', englishName: 'My Khe Beach', location: 'My Khe Beach, Da Nang', stayMinutes: 90, guide: 'https://danangfantasticity.com/en/da-nang-beaches-2' },
+    { id: 'danang-3', searchAliases: ["Ngũ Hành Sơn", "The Marble Mountains"], name: '오행산', englishName: 'Marble Mountains', location: 'Marble Mountains, Da Nang', stayMinutes: 90, guide: 'https://danangfantasticity.com/en/marble-mountains' },
   ] },
   { id: 'singapore', key: 'citySingapore', country: 'SGP', places: [
     { id: 'singapore-1', name: '머라이언 파크', englishName: 'Merlion Park', location: 'Merlion Park, Singapore', stayMinutes: 30, guide: 'https://www.visitsingapore.com/neighbourhood/featured-neighbourhood/marina-bay/merlion-park/' },
