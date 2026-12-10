@@ -1094,10 +1094,10 @@ test('다른 도시를 둘러보거나 다른 도시 코스를 담으면 이전 
   await expect(page.locator('.flow-place-chip')).toHaveCount(0);
   expect((await draft()).destination.id).toBe('seoul');
   await page.locator('.flow-place-row').first().locator('button').click();
-  // The chip uses the row's name on a Korean screen; the stored anchor keeps the name the AI and geocoder use.
+  // A Korean screen stores and shows the row's Korean name, so the review and the result cards read 센소지, not Google's 'Sensō-ji'.
   await expect(page.locator('.flow-place-chip')).toHaveText(['센소지 ×']);
   expect((await draft()).destination.id).toBe('tokyo');
-  expect((await draft()).anchorSchedules[0].name).toBe('Sensō-ji');
+  expect((await draft()).anchorSchedules[0].name).toBe('센소지');
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await expect(page.locator('.flow-place-chip')).toHaveText(['Sensoji Temple ×']);
   await page.getByRole('button', { name: '한국어', exact: true }).click();
@@ -2378,7 +2378,7 @@ test('a failed auth download offers a reload and keeps the owner draft', async (
   expect(saved.draft.startLocation).toBe('Kept start');
 });
 
-async function openUnsavedDraft(page, waitForShare = '', waitForSave = '') {
+async function openUnsavedDraft(page, waitForShare = '', waitForSave = '', waitForLoad = '') {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.route('**/src/domains/auth/services/firebase-auth.js', route => route.fulfill({ contentType: 'text/javascript', body: authModule.replace('let currentUser = null;', "let currentUser = { uid: 'test-user', providerData: [], emailVerified: true };") }));
   await page.route('**/src/domains/itinerary/services/firestore-service.js', route => route.fulfill({ contentType: 'text/javascript', body: `
@@ -2386,7 +2386,7 @@ async function openUnsavedDraft(page, waitForShare = '', waitForSave = '') {
     export async function saveItinerary() { ${waitForSave} return 'saved1'; }
     export async function createSharedItinerary() { window.shares = (window.shares || 0) + 1; ${waitForShare} return 'public1'; }
     export async function getUserItineraries() { return []; } export async function updateItinerary() {} export async function renameItinerary() {} export async function deleteItinerary() {}
-    export async function loadItineraryDocument() { return { itineraryPlan: { days: [] }, access: 'shared' }; }
+    export async function loadItineraryDocument() { ${waitForLoad} return { itineraryPlan: { days: [] }, access: 'shared' }; }
     export async function watchSharedItinerary() { return () => {}; }
   ` }));
   await page.route('**/src/domains/planner/services/gemini-optimizer.js', route => route.fulfill({
@@ -2665,6 +2665,18 @@ test('저장 중 연결이 끊기면 알려 주고, 다시 연결되어 끝나�
   await expect(page).toHaveURL(/\/view\/saved1$/);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await expect(page.getByText('연결이 불안정해요', { exact: false })).toHaveCount(0);
+});
+
+test('새로 만든 일정을 저장해도 뒤에 남은 만들기 화면에 "만들고 있습니다" 안내가 남지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  // 운영에서는 저장한 일정을 다시 불러오는 데 16초쯤 걸렸고, 그동안 뒤의 만들기 화면이 비쳐 이 안내가 보였다.
+  await openUnsavedDraft(page, '', '', 'await new Promise(done => { window.finishLoad = done; });');
+  // 만들기 화면은 결과 뒤에 숨겨진 채 남는다. 숨겨져 있어도 안내 자체가 없어야 비칠 때 거짓 안내가 뜨지 않는다.
+  await expect(page.getByText('여행 동선을 만들고 있습니다')).toHaveCount(0);
+  await page.locator('itinerary-view:visible #save-itinerary-btn').last().click();
+  await expect(page).toHaveURL(/\/view\/saved1$/);
+  await expect(page.getByText('여행 동선을 만들고 있습니다')).toHaveCount(0);
+  await page.evaluate(() => window.finishLoad?.());
 });
 
 test('휴대폰에서는 저장한 뒤 떠 있는 줄이 물러나고 다시 만들기는 편집 옆 글자 버튼이 되며, 고치면 떠 있는 줄이 다시 나온다. 넓은 화면에서는 그대로 있다', async ({ page }) => {

@@ -64,7 +64,7 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
     }).catch(() => { if (active) setError(t('flowSearchUnavailable')); });
     return () => { active = false; version.current++; };
   }, [city, country]);
-  const add = (place, suggestionId = '') => {
+  const add = (place, suggestionId = '', name = '') => {
     const canonical = normalizeSelectedPlace(place);
     if (!canonical) { setError(t('flowPlaceFailed')); return; }
     const anchors = read().anchorSchedules;
@@ -72,11 +72,11 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
       if (suggestionId) save({ anchorSchedules: anchors.map(anchor => anchor.location?.placeId === canonical.placeId ? { ...anchor, suggestionId } : anchor) });
       return;
     }
-    save({ anchorSchedules: [...anchors, { name: canonical.displayName, location: canonical, suggestionId, flexible: true, stayMinutes: 60, time: '', endTime: '' }] });
+    save({ anchorSchedules: [...anchors, { name: name || canonical.displayName, location: canonical, suggestionId, flexible: true, stayMinutes: 60, time: '', endTime: '' }] });
     setError('');
   };
   const placeName = place => typeof place === 'string' ? place : place.name ? (getLang() === 'en' ? place.englishName : place.name) : t(`${place.key}Name`);
-  // A catalogue pick stores the English name the AI and geocoder use; its chip shows the row's name in the screen's language.
+  // Google is asked in English for a row with an English name, so that pick stores the row's name in the screen's language instead; the chip follows a later language switch.
   const chipName = anchor => {
     const place = city?.places.find(item => (typeof item === 'string' ? item : item.id) === anchor.suggestionId);
     return place ? placeName(place) : anchor.name;
@@ -86,7 +86,7 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
     setBusy(true); setError('');
     try {
       const found = await resolveDestinationPlace(city, place);
-      if (request === version.current) add(found, place.id);
+      if (request === version.current) add(found, place.id, place.englishName ? placeName(place) : '');
     } catch (error) {
       if (request === version.current) setError(destinationPlaceError(error));
     } finally {

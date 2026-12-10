@@ -406,6 +406,37 @@ test('a longer leg Google cannot route by transit gets a flagged transit estimat
   } finally {globalThis.google=prior;routeCache.clear();}
 });
 
+test('in Japan a transit answer that is only a long walk becomes the driving-based transit estimate; elsewhere it stands', async () => {
+  const prior=globalThis.google;
+  globalThis.google={maps:{TravelMode:{TRANSIT:'TRANSIT'}}};
+  routeCache.clear();
+  try {
+    // Dotonbori → Osaka Castle, 2026-12-10: Google answered TRANSIT with one 58-minute WALKING step.
+    const steps=mode=>[{travel_mode:mode}];
+    const route=(value,mode)=>({routes:[{legs:[{duration:{value},steps:steps(mode)}]}]});
+    const calls=[];let transit=route(3480,'WALKING');
+    const routing=new RoutingService({importLibrary:async()=>({DirectionsService:class {
+      async route(request) { calls.push(request.travelMode); return request.travelMode==='DRIVING'?route(900,'DRIVING'):transit; }
+    }})});
+    const estimate=await routing.getTransitRoute(place(0),place(4),new Date(),{countryCode:'JP'});
+    assert.equal(estimate.estimated,true);
+    assert.equal(estimate.mode,'TRANSIT');
+    assert.equal(estimate.routes[0].legs[0].duration.value,Math.ceil(900*1.3)+600);
+    assert.deepEqual(calls,['TRANSIT','DRIVING']);
+    // A failed drive (quota, network) keeps Google's measured walk rather than reporting a missing route.
+    routeCache.clear();
+    const failing=new RoutingService({importLibrary:async()=>({DirectionsService:class {
+      async route(request) { if(request.travelMode==='DRIVING') throw Error('OVER_QUERY_LIMIT'); return transit; }
+    }})});
+    assert.equal(await failing.getTransitRoute(place(0),place(4),new Date(),{countryCode:'JP'}),transit);
+    // Elsewhere Google has rail data, so a walk it chose stands; a real Japanese transit step or a short walk stands too.
+    for (const [countryCode,answer] of [['VN',route(3480,'WALKING')],['JP',route(3480,'TRANSIT')],['JP',route(1200,'WALKING')]]) {
+      routeCache.clear();transit=answer;
+      assert.equal(await routing.getTransitRoute(place(0),place(4),new Date(),{countryCode}),answer,countryCode);
+    }
+  } finally {globalThis.google=prior;routeCache.clear();}
+});
+
 test('a measured walk beats the estimate at any duration when transit fails, up to 1.5 km', async () => {
   const prior=globalThis.google;
   globalThis.google={maps:{TravelMode:{TRANSIT:'TRANSIT'}}};

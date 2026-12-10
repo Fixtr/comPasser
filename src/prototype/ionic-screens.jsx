@@ -306,7 +306,8 @@ export function PlanScreen({ user, settings }) {
     <div className="ionic-page-nav"><button onClick={() => navigate('/preference/2')}><span aria-hidden="true">←</span> {t('shellBack')}</button>{settings}</div>
     {phase === 'form' && canRecover && <IonButton fill="outline" onClick={() => retry.current?.()}>{t('shellRecoverGeneration')}</IonButton>}
     <div ref={phase === 'form' ? phaseRef : null} className={phase === 'form' ? '' : 'ionic-form-hidden'}><travel-form ref={form} handoff-flow="" /></div>
-    {phase !== 'form' && <div ref={phaseRef} className="ionic-generation" role="status" aria-live="polite">
+    {/* The page stays mounted behind the result after a run; off /plan its stale 'generating' block must not show through. */}
+    {phase !== 'form' && pathname === '/plan' && <div ref={phaseRef} className="ionic-generation" role="status" aria-live="polite">
       {phase === 'loading' ? <><h2>{t('shellGenerating')}</h2>
         <ol className="ionic-generation-steps" aria-hidden="true">{GENERATION_STAGES.map(([key, label]) => <li key={key} aria-current={key === stage ? 'step' : undefined}>{t(label)}</li>)}</ol>
         <p className="ionic-visually-hidden">{t(GENERATION_STAGES.find(([key]) => key === stage)[1])}</p>
