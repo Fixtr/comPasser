@@ -764,6 +764,8 @@ test('public course cards use three columns on desktop, stack on phones, with se
 });
 
 test('all catalogue countries and cities expose both places and three courses', async ({page}) => {
+ // Visits every city twice, so it grows with the catalogue (28 cities took 20-27 s locally, over 30 s on CI).
+ test.setTimeout(120000);
  const {destinations,destinationCountries}=await import('../../src/domains/planner/services/travel-destinations.mjs');
  await page.route('**/src/domains/itinerary/services/public-course-service.js',route=>route.fulfill({contentType:'text/javascript',body:`export async function listPublicCourses(){return {courses:[],hasMore:false}}export async function getPublicCourse(){return null}`}));
  await page.setViewportSize({width:390,height:844});
