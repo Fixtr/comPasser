@@ -6,6 +6,7 @@ import { refreshDepartureCard } from './departure-card.js';
 import { hoursPlaceId, lookupPlaceHours } from '../services/itinerary-hours.mjs';
 import { suggestRouteOrder, improveMeasuredRouteOrder } from '../services/itinerary-route-order.mjs';
 import { createFlexibleVisitChecks } from '../../planner/services/flexible-visit-checks.js';
+import { fillGeneratedDayGaps } from '../../planner/services/generated-day-quality.js';
 import { applyTransitDelays } from '../services/itinerary-schedule-adjust.mjs';
 import { fitMeasuredSchedule, hasFixedArrivalConflict } from '../services/itinerary-end-fit.mjs';
 import { getEndTimeWarning, getDayConstraints } from '../services/itinerary-view-model.mjs';
@@ -70,6 +71,28 @@ export function startRouteImprovement(view, routes) {
   return true;
 }
 
+// Compacting moves every saved minute to free time before the arrival, so a re-fitted fresh draft day gets
+// generation's gap fill once more. One try per day, counted in the automatic-fit budget.
+export function startGapRefill(view, routes) {
+  const source = view.currentItinerary, dayIndex = view.activeDayIndex, context = view._mapRequest;
+  const plan = view.normalizeData(source), day = plan?.days?.[dayIndex];
+  if (!day || !routes.length || !view._automaticFitCount || view._automaticFitCount >= 4 || !view.canEdit() ||
+      !view._allowTimeAdjustment || view.state.current?.source.kind !== 'draft' ||
+      view.state.current?.dirtyDays?.includes(dayIndex)) return false;
+  view._gapRefilledDays ||= new WeakSet();
+  if (view._gapRefilledDays.has(day)) return false;
+  view._gapRefilledDays.add(day);
+  view._automaticFitCount++;
+  const items = day.scheduleItems;
+  fillGeneratedDayGaps({ request: source.request, days: plan.days }, dayIndex, routes).then(filled => {
+    if (!filled || !view.isCurrentMapResult({context}) || source !== view.currentItinerary ||
+        items !== view.normalizeData(view.currentItinerary)?.days?.[dayIndex]?.scheduleItems) return;
+    view.state.replaceDayItems(dayIndex, filled);
+    view.requestMapRoute({automaticFit:true});
+  }).catch(error => console.warn('Gap refill unavailable', error));
+  return true;
+}
+
 /**
  * 실제 이동시간(transitRoutes)을 반영해 현재 보고 있는 날짜의
  * scheduleItems 시각을 보정하고, 이미 그려진 타임라인의 시간 배지만
@@ -121,6 +144,8 @@ export function applyTransitDelaysToActiveDay(view, transitRoutes) {
     view.requestMapRoute({ automaticFit: true });
     return true;
   }
+  // The timeline renders meanwhile; a confirmed fill re-requests routes for its new legs.
+  startGapRefill(view, transitRoutes);
 
   view.refreshEndTimeWarning();
   view.refreshTransitNotice();

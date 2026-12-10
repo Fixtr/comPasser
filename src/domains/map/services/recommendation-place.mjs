@@ -1,5 +1,6 @@
 import { normalizeSelectedPlace } from '../../planner/services/selected-place.mjs';
 import { isAirportName } from '../../planner/services/flight-arrival.mjs';
+import { normalize } from './place-match.mjs';
 import { CITY_DOWNTOWNS, RECOMMENDATION_CITIES } from '../../../../functions/recommendation-cities.mjs';
 
 export const RECOMMENDATION_RADIUS_METERS = 5000;
@@ -32,9 +33,24 @@ export function distanceMeters(a, b) {
   return 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, h))));
 }
 
+// Google lists some landmarks twice under different IDs ("The Marble Mountains" and "다낭 오행산", 483 m apart).
+// Entries of one site sit within a few hundred metres; a same-named branch is usually farther.
+export const SAME_LANDMARK_METERS = 700;
+
+// Shops and restaurants are often named after the landmark beside them ("스타벅스 서울역점"), so only sights count.
+const LANDMARK_CATEGORIES = ['park', 'museum', 'tourist_attraction'];
+
+// stops: [{ lat, lng, names }]. Distance and name must both match: a café beside a stop, or a same-named
+// branch across town, is a different place.
+export function isSameLandmark(place, stops, category) {
+  const name = normalize(place.displayName);
+  return Boolean(name) && LANDMARK_CATEGORIES.includes(category) && stops.some(stop => distanceMeters(stop, place) <= SAME_LANDMARK_METERS &&
+    stop.names.some(other => normalize(other) && (name.includes(normalize(other)) || normalize(other).includes(name))));
+}
+
 // Bias alone does not restrict Google results. Apply a hard distance AND type
 // check after search, and accept only JSON-safe, identifiable physical places.
-export function selectRecommendation(places, intent, center, excluded = new Set(), rejected = null, countryCode = 'KR') {
+export function selectRecommendation(places, intent, center, excluded = new Set(), rejected = null, countryCode = 'KR', stops = []) {
   if (!center || !normalizePlaceIntent(intent)) return null;
   const reject = reason => {
     if (rejected) rejected[reason] = (rejected[reason] || 0) + 1;
@@ -48,7 +64,7 @@ export function selectRecommendation(places, intent, center, excluded = new Set(
       // A terminal shop's name rarely says "airport" ("제주국제공항여객청사 4층"); an airport road address alone is fine.
       // 도심공항터미널 is a downtown building, not an airport.
       || /(?<!도심)(?:공항|airport)\s*(?:제?\d+)?\s*(?:여객|국내선|국제선)?\s*(?:터미널|청사|terminal)|(?<!도심)공항\s*(?:국내선|국제선|(?:지하\s*)?\d+\s*층)/i.test(snapshot.formattedAddress)) return reject('restricted-access');
-    if (excluded.has(snapshot.placeId)) return reject('duplicate');
+    if (excluded.has(snapshot.placeId) || isSameLandmark(snapshot, stops, intent.category)) return reject('duplicate');
     if (!place.types?.includes(intent.category)) return reject('type');
     if (['CLOSED_PERMANENTLY', 'CLOSED_TEMPORARILY'].includes(place.businessStatus)) return reject('closed');
     if (!place.addressComponents?.some(c => c.types?.includes('country') && c.shortText === countryCode)) return reject('country');

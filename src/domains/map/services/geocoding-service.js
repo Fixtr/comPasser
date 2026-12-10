@@ -1,6 +1,6 @@
 import { matchesPlaceIdentity, matchesPlaceArea, schedulePlaceName } from './place-match.mjs';
 import { normalizeSelectedPlace } from '../../planner/services/selected-place.mjs';
-import { RECOMMENDATION_RADIUS_METERS, distanceMeters, isFixedPlace, normalizePlaceIntent, recommendationCenters, recommendationFields, reusableRecommendation, selectRecommendation } from './recommendation-place.mjs';
+import { RECOMMENDATION_RADIUS_METERS, distanceMeters, isFixedPlace, isSameLandmark, normalizePlaceIntent, recommendationCenters, recommendationFields, reusableRecommendation, selectRecommendation } from './recommendation-place.mjs';
 import { assessVisitHours, lookupPlaceHours } from '../../itinerary/services/itinerary-hours.mjs';
 import { isAirportName } from '../../planner/services/flight-arrival.mjs';
 
@@ -139,7 +139,7 @@ export class GeocodingService {
         return resolved ? resolved.latLng : null;
     }
 
-    async resolveRecommendation(item, center, excluded, timeoutMs = 6000, date = '', biasCenter = center, budget = null) {
+    async resolveRecommendation(item, center, excluded, timeoutMs = 6000, date = '', biasCenter = center, budget = null, stops = []) {
         const intent = normalizePlaceIntent(item.placeIntent);
         if (!intent || !center) {
             item.unresolvedReason = intent ? 'missing-center' : 'invalid-intent';
@@ -156,7 +156,7 @@ export class GeocodingService {
                     const saved = reusableRecommendation(item, center);
                     // Hours and price were checked when it was chosen; a re-check against later-fitted
                     // times would swap or drop it unseen. The timeline shows its hours warning instead.
-                    if (saved && !excluded.has(saved.placeId)) return { place: saved, rejected: {}, count: 0 };
+                    if (saved && !excluded.has(saved.placeId) && !isSameLandmark(saved, stops, saved.category)) return { place: saved, rejected: {}, count: 0 };
                     await this.init();
                     const rejected = {};
                     let unknownPricePlace = null;
@@ -180,7 +180,7 @@ export class GeocodingService {
                         const places = Array.isArray(result.places) ? result.places : [];
                         count += places.length;
                         for (const candidate of places) {
-                            const place = selectRecommendation([candidate], intent, center, excluded, rejected, this.countryCode);
+                            const place = selectRecommendation([candidate], intent, center, excluded, rejected, this.countryCode, stops);
                             if (!place) continue;
                             const details = date ? await this.getHours(place.placeId) : null;
                             const status = date ? assessVisitHours(item, date, details) : 'unknown';
@@ -277,6 +277,9 @@ export class GeocodingService {
                 return place ? [{ index, place }] : [];
             });
             const excluded = new Set([...centers.map(c => c.place.placeId), ...excludedPlaceIds]);
+            // An anchor's title ("오행산") and resolved name ("The Marble Mountains") can be in different languages.
+            // Departure/arrival are hotels or stations, not sights the plan might repeat.
+            const stops = centers.filter(({ index }) => scheduleItems[index].type === 'AnchorSchedule').map(({ index, place }) => ({ lat: place.lat, lng: place.lng, names: [scheduleItems[index].title, place.displayName] }));
             const searchCenters = recommendationCenters(centers, cityId);
             const results = [...fixed];
             const deadline = Date.now() + 30000;
@@ -300,8 +303,12 @@ export class GeocodingService {
                     // A previous stop outside the radius (e.g. a skipped airport) would bias toward rejects.
                     const bias = nearestCenter?.index > index ? nearest
                         : nearest && previous && typeof previous.lat === 'number' && distanceMeters(previous, nearest) <= RECOMMENDATION_RADIUS_METERS ? previous : nearest;
-                    results[index] = await this.resolveRecommendation(item, nearest, excluded, Math.min(6000, deadline - Date.now()), date, bias, budget);
-                    if (results[index]) excluded.add(results[index].verifiedPlace.placeId);
+                    results[index] = await this.resolveRecommendation(item, nearest, excluded, Math.min(6000, deadline - Date.now()), date, bias, budget, stops);
+                    const chosen = results[index]?.verifiedPlace;
+                    if (chosen) {
+                        excluded.add(chosen.placeId);
+                        stops.push({ lat: chosen.lat, lng: chosen.lng, names: [chosen.displayName] });
+                    }
                 } else {
                     results[index] = await geocodeOne(item, nearest ? { lat: nearest.lat, lng: nearest.lng } : null);
                 }

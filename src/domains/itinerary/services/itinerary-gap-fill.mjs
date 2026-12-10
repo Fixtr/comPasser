@@ -76,6 +76,9 @@ export async function fillMeasuredGaps(items, routes, { date, endTime, excludedP
   // The meal rules allow at most two cafe/snack stops per day.
   let cafes = items.filter(item => item.placeIntent?.category === 'cafe').length;
   const additions = [];
+  // Same landmark check as geocodeSchedule: Google can list a visited sight again under another ID.
+  const stops = identities.flatMap((place, index) => place && !['departure', 'arrival'].includes(items[index].type)
+    ? [{ lat: place.lat, lng: place.lng, names: [items[index].title, place.displayName] }] : []);
   // gaps.entries() rereads the length, so a chained remainder spliced in below is visited in its free-time order.
   for (const [tried, gap] of gaps.entries()) {
     if (additions.length >= limit) { for (let i = tried; i < gaps.length; i++) skip('not-tried'); break; }
@@ -94,7 +97,7 @@ export async function fillMeasuredGaps(items, routes, { date, endTime, excludedP
     const provisional = { type: 'attraction', time: time(gap.start), endTime: time(gap.start + GAP_FILL.visit),
       placeIntent: { purpose: language === 'ko' ? intent.ko : intent.en,
         category: intent.category, nearLocation: center.displayName } };
-    const candidate = await findRecommendation(provisional, center, avoid, date, budget);
+    const candidate = await findRecommendation(provisional, center, avoid, date, budget, stops);
     if (!candidate) { skip('no-candidate'); continue; }
     const identity = candidate.placeStatus === 'verified' && place(candidate);
     if (!identity) { skip('unverified'); continue; }
@@ -118,6 +121,7 @@ export async function fillMeasuredGaps(items, routes, { date, endTime, excludedP
     if (!Number.isFinite(outbound) || outbound < 0 || end + Math.ceil(outbound) + GAP_FILL.slack > gap.end) { miss('outbound', identity.placeId); continue; }
     additions.push({ index: gap.index, item: { ...candidate, time: time(start), endTime: time(end), visitNotBefore: time(start), gapFill: true } });
     excluded.add(identity.placeId);
+    stops.push({ lat: identity.lat, lng: identity.lng, names: [identity.displayName] });
     if (intent.category === 'cafe') cafes++;
     // Pre-filter only, like a fresh gap: the chained visit needs 30 + 60 + 30 raw minutes before travel, measured.
     const rest = gap.end - end - Math.ceil(outbound);

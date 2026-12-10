@@ -271,3 +271,17 @@ test('a themed venue rejected in one gap can still fill another gap', async()=>{
     }}));
   assert.deepEqual(result.items.filter(i=>i.gapFill).map(i=>[i.title,i.time]),[['cafeX','09:10'],['attr1','13:10']]);
 });
+
+test('a gap fill skips a second Google entry for the same landmark as an anchor', async()=>{
+  const marble = {placeId:'marble-81',displayName:'The Marble Mountains',formattedAddress:'Da Nang',lat:16.0036,lng:108.2637};
+  const items=[s('hotel','departure','09:00'),{...s('오행산','AnchorSchedule','10:00','11:00'),selectedPlace:marble},s('market','arrival','17:00')];
+  const near = (id, displayName) => ({placeId:id,id,displayName,formattedAddress:'Da Nang',lat:16.0068,lng:108.2602,location:{lat:16.0068,lng:108.2602},
+    types:['tourist_attraction'],addressComponents:[{types:['country'],shortText:'VN'}]});
+  const result=await fillMeasuredGaps(items,[{fromIndex:0,durationMinutes:10},{fromIndex:1,durationMinutes:10}],options({theme:'photo',endTime:'17:00',
+    findRecommendation:async(item, center, excluded, _date, _budget, stops)=>{
+      const pick = selectRecommendation([near('marble-145','다낭 오행산'),near('view-1','Son Tra Viewpoint')].filter(c=>!excluded.has(c.placeId)),item.placeIntent,center,excluded,null,'VN',stops);
+      return pick && {...item,...recommendationFields(item,pick)};
+    }}));
+  assert.equal(result.changed,true);
+  assert.deepEqual(result.items.filter(i=>i.gapFill).map(i=>i.verifiedPlace.placeId).includes('marble-145'),false);
+});

@@ -1,4 +1,4 @@
-const normalize = value => String(value || '').normalize('NFKC').toLowerCase()
+export const normalize = value => String(value || '').normalize('NFKC').toLowerCase()
     .replace(/[\s\p{P}\p{S}]/gu, '');
 
 // Presentation's cross-language mismatch suppression is NOT proof of identity.

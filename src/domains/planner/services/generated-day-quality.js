@@ -19,6 +19,8 @@ const measureLegs = (checks, date, items) => Promise.all(items.slice(1).map(asyn
     ? await checks.travelMinutes(from, to, date, items[index].endTime || items[index].time) : null };
 }));
 
+const excludedIds = plan => plan.days.flatMap(day => day.scheduleItems.map(item => identity(item)?.placeId).filter(Boolean));
+
 // Gap-fill diagnostics stay in the developer console: day index, fixed reasons and counts only.
 const gapLog = (dayIndex, detail) => console.info('[GapFill]', dayIndex, detail);
 
@@ -34,16 +36,13 @@ export async function verifyGeneratedItinerary(plan, {
   onStage = () => {}
 } = {}) {
   const result = structuredClone(plan);
-  const { pace, companion, theme } = result.request || {};
-  // Relaxed pace returns before gap filling, so a single day is filled unless kids or parents come along.
-  const fillDayTrip = companion !== 'family_kids' && companion !== 'parents';
-  const excludedIds = () => result.days.flatMap(day => day.scheduleItems.map(item => identity(item)?.placeId).filter(Boolean));
+  const { pace } = result.request || {};
   // Resolve all day identities in order before filling gaps so later-day visits cannot become an earlier day's extra.
   onStage('places');
   for (const day of result.days) {
     try {
       const items = day.scheduleItems.map((item, index) => ({ ...item, displayIndex: index + 1 }));
-      const resolved = await geocoding.geocodeSchedule(items, day.date, excludedIds(), result.request?.budget, travelRegion(result.request).countryCode, result.request?.destination?.id);
+      const resolved = await geocoding.geocodeSchedule(items, day.date, excludedIds(result), result.request?.budget, travelRegion(result.request).countryCode, result.request?.destination?.id);
       day.scheduleItems = items.map((item, index) => {
         const found = resolved.find(place => place.displayIndex === index + 1);
         const clean = { ...item };
@@ -80,29 +79,41 @@ export async function verifyGeneratedItinerary(plan, {
   if (pace === 'relaxed') { gapLog(null, { skippedTrip: 'relaxed' }); return result; }
   // Gap filling adds places and reserves every other day's IDs, so it stays sequential across days.
   for (const [dayIndex, day] of result.days.entries()) {
-    const { constraints, routes } = fitted[dayIndex] || {};
-    if (!constraints) { gapLog(dayIndex, { skippedDay: 'no-constraints' }); continue; }
-    // Single days with kids/parents keep their slack. An airport end needs no extra rule:
-    // the fill already requires the measured airport leg plus 30 minutes before the end time.
-    if (result.days.length < 2 && !fillDayTrip) { gapLog(dayIndex, { skippedDay: 'single-day' }); continue; }
+    if (!fitted[dayIndex]) { gapLog(dayIndex, { skippedDay: 'no-constraints' }); continue; }
     try {
-      // Fresh checks: the fit's deadline started with every day at once and would expire for later days.
-      const checks = createChecks(Math.max(4, day.scheduleItems.length), result.request);
-      const filled = await fillMeasuredGaps(day.scheduleItems, routes, { ...checks, date: day.date, theme,
-        endTime: constraints.endTime, excludedPlaceIds: excludedIds(), language: getLang(), budget: result.request?.budget, cityId: result.request?.destination?.id });
-      if (!filled.changed) { gapLog(dayIndex, { skipped: filled.skipped, added: 0 }); continue; }
-      let items = filled.items, failed;
-      // Drop only failing additions, then re-measure: removing a visit changes its neighbours' legs.
-      do {
-        const confirmed = await measureLegs(checks, day.date, items);
-        failed = new Set(failedGapFills(items, confirmed, { date: day.date, endTime: constraints.endTime,
-          hoursByIndex: await loadHours(items) }).filter(index => !day.scheduleItems.includes(items[index])));
-        items = items.filter((_, index) => !failed.has(index));
-      } while (failed.size);
-      const added = items.length - day.scheduleItems.length;
-      day.scheduleItems = items;
-      gapLog(dayIndex, { skipped: filled.skipped, added, rolledBack: filled.items.length - items.length });
+      day.scheduleItems = await fillGeneratedDayGaps(result, dayIndex, fitted[dayIndex].routes, { createChecks, loadHours }) || day.scheduleItems;
     } catch (error) { unavailable('gap', day, error); }
   }
   return result;
+}
+
+// Fills one fitted day's measured gaps and drops additions its confirming re-measure rejects; null when nothing is added.
+// The result screen reuses this after its own re-fit, so pace, companion and single-day rules live here.
+export async function fillGeneratedDayGaps(plan, dayIndex, routes, {
+  createChecks = createFlexibleVisitChecks,
+  loadHours = loadScheduleHours
+} = {}) {
+  const { pace, companion, theme } = plan.request || {};
+  if (pace === 'relaxed') return null;
+  const day = plan.days[dayIndex], constraints = getDayConstraints(plan, dayIndex);
+  if (!constraints?.endTime) { gapLog(dayIndex, { skippedDay: 'no-constraints' }); return null; }
+  // Single days with kids/parents keep their slack. An airport end needs no extra rule:
+  // the fill already requires the measured airport leg plus 30 minutes before the end time.
+  if (plan.days.length < 2 && (companion === 'family_kids' || companion === 'parents')) { gapLog(dayIndex, { skippedDay: 'single-day' }); return null; }
+  // Fresh checks: the fit's deadline started with every day at once and would expire for later days.
+  const checks = createChecks(Math.max(4, day.scheduleItems.length), plan.request);
+  const filled = await fillMeasuredGaps(day.scheduleItems, routes, { ...checks, date: day.date, theme,
+    endTime: constraints.endTime, excludedPlaceIds: excludedIds(plan), language: getLang(), budget: plan.request?.budget, cityId: plan.request?.destination?.id });
+  if (!filled.changed) { gapLog(dayIndex, { skipped: filled.skipped, added: 0 }); return null; }
+  let items = filled.items, failed;
+  // Drop only failing additions, then re-measure: removing a visit changes its neighbours' legs.
+  do {
+    const confirmed = await measureLegs(checks, day.date, items);
+    failed = new Set(failedGapFills(items, confirmed, { date: day.date, endTime: constraints.endTime,
+      hoursByIndex: await loadHours(items) }).filter(index => !day.scheduleItems.includes(items[index])));
+    items = items.filter((_, index) => !failed.has(index));
+  } while (failed.size);
+  const added = items.length - day.scheduleItems.length;
+  gapLog(dayIndex, { skipped: filled.skipped, added, rolledBack: filled.items.length - items.length });
+  return added ? items : null;
 }

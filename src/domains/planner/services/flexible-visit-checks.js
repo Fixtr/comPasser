@@ -27,10 +27,10 @@ export function createFlexibleVisitChecks(visitCount = 1, request = {}, { measur
   const remaining = () => Math.max(0, Math.min(8000, deadline - Date.now()));
   return {
     async getHours(id) { return remaining() ? within(lookupPlaceHours(id), remaining()).catch(() => null) : null; },
-    async findRecommendation(item, center, excluded, _date, budget) {
+    async findRecommendation(item, center, excluded, _date, budget, stops = []) {
       if (!remaining()) return null;
       // Check the full stay after measuring arrival, rather than rejecting a venue before it opens.
-      return geocoding.resolveRecommendation(item, center, excluded, Math.min(6000, remaining()), '', center, budget);
+      return geocoding.resolveRecommendation(item, center, excluded, Math.min(6000, remaining()), '', center, budget, stops);
     },
     async travelMinutes(from, to, date, time) {
       const selectedFrom = normalizeSelectedPlace(from), selectedTo = normalizeSelectedPlace(to);
