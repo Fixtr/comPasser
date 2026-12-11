@@ -130,3 +130,19 @@ test('an airport end that rules out the usual dinner window asks for an earlier 
   assert.doesNotMatch(prompt('19:00'), /Dinner on this day/);
   assert.doesNotMatch(prompt('20:00', '명동'), /Dinner on this day/);
 });
+
+test('each day lists the trip city sunset and asks outdoor walks to end by it (Sapporo Dec: park 14:37-16:37)', () => {
+  const request = (id, date) => sanitizePlannerRequest({ date: [date], destination: { id, country: 'JPN', name: 'Sapporo' }, theme: 'healing',
+    dailyData: [{ day: 1, date, startTime: '10:00', endTime: '19:00', startLocation: '삿포로역', endLocation: '삿포로역', anchors: [] }] });
+  const winter = request('sapporo', '2026-12-12');
+  assert.equal(winter.dailyData[0].sunset, '15:59');
+  const prompt = buildPrompt(winter, 'ko');
+  assert.match(prompt, /Date: 2026-12-12 \| Time: 10:00 to 19:00 \| Sunset: about 15:59/);
+  assert.match(prompt, /Parks, gardens, trails and other outdoor walks must end by that day's sunset/);
+  // A winter sunset is before the 18:00 night rule, which enforcePlannerConstraints applies to night views.
+  assert.match(prompt, /a night view only from 18:00/);
+  // Without a known trip city there is no sunset and no rule.
+  const unknown = request('nowhere', '2026-12-12');
+  assert.equal(unknown.dailyData[0].sunset, null);
+  assert.doesNotMatch(buildPrompt(unknown, 'ko'), /Sunset|sunset/);
+});

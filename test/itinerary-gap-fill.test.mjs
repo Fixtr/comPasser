@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fillMeasuredGaps, failedGapFills, sunsetMinutes } from '../src/domains/itinerary/services/itinerary-gap-fill.mjs';
+import { fillMeasuredGaps, failedGapFills } from '../src/domains/itinerary/services/itinerary-gap-fill.mjs';
+import { sunsetMinutes } from '../functions/sunset.mjs';
 import { loadScheduleHours, nextVisitStart } from '../src/domains/itinerary/services/itinerary-hours.mjs';
 import { fitMeasuredSchedule } from '../src/domains/itinerary/services/itinerary-end-fit.mjs';
 import { scheduleFlexibleVisits } from '../src/domains/planner/services/schedule-flexible-visits.mjs';

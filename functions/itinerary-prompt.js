@@ -12,6 +12,8 @@ const { MAX_DAYS, MAX_ANCHORS_PER_DAY, TRIP_PACES } = require('./planner-request
 const { airportBufferMinutes } = require('./airport-buffer.mjs');
 const { MIN_STAY, TRAVEL_GAP, MAX_CAFES_PER_DAY } = require('./route-rules/absolute.mjs');
 const { MEAL_TIMES, ACTIVITY_TIMES } = require('./route-rules/regions/default.mjs');
+const { RECOMMENDATION_CITIES } = require('./recommendation-cities.mjs');
+const { sunsetMinutes } = require('./sunset.mjs');
 
 const clockMinutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 const clockText = minutes => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
@@ -224,6 +226,12 @@ function sanitizePlannerRequest(raw) {
   const destinationName = clampText(input.destination && input.destination.name, 100);
   const cityId = input.destination && typeof input.destination.id === "string" ? input.destination.id : "";
   const dayCount = Math.min(Math.max(dates.length, rawDaily.length), MAX_DAYS);
+  // Server-owned city center: outdoor walks are planned before dark (Sapporo in December: park 14:37-16:37).
+  const city = Object.hasOwn(RECOMMENDATION_CITIES, cityId) ? RECOMMENDATION_CITIES[cityId] : null;
+  const sunsetAt = date => {
+    const minutes = city ? sunsetMinutes(date, { lat: city[1], lng: city[2] }, travelRegion(input).timeZone) : null;
+    return minutes === null ? null : clockText(minutes);
+  };
 
   const dailyData = Array.from({ length: dayCount }, (_, index) => {
     const day = rawDaily[index] && typeof rawDaily[index] === "object" ? rawDaily[index] : {};
@@ -237,9 +245,11 @@ function sanitizePlannerRequest(raw) {
       }))
       .filter(anchor => anchor.name || anchor.locationName);
 
+    const date = clampText(day.date, MAX_SHORT) || dates[index] || dates[0] || "";
     return {
       day: index + 1,
-      date: clampText(day.date, MAX_SHORT) || dates[index] || dates[0] || "",
+      date,
+      sunset: sunsetAt(date),
       startTime: clampText(day.startTime, MAX_SHORT),
       endTime: clampText(day.endTime, MAX_SHORT),
       startLocationText: formatLocationForPrompt(day.startLocation),
@@ -290,7 +300,7 @@ const VISIT_DENSITY = {
 
 function buildPrompt(constraints, lang) {
   const { dates, dailyData } = constraints;
-  const daily = dailyData.map(day => `- [Day ${day.day}] Date: ${day.date} | Time: ${day.startTime} to ${day.endTime}
+  const daily = dailyData.map(day => `- [Day ${day.day}] Date: ${day.date} | Time: ${day.startTime} to ${day.endTime}${day.sunset ? ` | Sunset: about ${day.sunset}` : ""}
   Start Location: ${JSON.stringify(day.startLocationText)}, End Location: ${JSON.stringify(day.endLocationText)}
   Allowed nearLocation values: ${JSON.stringify(day.nearLocations)}
   Fixed appointments (blocked time): ${JSON.stringify(day.anchors)}${day.airportStartBufferMinutes === null ? "" : `
@@ -330,7 +340,7 @@ MEALS AND ACTIVITIES:
 - A restaurant visit before ${MEAL_TIMES.earliestLunch} must be an explicit breakfast or brunch purpose; otherwise use a cafe or non-food visit in the morning.
 - Restaurant meals need at least ${MIN_STAY.meal} minutes (food theme preferably 60-90). Cafes and other optional visits need at least ${MIN_STAY.visit} minutes. Fixed user appointments are not changed by these minimums.
 - At most one breakfast/brunch/lunch and one dinner per day, plus at most ${MAX_CAFES_PER_DAY} cafe/snack stops. Food theme may have up to four full meals, at least three hours apart, only when the time allows. Short days need not meet theme stop-count preferences.
-- Night-exclusive activities start at ${ACTIVITY_TIMES.nightFrom} or later. Do not recommend ticketed special events or limited-date programs unless supplied as a fixed appointment; the app already inserts those appointments.
+${dailyData.some(day => day.sunset) ? `- Parks, gardens, trails and other outdoor walks must end by that day's sunset listed above. After sunset prefer cafes, museums, shopping or dinner; a night view only from ${ACTIVITY_TIMES.nightFrom}.\n` : ""}- Night-exclusive activities start at ${ACTIVITY_TIMES.nightFrom} or later. Do not recommend ticketed special events or limited-date programs unless supplied as a fixed appointment; the app already inserts those appointments.
 
 OUTPUT:
 - Return ONLY schema-valid JSON, no markdown. Use ${language} for generated titles, descriptions, purposes and themes; copy allowed location strings unchanged. Descriptions are at most 1-2 sentences.
