@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fillMeasuredGaps, failedGapFills } from '../src/domains/itinerary/services/itinerary-gap-fill.mjs';
+import { fillMeasuredGaps, failedGapFills, sunsetMinutes } from '../src/domains/itinerary/services/itinerary-gap-fill.mjs';
 import { loadScheduleHours, nextVisitStart } from '../src/domains/itinerary/services/itinerary-hours.mjs';
 import { fitMeasuredSchedule } from '../src/domains/itinerary/services/itinerary-end-fit.mjs';
 import { scheduleFlexibleVisits } from '../src/domains/planner/services/schedule-flexible-visits.mjs';
@@ -284,4 +284,83 @@ test('a gap fill skips a second Google entry for the same landmark as an anchor'
     }}));
   assert.equal(result.changed,true);
   assert.deepEqual(result.items.filter(i=>i.gapFill).map(i=>i.verifiedPlace.placeId).includes('marble-145'),false);
+});
+
+test('sunset is computed for the stop and local clock (Sapporo and Seoul in December, Seoul in June)', ()=>{
+  const near=(value, expected)=>assert.ok(Math.abs(value-expected)<=5,`${value} vs ${expected}`);
+  near(sunsetMinutes('2026-12-12',{lat:43.0687,lng:141.3508},'Asia/Tokyo'),15*60+59);
+  near(sunsetMinutes('2030-12-12',{lat:37.5,lng:127},'Asia/Seoul'),17*60+14);
+  near(sunsetMinutes('2030-06-21',{lat:37.5,lng:127},'Asia/Seoul'),19*60+57);
+  assert.equal(sunsetMinutes('2030-12-12',{lat:37.5,lng:127},undefined),null);
+  assert.equal(sunsetMinutes('2030-12-21',{lat:78.2,lng:15.6},'Arctic/Longyearbyen'),null);
+});
+
+test('an open-air gap after sunset searches a cafe instead (Sapporo Dec: quiet park at 17:07)', async()=>{
+  const items=[s('station','departure','10:00'),s('park','AnchorSchedule','15:00','17:00'),s('end','arrival','20:00')];
+  const routes=[{fromIndex:0,durationMinutes:10},{fromIndex:1,durationMinutes:10}];
+  const winter={date:'2030-12-12',endTime:'20:00',timeZone:'Asia/Seoul',getHours:async()=>hours(9,22)};
+  for (const theme of ['healing','activity']) {
+    const intents=[];
+    const result=await fillMeasuredGaps([{...items[1],type:'departure'},items[2]],[{fromIndex:0,durationMinutes:10}],
+      options({...winter,theme,findRecommendation:async(item,...rest)=>{intents.push(item.placeIntent.category);return options().findRecommendation(item,...rest);}}));
+    assert.deepEqual(intents,['cafe'],String(theme));
+    assert.equal(result.items.find(i=>i.gapFill)?.placeIntent.category,'cafe',String(theme));
+  }
+  // Sights and viewpoints keep their search after dark (night views).
+  for (const [theme, category] of [[undefined,'tourist_attraction'],['photo','tourist_attraction']]) {
+    const intents=[];
+    await fillMeasuredGaps([{...items[1],type:'departure'},items[2]],[{fromIndex:0,durationMinutes:10}],
+      options({...winter,theme,findRecommendation:async item=>{intents.push(item.placeIntent.category);return null;}}));
+    assert.deepEqual(intents,[category],String(theme));
+  }
+  // The same morning gap still gets the park, and without a time zone nothing changes.
+  const morning=[];
+  await fillMeasuredGaps(items,routes,options({...winter,theme:'healing',findRecommendation:async item=>{morning.push(item.placeIntent.category);return null;}}));
+  assert.equal(morning[0],'park');
+  const unknownZone=[];
+  await fillMeasuredGaps([{...items[1],type:'departure'},items[2]],[{fromIndex:0,durationMinutes:10}],
+    options({...winter,timeZone:undefined,theme:'healing',findRecommendation:async item=>{unknownZone.push(item.placeIntent.category);return null;}}));
+  assert.deepEqual(unknownZone,['park']);
+});
+
+test('after sunset a day already at two cafes keeps the gap free', async()=>{
+  const cafe=(time,endTime)=>({...s(`cafe-${time}`,'dining',time,endTime),placeIntent:{category:'cafe'}});
+  const items=[s('station','departure','10:00'),cafe('11:00','12:00'),cafe('13:00','17:00'),s('end','arrival','20:00')];
+  let searched=0;
+  const result=await fillMeasuredGaps(items,[{fromIndex:2,durationMinutes:10}],
+    options({date:'2030-12-12',endTime:'20:00',timeZone:'Asia/Seoul',theme:'healing',findRecommendation:async()=>{searched++;return null;}}));
+  assert.equal(searched,0);
+  assert.deepEqual(result.skipped,{dark:1});
+});
+
+test('a park whose measured visit would end after sunset is retried as a cafe', async()=>{
+  const items=[s('booking','departure','15:50'),s('end','arrival','20:00')];
+  const intents=[];
+  const result=await fillMeasuredGaps(items,[{fromIndex:0,durationMinutes:10}],options({date:'2030-12-12',endTime:'20:00',
+    timeZone:'Asia/Seoul',theme:'healing',getHours:async()=>hours(0,23),travelMinutes:async()=>40,
+    findRecommendation:async(item,...rest)=>{intents.push(item.placeIntent.category);return options().findRecommendation(item,...rest);}}));
+  // The chained visit after the cafe is a general attraction, which may be a night view.
+  assert.deepEqual(intents,['park','cafe','tourist_attraction']);
+  assert.deepEqual(result.items.find(i=>i.gapFill).placeIntent.category,'cafe');
+  assert.equal(result.items.find(i=>i.gapFill).time,'16:30');
+});
+
+test('an evening cafe that misses its hours is not retried again (one fallback, no repeat searches)', async()=>{
+  const searched=[];
+  const result=await fillMeasuredGaps([s('park','departure','15:00','17:00'),s('end','arrival','21:00')],[{fromIndex:0,durationMinutes:10}],
+    options({date:'2030-12-12',endTime:'21:00',timeZone:'Asia/Seoul',theme:'healing',getHours:async()=>hours(9,17),
+      findRecommendation:async(item,center,excluded,...rest)=>{searched.push(item.placeIntent.category);return options().findRecommendation(item,center,excluded,...rest);}}));
+  assert.deepEqual(searched,['cafe']);
+  assert.deepEqual(result.skipped,{hours:1});
+});
+
+test('a park pushed past sunset with no cafe left keeps the gap free without a dead retry', async()=>{
+  const cafe=(time,endTime)=>({...s(`cafe-${time}`,'dining',time,endTime),placeIntent:{category:'cafe'}});
+  const items=[cafe('11:00','12:00'),cafe('13:00','15:50'),s('end','arrival','20:00')];
+  const searched=[];
+  const result=await fillMeasuredGaps(items,[{fromIndex:1,durationMinutes:10}],
+    options({date:'2030-12-12',endTime:'20:00',timeZone:'Asia/Seoul',theme:'healing',getHours:async()=>hours(0,23),travelMinutes:async()=>40,
+      findRecommendation:async(item,...rest)=>{searched.push(item.placeIntent.category);return options().findRecommendation(item,...rest);}}));
+  assert.deepEqual(searched,['park']);
+  assert.deepEqual(result.skipped,{dark:1});
 });

@@ -102,7 +102,7 @@ export async function fillGeneratedDayGaps(plan, dayIndex, routes, {
   if (plan.days.length < 2 && (companion === 'family_kids' || companion === 'parents')) { gapLog(dayIndex, { skippedDay: 'single-day' }); return null; }
   // Fresh checks: the fit's deadline started with every day at once and would expire for later days.
   const checks = createChecks(Math.max(4, day.scheduleItems.length), plan.request);
-  const filled = await fillMeasuredGaps(day.scheduleItems, routes, { ...checks, date: day.date, theme,
+  const filled = await fillMeasuredGaps(day.scheduleItems, routes, { ...checks, date: day.date, theme, timeZone: travelRegion(plan.request).timeZone,
     endTime: constraints.endTime, excludedPlaceIds: excludedIds(plan), language: getLang(), budget: plan.request?.budget, cityId: plan.request?.destination?.id });
   if (!filled.changed) { gapLog(dayIndex, { skipped: filled.skipped, added: 0 }); return null; }
   let items = filled.items, failed;

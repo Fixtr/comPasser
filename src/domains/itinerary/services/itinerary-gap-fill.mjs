@@ -17,6 +17,30 @@ const GAP_INTENTS = {
 const OPEN_AIR = new Set(['park', 'tourist_attraction']);
 const hoursOk = (item, data, status) => ['current','regular'].includes(status) || (!!data && status === 'unknown' && OPEN_AIR.has(item.placeIntent?.category));
 const DEFAULT_GAP_INTENT = { category: 'tourist_attraction', ko: '관광 명소', en: 'tourist attraction' };
+// Parks are daylight visits (Sapporo in December: a 'quiet park' at 17:07, an hour after sunset). Sights and
+// viewpoints stay open-air at night: night views are often the point.
+const DAYLIGHT = new Set(['park']);
+const NIGHT_GAP_INTENT = { category: 'cafe', ko: '분위기 좋은 카페', en: 'cozy cafe' };
+const RAD = Math.PI / 180;
+
+// Local clock minutes of sunset at a stop (NOAA sunrise equation, within a few minutes); null without a time zone
+// or on a day the sun does not set.
+export function sunsetMinutes(date, { lat, lng } = {}, timeZone) {
+  const [y, m, d] = String(date).slice(0, 10).split('-').map(Number);
+  if (!timeZone || ![y, m, d, lat, lng].every(Number.isFinite)) return null;
+  const solarNoon = Math.ceil(Date.UTC(y, m - 1, d) / 86400000 + 2440587.5 - 2451545 + 0.0008) - lng / 360;
+  const anomaly = (357.5291 + 0.98560028 * solarNoon) % 360;
+  const centre = 1.9148 * Math.sin(anomaly * RAD) + 0.02 * Math.sin(2 * anomaly * RAD) + 0.0003 * Math.sin(3 * anomaly * RAD);
+  const longitude = (anomaly + centre + 282.9372) % 360;
+  const transit = 2451545 + solarNoon + 0.0053 * Math.sin(anomaly * RAD) - 0.0069 * Math.sin(2 * longitude * RAD);
+  const declination = Math.asin(Math.sin(longitude * RAD) * Math.sin(23.4397 * RAD));
+  const cosHour = (Math.sin(-0.833 * RAD) - Math.sin(lat * RAD) * Math.sin(declination)) / (Math.cos(lat * RAD) * Math.cos(declination));
+  if (Math.abs(cosHour) > 1) return null;
+  const sunset = new Date((transit + Math.acos(cosHour) / RAD / 360 - 2440587.5) * 86400000);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(sunset).map(part => [part.type, part.value]));
+  return Number(parts.hour) * 60 + Number(parts.minute);
+}
 const place = item => normalizeSelectedPlace(item?.selectedPlace) || normalizeSelectedPlace(item?.verifiedPlace)
   || normalizeSelectedPlace(item?.resolvedPlace);
 
@@ -44,7 +68,7 @@ export function failedGapFills(items, routes, { date, endTime, hoursByIndex = []
 // one chained after it when 90+ minutes remain and the daily limit allows; at most four searches/day; leave unsuitable
 // gaps as free time.
 export async function fillMeasuredGaps(items, routes, { date, endTime, excludedPlaceIds = [], resolvedPlaces = [],
-  findRecommendation, travelMinutes, getHours, language = 'ko', budget, cityId, theme } = {}) {
+  findRecommendation, travelMinutes, getHours, language = 'ko', budget, cityId, theme, timeZone } = {}) {
   // Why gaps or candidates were dropped: fixed reason strings and counts only, for debugging.
   const skipped = {};
   const skip = reason => { skipped[reason] = (skipped[reason] || 0) + 1; };
@@ -83,15 +107,20 @@ export async function fillMeasuredGaps(items, routes, { date, endTime, excludedP
   for (const [tried, gap] of gaps.entries()) {
     if (additions.length >= limit) { for (let i = tried; i < gaps.length; i++) skip('not-tried'); break; }
     // A chained visit is a general attraction, so a gap never gets two cafes or two parks in a row.
-    const intent = gap.from || gap.retry || (themed.category === 'cafe' && cafes >= MAX_CAFES_PER_DAY) ? DEFAULT_GAP_INTENT : themed;
+    const daytime = gap.from || gap.retry || (themed.category === 'cafe' && cafes >= MAX_CAFES_PER_DAY) ? DEFAULT_GAP_INTENT : themed;
     const center = [...centers].sort((a, b) => Math.abs(a.index - gap.index - 0.5) - Math.abs(b.index - gap.index - 0.5))[0]?.place;
     if (!center) { skip('no-center'); continue; }
+    const sunset = sunsetMinutes(date, center, timeZone);
+    const afterSunset = sunset !== null && DAYLIGHT.has(daytime.category) && (gap.afterSunset || gap.start + GAP_FILL.visit > sunset);
+    // After dark a gap gets one cafe within the daily cafe limit; a chained visit after it stays free time.
+    const intent = !afterSunset ? daytime : !gap.from && cafes < MAX_CAFES_PER_DAY ? NIGHT_GAP_INTENT : null;
+    if (!intent) { skip('dark'); continue; }
     // A themed venue that misses the measured window is retried once as a general attraction, within the four-search
     // cap (Seoul day 2: one closed cafe left 13:46-20:00 empty with three searches unused). The rejected ID stays out of
-    // this gap (the retry and its chained visit) but may still fit another gap.
+    // this gap (the retry and its chained visit) but may still fit another gap. The evening cafe is itself the fallback.
     const miss = (reason, id) => {
       skip(reason);
-      if (intent !== DEFAULT_GAP_INTENT && gaps.length < GAP_FILL.maxSearchesPerDay) gaps.splice(tried + 1, 0, { ...gap, retry: true, rejected: [id] });
+      if (intent !== DEFAULT_GAP_INTENT && intent !== NIGHT_GAP_INTENT && gaps.length < GAP_FILL.maxSearchesPerDay) gaps.splice(tried + 1, 0, { ...gap, retry: true, rejected: [id] });
     };
     const avoid = gap.rejected ? new Set([...excluded, ...gap.rejected]) : excluded;
     const provisional = { type: 'attraction', time: time(gap.start), endTime: time(gap.start + GAP_FILL.visit),
@@ -117,6 +146,12 @@ export async function fillMeasuredGaps(items, routes, { date, endTime, excludedP
       continue;
     }
     const end = start + GAP_FILL.visit;
+    // Travel or opening hours pushed a park past sunset: retry this gap once as an evening cafe.
+    if (sunset !== null && DAYLIGHT.has(intent.category) && end > sunset) {
+      skip('dark');
+      if (!gap.from && cafes < MAX_CAFES_PER_DAY && gaps.length < GAP_FILL.maxSearchesPerDay) gaps.splice(tried + 1, 0, { ...gap, afterSunset: true, rejected: [...(gap.rejected || []), identity.placeId] });
+      continue;
+    }
     const outbound = await travelMinutes(identity, identities[gap.index+1], date, time(end));
     if (!Number.isFinite(outbound) || outbound < 0 || end + Math.ceil(outbound) + GAP_FILL.slack > gap.end) { miss('outbound', identity.placeId); continue; }
     additions.push({ index: gap.index, item: { ...candidate, time: time(start), endTime: time(end), visitNotBefore: time(start), gapFill: true } });
