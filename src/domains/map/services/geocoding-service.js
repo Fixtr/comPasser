@@ -179,6 +179,13 @@ export class GeocodingService {
                         });
                         const places = Array.isArray(result.places) ? result.places : [];
                         count += places.length;
+                        // A 5 km city-wide match sends a meal back across town (Sapporo: shrine -> Susukino -> park beside
+                        // the shrine), so meals take the nearest acceptable venue; sights keep Google's relevance order.
+                        if (['restaurant', 'cafe'].includes(intent.category)) {
+                            const away = candidate => { const p = normalizeSelectedPlace(candidate); return p ? distanceMeters(biasCenter, p) : Infinity; };
+                            // Only Google's top five are reordered, so a barely relevant venue next door cannot win.
+                            places.splice(0, 5, ...places.slice(0, 5).sort((a, b) => away(a) - away(b)));
+                        }
                         for (const candidate of places) {
                             const place = selectRecommendation([candidate], intent, center, excluded, rejected, this.countryCode, stops);
                             if (!place) continue;
