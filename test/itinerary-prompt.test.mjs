@@ -131,6 +131,22 @@ test('an airport end that rules out the usual dinner window asks for an earlier 
   assert.doesNotMatch(prompt('20:00', '명동'), /Dinner on this day/);
 });
 
+test('a day ending before the usual dinner window fits asks for an earlier dinner (Sapporo 19:00 station end: 17:00-17:30)', () => {
+  const prompt = (startTime, endTime) => buildPrompt(sanitizePlannerRequest({ date: ['2026-12-19'], destination: { id: 'sapporo', country: 'JPN', name: 'Sapporo' },
+    dailyData: [{ day: 1, date: '2026-12-19', startTime, endTime, startLocation: '삿포로역', endLocation: '삿포로역', anchors: [] }] }), 'ko');
+  // 18:00 + 60-minute dinner + 30-minute terminal gap overruns 19:00, so the model used to drop dinner (live run 12-19).
+  assert.match(prompt('10:00', '19:00'), /Dinner on this day: a restaurant meal \(category restaurant, not a cafe\) starting between 17:00 and 17:30 so it ends by 18:30/);
+  // The usual window still fits, no 60-minute dinner fits after 17:00, or the day starts too late: no hint.
+  assert.doesNotMatch(prompt('10:00', '19:30'), /Dinner on this day/);
+  assert.doesNotMatch(prompt('10:00', '18:00'), /Dinner on this day/);
+  assert.doesNotMatch(prompt('17:30', '19:00'), /Dinner on this day/);
+  // An airport start keeps its buffer free: Incheon 15:30 + 138 minutes leaves no 60-minute dinner by 18:30.
+  const fromAirport = buildPrompt(sanitizePlannerRequest({ date: ['2026-11-25'], destination: { id: 'seoul', country: 'KOR', name: 'Seoul' },
+    dailyData: [{ day: 1, date: '2026-11-25', startTime: '15:30', endTime: '19:00', startLocation: { displayName: '인천국제공항', lat: 37.4602, lng: 126.4407 }, endLocation: '명동', anchors: [] }] }), 'ko');
+  assert.match(fromAirport, /Airport start: leave 138 minutes/);
+  assert.doesNotMatch(fromAirport, /Dinner on this day/);
+});
+
 test('each day lists the trip city sunset and asks outdoor walks to end by it (Sapporo Dec: park 14:37-16:37)', () => {
   const request = (id, date) => sanitizePlannerRequest({ date: [date], destination: { id, country: 'JPN', name: 'Sapporo' }, theme: 'healing',
     dailyData: [{ day: 1, date, startTime: '10:00', endTime: '19:00', startLocation: '삿포로역', endLocation: '삿포로역', anchors: [] }] });
