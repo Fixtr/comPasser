@@ -125,10 +125,10 @@ test('an airport end that rules out the usual dinner window asks for an earlier 
     dailyData: [{ day: 1, date: '2026-11-25', startTime: '10:00', endTime, startLocation: '서울', endLocation, anchors: [] }] }), 'ko');
   // Seoul center to Incheon keeps 138 minutes, so a 20:00 end leaves visits until 17:42.
   assert.match(prompt('20:00'), /Dinner on this day: a restaurant meal \(category restaurant, not a cafe\) starting between 16:30 and 16:42 so it ends by 17:42/);
-  // The usual 18:00 dinner still fits before the limit, or no 60-minute dinner fits after 16:30: no hint.
-  assert.doesNotMatch(prompt('21:30'), /Dinner on this day/);
+  // The usual 18:00 dinner still fits before the limit (the usual-window line), or no 60-minute dinner fits after 16:30.
+  assert.match(prompt('21:30'), /Dinner on this day: if a 60-minute restaurant meal \(category restaurant, not a cafe\) still fits around fixed appointments, include one starting between 18:00 and 18:12 rather than skip it/);
   assert.doesNotMatch(prompt('19:00'), /Dinner on this day/);
-  assert.doesNotMatch(prompt('20:00', '명동'), /Dinner on this day/);
+  assert.match(prompt('20:00', '명동'), /Dinner on this day: if a 60-minute restaurant meal \(category restaurant, not a cafe\) still fits around fixed appointments, include one starting between 18:00 and 18:30 rather than skip it/);
 });
 
 test('a day ending before the usual dinner window fits asks for an earlier dinner (Sapporo 19:00 station end: 17:00-17:30)', () => {
@@ -136,8 +136,8 @@ test('a day ending before the usual dinner window fits asks for an earlier dinne
     dailyData: [{ day: 1, date: '2026-12-19', startTime, endTime, startLocation: '삿포로역', endLocation: '삿포로역', anchors: [] }] }), 'ko');
   // 18:00 + 60-minute dinner + 30-minute terminal gap overruns 19:00, so the model used to drop dinner (live run 12-19).
   assert.match(prompt('10:00', '19:00'), /Dinner on this day: a restaurant meal \(category restaurant, not a cafe\) starting between 17:00 and 17:30 so it ends by 18:30/);
-  // The usual window still fits, no 60-minute dinner fits after 17:00, or the day starts too late: no hint.
-  assert.doesNotMatch(prompt('10:00', '19:30'), /Dinner on this day/);
+  // The usual window just fits (usual-window line), no 60-minute dinner fits after 17:00, or the day starts too late.
+  assert.match(prompt('10:00', '19:30'), /Dinner on this day: if a 60-minute restaurant meal \(category restaurant, not a cafe\) still fits around fixed appointments, include one starting at 18:00 rather than skip it/);
   assert.doesNotMatch(prompt('10:00', '18:00'), /Dinner on this day/);
   assert.doesNotMatch(prompt('17:30', '19:00'), /Dinner on this day/);
   // An airport start keeps its buffer free: Incheon 15:30 + 138 minutes leaves no 60-minute dinner by 18:30.
@@ -145,6 +145,20 @@ test('a day ending before the usual dinner window fits asks for an earlier dinne
     dailyData: [{ day: 1, date: '2026-11-25', startTime: '15:30', endTime: '19:00', startLocation: { displayName: '인천국제공항', lat: 37.4602, lng: 126.4407 }, endLocation: '명동', anchors: [] }] }), 'ko');
   assert.match(fromAirport, /Airport start: leave 138 minutes/);
   assert.doesNotMatch(fromAirport, /Dinner on this day/);
+});
+
+test('a long day asks for dinner in the usual window too, not only the soft meal rule (Da Nang 09:00-21:00 live run 12-20)', () => {
+  const prompt = (startTime, endTime) => buildPrompt(sanitizePlannerRequest({ date: ['2026-12-20'], destination: { id: 'danang', country: 'VNM', name: 'Da Nang, Vietnam' },
+    companion: 'family_kids', dailyData: [{ day: 1, date: '2026-12-20', startTime, endTime, startLocation: '한시장', endLocation: '핑크성당',
+      anchors: [{ name: '미케비치해변', time: '09:19', endTime: '10:19' }] }] }), 'ko');
+  // The model kept the firm lunch rule and dropped the "Prefer ... dinner" line, leaving 17:30-21:00 empty.
+  const danang = prompt('09:00', '21:00');
+  assert.match(danang, /Dinner on this day: if a 60-minute restaurant meal \(category restaurant, not a cafe\) still fits around fixed appointments, include one starting between 18:00 and 18:30 rather than skip it; add none if a fixed appointment is already dinner\./);
+  // A late start moves the window; a start after the latest usual dinner start or no 60-minute dinner before the end: no line.
+  assert.match(prompt('18:00', '22:00'), /starting between 18:15 and 18:30 rather/);
+  assert.match(prompt('19:00', '22:00'), /starting at 19:15 rather/);
+  assert.doesNotMatch(prompt('19:30', '23:00'), /Dinner on this day/);
+  assert.doesNotMatch(prompt('17:00', '18:30'), /Dinner on this day/);
 });
 
 test('each day lists the trip city sunset and asks outdoor walks to end by it (Sapporo Dec: park 14:37-16:37)', () => {

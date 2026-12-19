@@ -22,14 +22,24 @@ const clockText = minutes => `${String(Math.floor(minutes / 60)).padStart(2, '0'
 // It names a restaurant: a cafe in that slot is no dinner and the measured fit pulls it earlier (live run E).
 // Any other end before 19:30 rules it out too (18:00 + meal + terminal gap); the model then dropped dinner
 // (Sapporo 10:00-19:00 live run 12-19), so offer from dinnerFloor, the earliest dinner the measured fit keeps.
+// It also drops the soft "Prefer ... dinner" rule on long days (Da Nang 09:00-21:00 live run 12-20), so those
+// days get a firm line for the usual window, like the lunch rule.
 function dinnerHint({ startTime, endTime, airportBufferMinutes, airportStartBufferMinutes }) {
   const airport = airportBufferMinutes !== null;
   const floor = airport ? MEAL_TIMES.airportDinnerFloor : MEAL_TIMES.dinnerFloor;
   const limit = clockMinutes(endTime) - (airport ? airportBufferMinutes : TRAVEL_GAP.terminal);
   const latestStart = limit - MIN_STAY.meal;
   // An airport start keeps its buffer free (the app drops visits inside it), so the dinner starts after it.
-  const earliest = Math.max(clockMinutes(floor), clockMinutes(startTime) + (airportStartBufferMinutes ?? TRAVEL_GAP.other));
-  if (limit >= clockMinutes(MEAL_TIMES.dinner.from) + MIN_STAY.meal || latestStart < earliest) return '';
+  const opens = clockMinutes(startTime) + (airportStartBufferMinutes ?? TRAVEL_GAP.other);
+  if (limit >= clockMinutes(MEAL_TIMES.dinner.from) + MIN_STAY.meal) {
+    const from = Math.max(clockMinutes(MEAL_TIMES.dinner.from), opens);
+    const to = Math.min(latestStart, Math.max(clockMinutes(MEAL_TIMES.dinner.to), from));
+    if (from > clockMinutes(MEAL_TIMES.dinnerLatest) || to < from) return '';
+    const window = from === to ? `at ${clockText(from)}` : `between ${clockText(from)} and ${clockText(to)}`;
+    return `\n  Dinner on this day: if a ${MIN_STAY.meal}-minute restaurant meal (category restaurant, not a cafe) still fits around fixed appointments, include one starting ${window} rather than skip it; add none if a fixed appointment is already dinner.`;
+  }
+  const earliest = Math.max(clockMinutes(floor), opens);
+  if (latestStart < earliest) return '';
   return `\n  Dinner on this day: a restaurant meal (category restaurant, not a cafe) starting between ${clockText(earliest)} and ${clockText(latestStart)} so it ends by ${clockText(limit)}, instead of the usual dinner window.`;
 }
 const MAX_TEXT = 200;

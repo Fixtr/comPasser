@@ -16,6 +16,8 @@ export const MEAL_TIMES = {
   airportDinnerFloor: '16:30',
   // AI에게 권하는 저녁 시작 구간. 시작 시각 이후의 저녁은 그보다 앞당기지 않는다.
   dinner: { from: '18:00', to: '18:30' },
+  // 저녁은 이 시각까지 시작한다. AI에게 저녁을 요구하거나 앱이 빠진 저녁을 채우는 마지막 시작 시각이다.
+  dinnerLatest: '19:30',
 };
 
 export const ACTIVITY_TIMES = {

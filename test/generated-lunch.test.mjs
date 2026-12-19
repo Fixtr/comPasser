@@ -26,14 +26,15 @@ async function run(items, { startTime = '10:00', pace, restaurantHours = hours(1
         getHours: async id => id === 'q7' ? restaurantHours : hours(9, 22),
         findRecommendation: async (item, center) => {
           searches.push(item.placeIntent);
-          if (item.placeIntent.category !== 'restaurant') return null;
+          // The dinner safety net has its own tests (generated-dinner.test.mjs).
+          if (item.placeIntent.category !== 'restaurant' || /저녁|dinner/.test(item.placeIntent.purpose)) return null;
           const google = { id: 'q7', displayName: 'P7', formattedAddress: 'Sapporo', location: { lat: 43.06, lng: 141.364 }, types: ['restaurant'],
             businessStatus: 'OPERATIONAL', addressComponents: [{ types: ['country'], shortText: 'JP' }] };
           return { ...item, ...recommendationFields(item, selectRecommendation([google], item.placeIntent, center, new Set(), null, 'JP')) };
         },
       }),
     });
-    return { items: result.days[0].scheduleItems, lunchSearches: searches.filter(intent => intent.category === 'restaurant') };
+    return { items: result.days[0].scheduleItems, lunchSearches: searches.filter(intent => /점심|lunch/.test(intent.purpose)) };
   } finally { console.info = info; }
 }
 
@@ -82,4 +83,16 @@ test('no lunch search before a visit already under way at noon, or when a bookin
   assert.equal((await run([stop(0, 'departure', '10:00'), long, stop(4, 'arrival', '19:00')])).lunchSearches.length, 0);
   // The departure ends at 10:00, but lunch cannot start before 12:00: a 12:45 booking leaves no 60-minute lunch.
   assert.equal((await run([stop(0, 'departure', '10:00'), stop(5, 'AnchorSchedule', '12:45', '14:00'), stop(4, 'arrival', '19:00')])).lunchSearches.length, 0);
+});
+
+test('the lunch follows the last stop ending by 13:00, not a later one, and a 14:00 restaurant booking counts as lunch', async () => {
+  // Review probe: following a stop ending 13:45 planned lunch at 13:55, and a longer leg then lost it.
+  const { items } = await run([stop(0, 'departure', '10:00'), stop(1, 'AnchorSchedule', '10:15', '12:30', { flexible: true, stayMinutes: 135 }),
+    stop(2, 'AnchorSchedule', '13:00', '13:45', { flexible: true, stayMinutes: 45 }), stop(4, 'arrival', '19:00')]);
+  const lunch = items.find(item => item.verifiedPlace?.placeId === 'q7');
+  assert.equal(items.indexOf(lunch), 2, items.map(item => `${item.title} ${item.time}`).join());
+  assert.ok(lunch.time < '13:00', lunch.time);
+  const booked = [stop(0, 'departure', '10:00'), stop(1, 'AnchorSchedule', '10:15', '11:45', { flexible: true, stayMinutes: 90 }),
+    stop(5, 'AnchorSchedule', '14:00', '15:30', { title: '레스토랑 예약' }), stop(4, 'arrival', '19:00')];
+  assert.equal((await run(booked)).lunchSearches.length, 0);
 });
