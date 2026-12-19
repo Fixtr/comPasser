@@ -36,9 +36,34 @@ test('place ID duplicates are still rejected without stops', () => {
   assert.deepEqual(rejected, { duplicate:1 });
 });
 
-test('geocodeSchedule skips a second listing of a fixed landmark (Korean title, English resolved name)', async () => {
-  const [, result] = await geocoder([candidate('dup', '다낭 오행산'), candidate('beach', 'My Khe Beach')]).geocodeSchedule([anchor, recommendation], '', [], null, 'VN');
-  assert.equal(result.verifiedPlace.placeId, 'beach');
+test('geocodeSchedule drops a recommendation whose own phrase finds a second listing of a fixed landmark first', async () => {
+  // Google ranks the anchor first for the AI's phrase: a paraphrase of the fixed stop, not a new visit (was My Khe Beach).
+  const item = { ...recommendation, placeIntent: { ...intent } };
+  const [, result] = await geocoder([candidate('dup', '다낭 오행산'), candidate('beach', 'My Khe Beach')]).geocodeSchedule([anchor, item], '', [], null, 'VN');
+  assert.equal(result?.verifiedPlace, undefined);
+  assert.equal(item.unresolvedReason, 'filtered');
+});
+
+test('a paraphrased must-visit is dropped instead of becoming a nearby sight (Sapporo 12-19: 시계탑 보기 -> TV Tower)', async () => {
+  const clock = { placeId:'clock', displayName:'Sapporo Clock Tower', formattedAddress:'Kita 1 Jonishi, Sapporo', lat:43.0626, lng:141.3535 };
+  const sapporoAnchor = { type:'AnchorSchedule', time:'10:11', endTime:'11:11', title:'삿포로 시계탑', location:'Sapporo Clock Tower', selectedPlace:clock };
+  const jp = (id, displayName, types = ['tourist_attraction'], lat = 43.0626, lng = 141.3535) => ({ id, displayName, formattedAddress:`${id}, Sapporo`,
+    location:{ lat, lng }, types, businessStatus:'OPERATIONAL', addressComponents:[{ types:['country'], shortText:'JP' }] });
+  const queries = [];
+  const sapporo = places => new GeocodingService({ importLibrary:async () => ({ Place:{ searchByText:async ({ textQuery }) => (queries.push(textQuery), { places }) } }) }, { countryCode:'JP' });
+  const item = (purpose, category = 'tourist_attraction') => ({ type:'attraction', time:'11:11', endTime:'11:40', title:purpose, location:'Sapporo Clock Tower',
+    placeIntent:{ purpose, category, nearLocation:'Sapporo Clock Tower' } });
+  const tv = jp('tv', 'Sapporo TV Tower', ['tourist_attraction'], 43.0611, 141.3564);
+  const paraphrase = item('시계탑 보기');
+  const [, dropped] = await sapporo([jp('clock', 'Sapporo Clock Tower'), tv]).geocodeSchedule([sapporoAnchor, paraphrase], '', [], null, 'JP');
+  assert.equal(dropped?.verifiedPlace, undefined);
+  assert.equal(paraphrase.unresolvedReason, 'filtered');
+  assert.deepEqual(queries, ['시계탑 보기'], 'no generic fallback search once the anchor ranks first');
+  // A real sight nearby whose own phrase finds itself first is kept, as is a meal even when the anchor tops the list.
+  const [, park] = await sapporo([jp('odori', 'Odori Park', ['park']), jp('clock', 'Sapporo Clock Tower', ['park'])]).geocodeSchedule([sapporoAnchor, item('오도리 공원 산책', 'park')], '', [], null, 'JP');
+  assert.equal(park.verifiedPlace.placeId, 'odori');
+  const [, meal] = await sapporo([jp('clock', 'Sapporo Clock Tower', ['restaurant']), jp('sushi', 'Sushi Bar', ['restaurant'])]).geocodeSchedule([sapporoAnchor, item('스시', 'restaurant')], '', [], null, 'JP');
+  assert.equal(meal.verifiedPlace.placeId, 'sushi');
 });
 
 test('geocodeSchedule does not pick the same landmark twice for two recommendations', async () => {

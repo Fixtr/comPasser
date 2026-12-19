@@ -179,6 +179,14 @@ export class GeocodingService {
                         });
                         const places = Array.isArray(result.places) ? result.places : [];
                         count += places.length;
+                        // The AI's own phrase finds a same-day must-visit first: a paraphrase of that stop, not a new
+                        // visit (Sapporo "시계탑 보기" became the TV Tower). Meals near a stop are real meals.
+                        const top = query === intent.purpose && !['restaurant', 'cafe'].includes(intent.category) && normalizeSelectedPlace(places[0]);
+                        const anchors = stops.filter(stop => stop.anchor);
+                        if (top && (anchors.some(stop => stop.placeId === top.placeId) || isSameLandmark(top, anchors, intent.category))) {
+                            rejected.anchor = 1;
+                            return { place: null, rejected, count };
+                        }
                         // A 5 km city-wide match sends a meal back across town (Sapporo: shrine -> Susukino -> park beside
                         // the shrine), so meals take the nearest acceptable venue; sights keep Google's relevance order.
                         if (['restaurant', 'cafe'].includes(intent.category)) {
@@ -286,7 +294,7 @@ export class GeocodingService {
             const excluded = new Set([...centers.map(c => c.place.placeId), ...excludedPlaceIds]);
             // An anchor's title ("오행산") and resolved name ("The Marble Mountains") can be in different languages.
             // Departure/arrival are hotels or stations, not sights the plan might repeat.
-            const stops = centers.filter(({ index }) => scheduleItems[index].type === 'AnchorSchedule').map(({ index, place }) => ({ lat: place.lat, lng: place.lng, names: [scheduleItems[index].title, place.displayName] }));
+            const stops = centers.filter(({ index }) => scheduleItems[index].type === 'AnchorSchedule').map(({ index, place }) => ({ anchor: true, placeId: place.placeId, lat: place.lat, lng: place.lng, names: [scheduleItems[index].title, place.displayName] }));
             const searchCenters = recommendationCenters(centers, cityId);
             const results = [...fixed];
             const deadline = Date.now() + 30000;
