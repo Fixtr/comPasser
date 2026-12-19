@@ -13,6 +13,9 @@ const DRIVE_TO_TRANSIT = 1.3, TRANSIT_OVERHEAD_SECONDS = 600, DRIVE_ESTIMATE_MAX
 const TRANSIT_ONLY_COUNTRIES = new Set(['KR']);
 // Where Google has no rail data, a "transit" route without a transit step is only a walk, so past 20 minutes it is no answer.
 const NO_TRANSIT_DATA_COUNTRIES = new Set(['JP']);
+// A transit route this many times the straight line (and 5 km past it) is a detour, not a way across town:
+// Da Nang 12-20 at 19:00 sent a 6 km restaurant-airport leg through two tour shuttles, 53 km in 3 h 5 min.
+const DETOUR_RATIO = 3, DETOUR_MIN_EXTRA_METERS = 5000;
 
 const coordinate = value => {
     const lat = typeof value?.lat === 'function' ? value.lat() : value?.lat;
@@ -47,7 +50,8 @@ export class RoutingService {
     /**
      * Calculates a TRANSIT route between coordinates or place/address text.
      * Results (in flight or settled) are shared for five minutes per origin,
-     * destination and departure minute; failures and estimates are not kept.
+     * destination and departure minute; failures and estimates are not kept,
+     * except an estimate that replaced a detour (`detour: true`).
      * @param {google.maps.LatLng|string} origin
      * @param {google.maps.LatLng|string} destination
      * @param {Date|null} departureTime Scheduled departure; omitted = "now",
@@ -69,7 +73,8 @@ export class RoutingService {
         routeCache.set(key, { at: now, promise });
         // A failure may be transient (quota, network), so the next caller asks again.
         const drop = () => { if (routeCache.get(key)?.promise === promise) routeCache.delete(key); };
-        promise.then(result => { if (result?.estimated) drop(); }, drop);
+        // A detour estimate comes from a successful answer, so it is kept like one instead of costing two requests again.
+        promise.then(result => { if (result?.estimated && !result.detour) drop(); }, drop);
         return promise;
     }
 
@@ -99,7 +104,10 @@ export class RoutingService {
             !bus.value.routes?.[0]?.legs?.[0]?.steps?.some(step => step.travel_mode === 'TRANSIT');
         if (Number.isFinite(walkSeconds) && walkSeconds >= 0 && walkSeconds <= 1200 &&
             (!Number.isFinite(busSeconds) || walkSeconds <= busSeconds)) return walk.value;
-        if (bus.status === 'rejected' || walkOnly) {
+        const busMeters = bus.value?.routes?.[0]?.legs?.[0]?.distance?.value;
+        // Korea cannot ask for a drive, so its transit answer stands however long.
+        const detour = !transitOnly && Number.isFinite(meters) && busMeters > Math.max(meters * DETOUR_RATIO, meters + DETOUR_MIN_EXTRA_METERS);
+        if (bus.status === 'rejected' || walkOnly || detour) {
             // A measured walk, even a long detour, beats both an unknown leg and a straight-line guess.
             if (Number.isFinite(walkSeconds) && walkSeconds >= 0) return walk.value;
             // Google Maps Platform coverage lists no walking directions for KR (ZERO_RESULTS), and transit
@@ -108,10 +116,10 @@ export class RoutingService {
                 if (transitOnly) throw bus.reason;
                 const driveSeconds = seconds(await this.directionsService.route({ origin, destination, travelMode: 'DRIVING' }).catch(() => null));
                 // Without a drive the walk Google measured is still a real answer, not a missing route.
-                if (!Number.isFinite(driveSeconds) || driveSeconds < 0) { if (walkOnly) return bus.value; throw bus.reason; }
+                if (!Number.isFinite(driveSeconds) || driveSeconds < 0) { if (walkOnly || detour) return bus.value; throw bus.reason; }
                 // Not the provider's ZERO_RESULTS: a road route exists, only the rail time is unknown.
-                if (driveSeconds > DRIVE_ESTIMATE_MAX_SECONDS) throw new Error('Leg past the driving estimate cap');
-                return { estimated: true, mode: 'TRANSIT', routes: [{ legs: [{
+                if (driveSeconds > DRIVE_ESTIMATE_MAX_SECONDS) { if (detour) return bus.value; throw new Error('Leg past the driving estimate cap'); }
+                return { estimated: true, mode: 'TRANSIT', ...(detour && { detour: true }), routes: [{ legs: [{
                     duration: { value: Math.ceil(driveSeconds * DRIVE_TO_TRANSIT) + TRANSIT_OVERHEAD_SECONDS }
                 }] }] };
             }

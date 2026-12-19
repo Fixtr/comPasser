@@ -438,6 +438,40 @@ test('in Japan a transit answer that is only a long walk becomes the driving-bas
   } finally {globalThis.google=prior;routeCache.clear();}
 });
 
+test('a transit answer many times longer than the straight line becomes the driving-based estimate, except in Korea', async () => {
+  const prior=globalThis.google;
+  globalThis.google={maps:{TravelMode:{TRANSIT:'TRANSIT'}}};
+  routeCache.clear();
+  try {
+    // Da Nang restaurant → airport, 2026-12-20 19:00: about 6 km apart, Google answered two tour shuttles, 53.3 km in 3 h 5 min.
+    const route=(value,meters)=>({routes:[{legs:[{duration:{value},distance:{value:meters},steps:[{travel_mode:'TRANSIT'}]}]}]});
+    const calls=[];let transit=route(11100,53300),drive=route(900,8000);
+    const routing=new RoutingService({importLibrary:async()=>({DirectionsService:class {
+      async route(request) { calls.push(request.travelMode); return request.travelMode==='DRIVING'?drive:transit; }
+    }})});
+    const when=new Date('2026-12-20T12:00:00Z');
+    const estimate=await routing.getTransitRoute(place(0),place(4),when,{countryCode:'VN'});
+    assert.equal(estimate.estimated,true);
+    assert.equal(estimate.mode,'TRANSIT');
+    assert.equal(estimate.routes[0].legs[0].duration.value,Math.ceil(900*1.3)+600);
+    assert.deepEqual(calls,['TRANSIT','DRIVING']);
+    // Unlike a failure, the detour is shared for five minutes: asking again spends no request.
+    assert.equal(await routing.getTransitRoute(place(0),place(4),when,{countryCode:'VN'}),estimate);
+    assert.equal(calls.length,2);
+    // A failed or capped drive keeps Google's answer; a winding but plausible bus (about 1.7x the 7 km line) stands without a drive.
+    routeCache.clear();drive=null;
+    assert.equal(await routing.getTransitRoute(place(0),place(4),new Date(),{countryCode:'VN'}),transit);
+    routeCache.clear();drive=route(6000,90000); // past the 90-minute drive cap
+    assert.equal(await routing.getTransitRoute(place(0),place(4),new Date(),{countryCode:'VN'}),transit);
+    calls.length=0;
+    for (const [countryCode,answer] of [['VN',route(2400,12000)],['KR',route(11100,53300)]]) {
+      routeCache.clear();transit=answer;
+      assert.equal(await routing.getTransitRoute(place(0),place(4),new Date(),{countryCode}),answer,countryCode);
+    }
+    assert.ok(!calls.includes('DRIVING'));
+  } finally {globalThis.google=prior;routeCache.clear();}
+});
+
 test('a measured walk beats the estimate at any duration when transit fails, up to 1.5 km', async () => {
   const prior=globalThis.google;
   globalThis.google={maps:{TravelMode:{TRANSIT:'TRANSIT'}}};
