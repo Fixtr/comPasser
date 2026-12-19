@@ -40,7 +40,8 @@ test('optional gap search honors pace and companions; non-relaxed single days, a
       createChecks: () => ({
         travelMinutes: async () => 10,
         getHours: async () => null,
-        findRecommendation: async () => { searches++; return null; },
+        // Restaurant searches are the missing-lunch step (generated-lunch.test.mjs); only gap searches count here.
+        findRecommendation: async item => { if (item.placeIntent.category !== 'restaurant') searches++; return null; },
       }),
     });
     assert.equal(searches, expectedSearches, `${pace} for ${dayCount} days ending at ${endLocation}`);
@@ -61,7 +62,7 @@ test('one failing day or stage leaves the other days verified, in place-then-rou
     createChecks: () => ({
       travelMinutes: async (_from, _to, date) => { if (date === days[0].date) throw new Error('maps'); return 10; },
       getHours: async () => null,
-      findRecommendation: async (item, _center, _excluded, date) => { searched.push([date, item.placeIntent]); return null; },
+      findRecommendation: async (item, _center, _excluded, date) => { if (item.placeIntent.category !== 'restaurant') searched.push([date, item.placeIntent]); return null; },
     }),
   }));
   assert.deepEqual(stages, ['places', 'routes']);
@@ -103,7 +104,7 @@ test('a gap visit whose confirming route lookup fails is not kept', async () => 
         // fillMeasuredGaps measures the two new legs; the third call is the confirmation.
         travelMinutes: async () => { if (gapStage && ++calls > 2) throw new Error('maps'); return 10; },
         getHours: async () => open,
-        findRecommendation: async () => ({ ...stop(5, 'attraction', '09:00', '10:00'), placeStatus: 'verified' }),
+        findRecommendation: async item => item.placeIntent.category === 'restaurant' ? null : ({ ...stop(5, 'attraction', '09:00', '10:00'), placeStatus: 'verified' }),
       };
     },
   }));
@@ -129,7 +130,7 @@ test('a failing chained gap visit is dropped alone; after a failing first visit 
           // The fill measures four legs for its two visits; the confirming re-measure then finds one leg much slower.
           travelMinutes: async from => ++calls > 4 && gapDay && from.placeId === slowFrom ? 600 : 10,
           getHours: async () => open,
-          findRecommendation: async () => searches < 2 ? { ...stop(5 + searches++, 'attraction', '09:00', '10:00'), placeStatus: 'verified' } : null,
+          findRecommendation: async item => item.placeIntent.category !== 'restaurant' && searches < 2 ? { ...stop(5 + searches++, 'attraction', '09:00', '10:00'), placeStatus: 'verified' } : null,
         };
       },
     }).finally(() => { console.info = info; });
@@ -156,7 +157,7 @@ test('after the checks deadline, a chained visit whose first visit is rolled bac
         // The fill never measures P0 -> P6; it is first needed after P5 is rolled back.
         travelMinutes: async (from, to) => from.placeId === 'q0' && to.placeId === 'q6' ? lateLeg : 10,
         getHours: async () => open,
-        findRecommendation: async () => searches < 2 ? { ...stop(5 + searches++, 'attraction', '09:00', '10:00'), placeStatus: 'verified' } : null,
+        findRecommendation: async item => item.placeIntent.category !== 'restaurant' && searches < 2 ? { ...stop(5 + searches++, 'attraction', '09:00', '10:00'), placeStatus: 'verified' } : null,
       }),
     }).finally(() => { console.info = info; });
     assert.deepEqual(result.days[0].scheduleItems.map(item => item.title), titles, String(lateLeg));
