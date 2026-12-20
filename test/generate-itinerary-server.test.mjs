@@ -18,6 +18,7 @@ const twoDays = () => normalizePlannerRequest({ date: ['2026-10-01', '2026-10-02
 function fixture({ fail, empty = false, responses, user = {}, recommendationError, weatherError } = {}) {
   const calls = [];
   const modelUrls = [];
+  const modelBodies = [];
   const recovered = new Map();
   let responseIndex = 0;
   class HttpsError extends Error {
@@ -50,9 +51,10 @@ function fixture({ fail, empty = false, responses, user = {}, recommendationErro
     './place-recommendations': {validateRecommendationInput:require('./place-recommendations').validateRecommendationInput,createRecommendationLimiter:()=>()=>{},createPlaceRecommendations:()=>async request=>{calls.push('recommendation');if(recommendationError)throw recommendationError;return {cityId:request.data.cityId};}},
     './trip-weather': { validateTripWeatherInput: require('./trip-weather').validateTripWeatherInput,
       createTripWeather: () => async (uid, input) => { calls.push(`weather:${uid}:${input.lat}`); if (weatherError) throw weatherError; return { status: 'unavailable' }; } },
-    axios: { post: async url => {
+    axios: { post: async (url, body) => {
       calls.push('ai');
       modelUrls.push(url);
+      modelBodies.push(body);
       if (fail) throw fail;
       const days = responses ? responses[responseIndex++] : [{ day: 1, date: '2026-10-01', scheduleItems: [{ title: '일정' }] }];
       return { data: { candidates: [{ content: { parts: [{ text: JSON.stringify({ days }) }] } }] } };
@@ -60,7 +62,7 @@ function fixture({ fail, empty = false, responses, user = {}, recommendationErro
   };
   const exports = {};
   vm.runInNewContext(source, { exports, console, Buffer, process: { env: {} }, require: id => Object.hasOwn(modules, id) ? modules[id] : require(id) }, { filename: 'functions/index.js' });
-  return { calls, modelUrls,
+  return { calls, modelUrls, modelBodies,
     recover: (request, requestId) => exports.generateItinerary({ data: { recoverableRequest: request, requestId },
       auth: { uid: 'test-user', token: { auth_time: 1800000000 } } }),
     run: (request, auth = { uid: 'test-user', token: { auth_time: 1800000000 } }) => exports.generateItinerary({ data: { request }, auth }), getCredits: () => exports.getGenerationCredits({ auth: { uid: 'test-user', token: { auth_time: 1800000000 } } }), recommend:(auth,data={cityId:'seoul',country:'KOR',date:'2099-10-01',lang:'ko'})=>exports.recommendPlaces({data,auth,rawRequest:{ip:'fixture'}}),
@@ -169,7 +171,15 @@ test('model fallback and quota error mapping remain unchanged', async () => {
   await assert.rejects(app.run(valid()), { code: 'resource-exhausted' });
   assert.deepEqual(app.calls, ['account-check', 'user', 'reserve', 'secret', 'prompt', 'ai', 'ai', 'refund']);
   assert.deepEqual(app.modelUrls.map(url => url.match(/\/models\/(.*):generateContent$/)?.[1]),
-    ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite']);
+    ['gemini-3.8-flash', 'gemini-2.5-flash-lite']);
+});
+
+test('gemini-3 asks for low thinking; the 2.5 fallback sends no thinking config', async () => {
+  const app = fixture({ fail: new Error('down') });
+  await assert.rejects(app.run(valid()), { code: 'internal' });
+  // 3.8-flash cannot turn thinking off (minimal is HTTP 400); default medium took 23 s per trip, low 9 s.
+  assert.equal(JSON.stringify(app.modelBodies.map(body => body.generationConfig.thinkingConfig ?? null)), '[{"thinkingLevel":"low"},null]');
+  assert.ok(app.modelBodies.every(body => body.generationConfig.responseSchema));
 });
 
 test('empty credits stop generation before paid AI call', async () => {

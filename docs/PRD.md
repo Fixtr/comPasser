@@ -18,7 +18,7 @@
 ### 1.2. Scope (MVP)
 - **Included:** 
   - Google Auth & Email Auth via Firebase, the same on web and in the native app.
-  - Anchor-based itinerary generation using the Gemini models listed in `GEMINI_MODELS` (`functions/index.js`; `gemini-2.5-flash-lite` and `gemini-3.5-flash-lite` as of 2026-11-23).
+  - Anchor-based itinerary generation using the Gemini models listed in `GEMINI_MODELS` (`functions/index.js`; `gemini-3.8-flash` with low thinking, then `gemini-2.5-flash-lite` as the fallback, as of 2026-12-20).
   - Exact preservation of user-selected departure, destination, day boundary times, and Anchor schedules through deterministic validation.
   - Hybrid Map Strategy (Google Maps as Viewer; the directions button opens a Naver/Kakao link popup for trips in Korea and a Google Maps route directly for trips elsewhere).
   - Multi-language (i18n) support (ko/en).

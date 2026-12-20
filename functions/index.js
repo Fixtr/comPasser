@@ -135,7 +135,8 @@ exports.getTripWeather = onCall({secrets:[GOOGLE_MAPS_SERVER_KEY],timeoutSeconds
 });
 
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
-const GEMINI_MODELS = ["gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
+// 2026-12-20 evaluation: 3.8-flash left ~1 back-to-back visit vs 10 for 2.5-flash-lite and kept lunch on 11/12 days.
+const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash-lite"];
 const GEMINI_TIMEOUT_MS = 90000;
 
 /** 단일 모델 호출. 실패 시 throw 하여 상위에서 다음 모델로 폴백한다. */
@@ -146,7 +147,9 @@ async function callGemini(model, apiKey, prompt) {
             contents: [{ role: "user", parts: [{ text: prompt }] }],
             generationConfig: {
                 responseMimeType: "application/json",
-                responseSchema: ITINERARY_SCHEMA
+                responseSchema: ITINERARY_SCHEMA,
+                // Gemini 3 cannot turn thinking off; default medium took ~23 s per trip, low ~9 s with the same quality.
+                ...(model.startsWith("gemini-3") ? { thinkingConfig: { thinkingLevel: "low" } } : {})
             }
         },
         {

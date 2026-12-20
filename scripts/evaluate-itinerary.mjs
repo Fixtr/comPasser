@@ -84,7 +84,7 @@ function assess(record) {
 
 async function main() {
   const { values } = parseArgs({ options: { live: { type: 'boolean' }, replay: { type: 'string' },
-    model: { type: 'string', default: 'gemini-2.5-flash-lite' }, out: { type: 'string' },
+    model: { type: 'string', default: 'gemini-3.8-flash' }, out: { type: 'string' },
     caseSet: { type: 'string', default: 'baseline' } } });
   if ((!values.live && !values.replay) || (values.live && values.replay) || !values.out) {
     throw new Error('Usage: node scripts/evaluate-itinerary.mjs (--live [--model ID] | --replay DIR) --out NEW_DIR');
@@ -112,7 +112,9 @@ async function main() {
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${values.model}:generateContent`, {
           method: 'POST', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json', responseSchema: ITINERARY_SCHEMA } }),
+            // Same thinking setting as functions/index.js callGemini.
+            generationConfig: { responseMimeType: 'application/json', responseSchema: ITINERARY_SCHEMA,
+              ...(values.model.startsWith('gemini-3') ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) } }),
           signal: AbortSignal.timeout(90000)
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
