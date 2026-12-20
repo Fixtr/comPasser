@@ -154,3 +154,10 @@ same-day fixed stop drops the visit as a paraphrase. Otherwise the ordinary `pur
 search runs unchanged. `purpose` stays a name-free phrase. `verifiedPlace` keeps its
 shape; reuse measures a place carrying the landmark's name against the same city radius,
 and a purpose-search pick against the usual 5 km.
+
+An optional `landmarkLocal` (2026-12-21) carries the same sight's name in the trip
+country's language as Google Maps lists it (e.g. `Bán đảo Sơn Trà` for `Son Tra Peninsula`);
+it is kept only beside a `landmark` and left out when empty. A result carrying either
+name counts, compared without tone marks. The named result must be a sight type
+(park, museum, tourist_attraction, natural_feature, historical_landmark, monument or
+national_park), not necessarily the visit's `category`, which `verifiedPlace` keeps.

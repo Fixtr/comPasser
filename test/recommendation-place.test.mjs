@@ -330,8 +330,11 @@ test('server schema and prompt require intent, not model-generated business iden
   // The named sight is optional and searched first by the app; purpose stays a name-free fallback phrase.
   assert.equal(schema.properties.placeIntent.properties.landmark.type,'STRING');
   assert.ok(!schema.properties.placeIntent.required.includes('landmark'));
+  assert.equal(schema.properties.placeIntent.properties.landmarkLocal.type,'STRING');
+  assert.ok(!schema.properties.placeIntent.required.includes('landmarkLocal'));
   const prompt=buildPrompt(sanitizePlannerRequest({date:['2026-10-20']}),'ko');
   assert.match(prompt,/placeIntent\.landmark: for a park, museum or tourist_attraction visit about one well-known sight/);
+  assert.match(prompt,/Also give placeIntent\.landmarkLocal, the same sight's name in the trip country's language/);
   assert.match(prompt,/never a restaurant, cafe, shop, hotel or other business name/);
   assert.match(prompt,/Google Places selects the actual venue/);
   assert.match(prompt,/Google route results are the sole source of transport facts/);

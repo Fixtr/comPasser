@@ -1,6 +1,6 @@
 import { matchesPlaceIdentity, matchesPlaceArea, schedulePlaceName } from './place-match.mjs';
 import { normalizeSelectedPlace } from '../../planner/services/selected-place.mjs';
-import { RECOMMENDATION_RADIUS_METERS, distanceMeters, isFixedPlace, isSameLandmark, landmarkArea, namesLandmark, normalizePlaceIntent, recommendationCenters, recommendationFields, reusableRecommendation, selectRecommendation } from './recommendation-place.mjs';
+import { RECOMMENDATION_RADIUS_METERS, distanceMeters, isFixedPlace, isSameLandmark, landmarkArea, namesSight, normalizePlaceIntent, recommendationCenters, recommendationFields, reusableRecommendation, selectRecommendation } from './recommendation-place.mjs';
 import { assessVisitHours, lookupPlaceHours } from '../../itinerary/services/itinerary-hours.mjs';
 import { isAirportName } from '../../planner/services/flight-arrival.mjs';
 
@@ -185,7 +185,7 @@ export class GeocodingService {
                         count += places.length;
                         for (const candidate of places) {
                             const snapshot = normalizeSelectedPlace(candidate);
-                            if (!namesLandmark(snapshot, intent.landmark)) continue;
+                            if (!namesSight(snapshot, intent)) continue;
                             // The same paraphrase rule as the purpose search below: a same-day must-visit is not a new visit.
                             if (anchors.some(stop => stop.placeId === snapshot.placeId) || isSameLandmark(snapshot, anchors, intent.category)) {
                                 rejected.anchor = 1;

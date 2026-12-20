@@ -22,9 +22,11 @@ export function recommendationCenters(centers, cityId) {
 export function normalizePlaceIntent(value) {
   if (!value || !PLACE_CATEGORIES.includes(value.category) || typeof value.purpose !== 'string' || !value.purpose.trim()) return null;
   const landmark = LANDMARK_CATEGORIES.includes(value.category) && typeof value.landmark === 'string' ? value.landmark.trim().slice(0, 100) : '';
-  // Left out when empty, so intents saved before the field keep their intentKey.
+  const landmarkLocal = landmark && typeof value.landmarkLocal === 'string' ? value.landmarkLocal.trim().slice(0, 100) : '';
+  // Left out when empty, so intents saved before the fields keep their intentKey.
   return { purpose: value.purpose.trim().slice(0, 200), category: value.category,
-    nearLocation: typeof value.nearLocation === 'string' ? value.nearLocation.trim().slice(0, 200) : '', ...(landmark && { landmark }) };
+    nearLocation: typeof value.nearLocation === 'string' ? value.nearLocation.trim().slice(0, 200) : '', ...(landmark && { landmark }),
+    ...(landmarkLocal && { landmarkLocal }) };
 }
 
 // A named sight may lie anywhere in the trip city (Marble Mountains is 6.5 km from a My Khe hotel); a trip city the app
@@ -39,10 +41,17 @@ export function landmarkArea(cityId, center) {
 // Google may add the city or an article ("다낭 오행산", "The Marble Mountains"). More than that is another sight that shares
 // the name (남산골한옥마을 for 남산, 오행산 석조 마을), and a shorter name inside the landmark (롯데월드 for 롯데월드타워) is too.
 const LANDMARK_NAME_EXTRA = 3;
+// Latin tone marks are dropped so "Ban Dao Son Tra" and "Bán đảo Sơn Trà" are one name; kana voicing marks (ガ) and
+// Hangul are left as they are and recompose.
+const foldName = value => normalize(String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/gu, '').replace(/đ/giu, 'd'));
 export const namesLandmark = (place, landmark) => {
-  const name = normalize(place?.displayName), wanted = normalize(landmark);
+  const name = foldName(place?.displayName), wanted = foldName(landmark);
   return Boolean(name && wanted) && name.includes(wanted) && name.length - wanted.length <= LANDMARK_NAME_EXTRA;
 };
+// Google may answer in the local language ("Bán đảo Sơn Trà" for "Son Tra Peninsula"), so either name counts.
+export const namesSight = (place, intent) => [intent?.landmark, intent?.landmarkLocal].some(name => name && namesLandmark(place, name));
+// A named sight is typed by what it is, not by the visit's category: Sơn Trà is a natural_feature, not a park.
+const SIGHT_TYPES = ['park', 'museum', 'tourist_attraction', 'natural_feature', 'historical_landmark', 'monument', 'national_park'];
 
 export const intentKey = intent => JSON.stringify(normalizePlaceIntent(intent));
 
@@ -85,7 +94,8 @@ export function selectRecommendation(places, intent, center, excluded = new Set(
       // 도심공항터미널 is a downtown building, not an airport.
       || /(?<!도심)(?:공항|airport)\s*(?:제?\d+)?\s*(?:여객|국내선|국제선)?\s*(?:터미널|청사|terminal)|(?<!도심)공항\s*(?:국내선|국제선|(?:지하\s*)?\d+\s*층)/i.test(snapshot.formattedAddress)) return reject('restricted-access');
     if (excluded.has(snapshot.placeId) || isSameLandmark(snapshot, stops, intent.category)) return reject('duplicate');
-    if (!place.types?.includes(intent.category)) return reject('type');
+    // area is set only for a named sight, whose name already says which place it is.
+    if (!(area ? place.types?.some(type => SIGHT_TYPES.includes(type)) : place.types?.includes(intent.category))) return reject('type');
     if (['CLOSED_PERMANENTLY', 'CLOSED_TEMPORARILY'].includes(place.businessStatus)) return reject('closed');
     if (!place.addressComponents?.some(c => c.types?.includes('country') && c.shortText === countryCode)) return reject('country');
     if (distanceMeters(area?.center || center, snapshot) > (area?.meters ?? RECOMMENDATION_RADIUS_METERS)) return reject('distance');
@@ -98,8 +108,7 @@ export function reusableRecommendation(item, center, cityId = '') {
   const saved = item.verifiedPlace;
   const place = normalizeSelectedPlace(saved);
   // Only a pick that carries the landmark's name came from the city-wide search; a purpose pick keeps the 5 km rule.
-  const landmark = normalizePlaceIntent(item.placeIntent)?.landmark;
-  const area = landmark && namesLandmark(place, landmark) ? landmarkArea(cityId, center) : null;
+  const area = namesSight(place, normalizePlaceIntent(item.placeIntent)) ? landmarkArea(cityId, center) : null;
   return place && center && saved.source === 'google_places' && saved.intentKey === intentKey(item.placeIntent) &&
     saved.category === normalizePlaceIntent(item.placeIntent)?.category && saved.centerPlaceId === center.placeId &&
     distanceMeters(area?.center || center, place) <= (area?.meters ?? RECOMMENDATION_RADIUS_METERS) ? { ...place,

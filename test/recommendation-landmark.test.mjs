@@ -105,3 +105,37 @@ test('a purpose-search pick saved on a landmark visit is reused by the 5 km rule
   assert.equal(reused.verifiedPlace.placeId, 'park');
   assert.deepEqual(again.queries, []);
 });
+
+// Production Da Nang 12-21: the model wrote landmark "Son Tra Peninsula"; Google answered in other languages ("선짜산",
+// "Bán đảo Sơn Trà", "Ban Dao Son Tra"), typed natural_feature, so the purpose search put APEC Park there instead.
+test('a named sight also matches by its local name, without tone marks, and as any sight type', async () => {
+  const peninsula = place('sontra', 'Ban Dao Son Tra', 16.119, 108.276, ['natural_feature', 'establishment']);
+  const apec = place('apec', 'APEC Park', 16.0597, 108.2238, ['park']);
+  const visit = { type:'attraction', time:'10:00', endTime:'12:00', title:'Son Tra Peninsula Nature Reserve', location:'Da Nang, Vietnam',
+    placeIntent:{ purpose:'자연 보호 구역 산책', category:'park', nearLocation:'Da Nang, Vietnam', landmark:'Son Tra Peninsula', landmarkLocal:'Bán đảo Sơn Trà' } };
+  const { service, queries } = geocoder({ 'Son Tra Peninsula':[place('peak', '선짜산', 16.12, 108.287, ['mountain_peak']), peninsula], '자연 보호 구역 산책':[apec] });
+  const [, result] = await service.geocodeSchedule([departure, visit, arrival], '', [], null, 'VN', 'danang');
+  assert.equal(result.verifiedPlace.placeId, 'sontra');
+  assert.equal(result.verifiedPlace.category, 'park');
+  assert.deepEqual(queries, ['Son Tra Peninsula']);
+  // Reopened, the local-name pick is reused with the city radius like a pick by the main name.
+  const again = geocoder({});
+  const [, reused] = await again.service.geocodeSchedule([departure, { ...visit, verifiedPlace:result.verifiedPlace }, arrival], '', [], null, 'VN', 'danang');
+  assert.equal(reused.verifiedPlace.placeId, 'sontra');
+  assert.deepEqual(again.queries, []);
+  // A business that carries the name is still not a sight.
+  const hotel = geocoder({ 'Son Tra Peninsula':[place('hotel', 'Son Tra Peninsula', 16.11, 108.27, ['lodging'])], '자연 보호 구역 산책':[apec] });
+  const [, notSight] = await hotel.service.geocodeSchedule([departure, visit, arrival], '', [], null, 'VN', 'danang');
+  assert.equal(notSight.verifiedPlace.placeId, 'apec');
+});
+
+test('the local name is kept only beside a landmark', () => {
+  const base = { purpose:'산책', category:'park', nearLocation:'X' };
+  assert.equal(normalizePlaceIntent({ ...base, landmark:'Son Tra Peninsula', landmarkLocal:' Bán đảo Sơn Trà ' }).landmarkLocal, 'Bán đảo Sơn Trà');
+  assert.equal(Object.hasOwn(normalizePlaceIntent({ ...base, landmark:'', landmarkLocal:'Bán đảo Sơn Trà' }), 'landmarkLocal'), false);
+  assert.equal(Object.hasOwn(normalizePlaceIntent({ ...base, landmark:'오행산', landmarkLocal:'' }), 'landmarkLocal'), false);
+  assert.equal(namesLandmark({ displayName:'Bán đảo Sơn Trà' }, 'Ban Dao Son Tra'), true);
+  // Only Latin tone marks fold: kana voicing still tells パリ from バリ, and half-width kana still equal full-width.
+  assert.equal(namesLandmark({ displayName:'バリ' }, 'パリ'), false);
+  assert.equal(namesLandmark({ displayName:'ｶﾞﾝﾀﾞﾑ' }, 'ガンダム'), true);
+});
