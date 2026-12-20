@@ -8,14 +8,14 @@ test('all budget prompts use transit, omit fixed stops and only require meals wh
     const prompt = buildPrompt(sanitizePlannerRequest({ date: ['2026-10-06'], budget,
       dailyData: [{ day: 1, date: '2026-10-06', startTime: '11:00', endTime: '14:00', startLocation: '서울역', endLocation: '서울숲', anchors: [] }] }), 'ko');
     assert.match(prompt, /The app inserts departure, arrival and AnchorSchedule items/);
-    assert.match(prompt, /public transit and walking for every budget/);
+    assert.match(prompt, /Every budget travels by public transit and walking/);
     assert.match(prompt, /Only include a meal if its full 60-minute stay fits/);
     // gemini-3.5-flash-lite left 09:00-21:00 with one cafe when only the "fewer visits" rules were stated.
     assert.match(prompt, /free block of 2 hours or more should hold at least one optional visit/);
-    assert.match(prompt, /a day of 3 hours or less usually 1-2\. The gaps above still separate every pair of visits/);
+    assert.match(prompt, /a day of 3 hours or less usually 1-2\..*\n.*Never place visits back to back|Never place visits back to back[^\n]*\n[^\n]*a day of 3 hours or less usually 1-2\./);
     assert.match(prompt, /move lunch before or after a fixed appointment rather than skip it/);
     // Both models put a 19:00 dinner before a 21:00 Incheon arrival; measured transit was about 130 minutes.
-    assert.match(prompt, /Before an airport end time and after an airport start time leave the unallocated minutes listed for that day/);
+    assert.match(prompt, /after an airport start or before an airport end, the minutes listed for that day/);
     assert.doesNotMatch(prompt, /Airport (?:start|end):/);
     assert.match(prompt, /A restaurant visit before 11:00 must be an explicit breakfast or brunch/);
     assert.doesNotMatch(prompt, /ALL transportation|occasional taxi|tips in localTip|estimate the real travel time|MUST include ScheduleItems with type/);
@@ -28,13 +28,13 @@ test('pace changes optional visit density without changing the default prompt or
   const prompt = (pace, companion) => buildPrompt(sanitizePlannerRequest({ pace, companion }), 'en');
   assert.equal(prompt(), prompt('balanced'));
   assert.equal(prompt(null), prompt('balanced'));
-  assert.match(prompt('relaxed'), /fewer nearby optional visits, longer stays and unallocated rest time/);
+  assert.match(prompt('relaxed'), /Relaxed pace: fewer nearby optional visits, longer stays and unallocated rest time/);
   assert.match(prompt('packed'), /4-6 optional visits in a full 9-hour day when they fit/);
   assert.match(prompt('packed', 'parents'), /Honor the companion’s mobility, rest and safety needs before increasing visit density/);
   for (const pace of ['relaxed', 'packed']) {
     assert.doesNotMatch(prompt(pace), /never leave most of a long day empty/);
     assert.match(prompt(pace), /Never overlap a fixed appointment/);
-    assert.match(prompt(pace), /Before an airport end time and after an airport start time leave the unallocated minutes listed for that day/);
+    assert.match(prompt(pace), /after an airport start or before an airport end, the minutes listed for that day/);
   }
 });
 
@@ -85,7 +85,7 @@ test('the trip city is an allowed center and preferred over airports', () => {
   const constraints = sanitizePlannerRequest({ date: ['2026-10-06'], destination: { id: 'seoul', country: 'KOR', name: 'Seoul, South Korea' },
     dailyData: [{ day: 1, date: '2026-10-06', startTime: '09:00', endTime: '18:00', startLocation: '인천국제공항', endLocation: '인천국제공항', anchors: [] }] });
   assert.deepEqual(constraints.dailyData[0].nearLocations, ['인천국제공항', 'Seoul, South Korea']);
-  assert.match(buildPrompt(constraints, 'ko'), /do not pick an airport as nearLocation when another allowed value exists; prefer the trip city "Seoul, South Korea"/);
+  assert.match(buildPrompt(constraints, 'ko'), /do not pick an airport as nearLocation when another allowed value exists; prefer the trip city "Seoul, South Korea"/i);
   assert.doesNotMatch(buildPrompt(sanitizePlannerRequest({ date: ['2026-10-06'] }), 'ko'), /prefer the trip city/);
 });
 
@@ -159,6 +159,19 @@ test('a long day asks for dinner in the usual window too, not only the soft meal
   assert.match(prompt('19:00', '22:00'), /starting at 19:15 rather/);
   assert.doesNotMatch(prompt('19:30', '23:00'), /Dinner on this day/);
   assert.doesNotMatch(prompt('17:00', '18:30'), /Dinner on this day/);
+});
+
+// Tokyo concert eval 12-21: with an 18:00-21:00 show over the dinner window, one run skipped dinner and put a 40-minute one
+// at 21:20, which the app drops. A show over the usual dinner time gets a window that ends before it.
+test('a fixed appointment over the usual dinner time asks for dinner before it', () => {
+  const prompt = (time, endTime, dayStart = '10:00') => buildPrompt(sanitizePlannerRequest({ date: ['2026-12-29'], destination: { id: 'tokyo', country: 'JPN', name: 'Tokyo, Japan' },
+    dailyData: [{ day: 1, date: '2026-12-29', startTime: dayStart, endTime: '22:00', startLocation: '신주쿠역', endLocation: '신주쿠역',
+      anchors: [{ name: '도쿄돔 콘서트', time, endTime, location: '도쿄돔' }] }] }), 'ko');
+  assert.match(prompt('18:00', '21:00'), /Dinner on this day: the fixed appointment at 18:00 covers the usual dinner time; unless it is itself a meal, include a restaurant meal \(category restaurant, not a cafe\) starting between 16:30 and 16:45 so it ends before it\./);
+  assert.match(prompt('19:00', '21:00'), /starting between 17:15 and 17:45 so it ends before it/);
+  // A later appointment leaves the usual window free; a day starting too late for a meal before it keeps the old line.
+  assert.match(prompt('20:00', '22:00'), /include one starting between 18:00 and 18:30 rather than skip it/);
+  assert.doesNotMatch(prompt('18:00', '21:00', '16:40'), /covers the usual dinner time/);
 });
 
 test('each day lists the trip city sunset and asks outdoor walks to end by it (Sapporo Dec: park 14:37-16:37)', () => {

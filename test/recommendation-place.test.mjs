@@ -345,7 +345,7 @@ test('server schema and prompt require intent, not model-generated business iden
   const styled=buildPrompt(sanitizePlannerRequest({date:['2026-10-20'],theme:'activity',budget:'budget'}),'ko');
   assert.match(styled,/relative price level/);
   assert.match(styled,/Do not promise equipment rental, classes or bookable experiences/);
-  assert.match(styled,/prefer a theme-defining visit over an extra cafe/);
+  assert.match(styled,/prefer one that fits the theme over another cafe/);
   assert.doesNotMatch(styled,/under ₩10,000 per meal/);
 });
 

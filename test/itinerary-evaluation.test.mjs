@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluate } from '../scripts/evaluate-itinerary.mjs';
-import { cases, multidayCases } from '../scripts/itinerary-evaluation-cases.mjs';
+import { cases, multidayCases, overseasCases } from '../scripts/itinerary-evaluation-cases.mjs';
+import { createRequire } from 'node:module';
 import { findPlannerRequestIssue } from '../functions/planner-request-validation.mjs';
 import { fitMeasuredSchedule } from '../src/domains/itinerary/services/itinerary-end-fit.mjs';
 
@@ -31,6 +32,16 @@ test('new four-day measurements use three explicit overnight boundaries', () => 
       assert.equal(request.dailyData[i].endLocation,request.overnightLocations[i]);
       assert.equal(request.dailyData[i+1].startLocation,request.overnightLocations[i]);
     }
+  }
+});
+
+test('overseas cases are valid requests that reach the city-only prompt rules', () => {
+  const { sanitizePlannerRequest } = createRequire(import.meta.url)('../functions/itinerary-prompt.js');
+  assert.equal(overseasCases.length, 5);
+  for (const { id, request } of overseasCases) {
+    assert.equal(findPlannerRequestIssue(request), null, id);
+    // A sunset is only computed for a known trip city, so it proves the city reached the prompt.
+    assert.ok(sanitizePlannerRequest(request).dailyData.every(day => day.sunset), id);
   }
 });
 
