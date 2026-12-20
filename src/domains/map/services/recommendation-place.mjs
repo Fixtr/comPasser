@@ -50,8 +50,9 @@ export const namesLandmark = (place, landmark) => {
 };
 // Google may answer in the local language ("Bán đảo Sơn Trà" for "Son Tra Peninsula"), so either name counts.
 export const namesSight = (place, intent) => [intent?.landmark, intent?.landmarkLocal].some(name => name && namesLandmark(place, name));
-// A named sight is typed by what it is, not by the visit's category: Sơn Trà is a natural_feature, not a park.
-const SIGHT_TYPES = ['park', 'museum', 'tourist_attraction', 'natural_feature', 'historical_landmark', 'monument', 'national_park'];
+// A named sight is typed by what it is, not by the visit's category: Sơn Trà is a natural_feature, not a park, and 린응사
+// is a place_of_worship.
+const SIGHT_TYPES = ['park', 'museum', 'tourist_attraction', 'natural_feature', 'historical_landmark', 'monument', 'national_park', 'place_of_worship'];
 
 export const intentKey = intent => JSON.stringify(normalizePlaceIntent(intent));
 
@@ -107,12 +108,14 @@ export function selectRecommendation(places, intent, center, excluded = new Set(
 export function reusableRecommendation(item, center, cityId = '') {
   const saved = item.verifiedPlace;
   const place = normalizeSelectedPlace(saved);
-  // Only a pick that carries the landmark's name came from the city-wide search; a purpose pick keeps the 5 km rule.
-  const area = namesSight(place, normalizePlaceIntent(item.placeIntent)) ? landmarkArea(cityId, center) : null;
+  // Only a pick from the city-wide name search keeps the city radius; a purpose pick keeps the 5 km rule. namedSight marks a
+  // pick confirmed by both names, whose Google name may carry neither.
+  const area = saved?.namedSight || namesSight(place, normalizePlaceIntent(item.placeIntent)) ? landmarkArea(cityId, center) : null;
   return place && center && saved.source === 'google_places' && saved.intentKey === intentKey(item.placeIntent) &&
     saved.category === normalizePlaceIntent(item.placeIntent)?.category && saved.centerPlaceId === center.placeId &&
     distanceMeters(area?.center || center, place) <= (area?.meters ?? RECOMMENDATION_RADIUS_METERS) ? { ...place,
-      source: saved.source, category: saved.category, intentKey: saved.intentKey, centerPlaceId: saved.centerPlaceId } : null;
+      source: saved.source, category: saved.category, intentKey: saved.intentKey, centerPlaceId: saved.centerPlaceId,
+      ...(saved.namedSight && { namedSight: true }) } : null;
 }
 
 export function recommendationFields(item, verifiedPlace) {

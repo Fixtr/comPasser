@@ -6,6 +6,9 @@ import { isAirportName } from '../../planner/services/flight-arrival.mjs';
 
 /** Places 요청에 실을 수 있는 언어. 그 밖의 값은 한국어로 떨어진다. */
 const SUPPORTED_LANGUAGES = new Set(['ko', 'en']);
+// A sight's local name is searched in the trip country's language: "Cầu Rồng" asked in Korean found a road named after the
+// bridge, asked in Vietnamese the bridge itself. Keys are the countries in functions/travel-region.mjs.
+const COUNTRY_LANGUAGES = { KR: 'ko', JP: 'ja', TW: 'zh-TW', TH: 'th', VN: 'vi', SG: 'en', US: 'en', GB: 'en', FR: 'fr', IT: 'it', ES: 'es' };
 const BUDGET_PRICE_LEVELS = {
     budget: new Set(['FREE', 'INEXPENSIVE']),
     standard: new Set(['INEXPENSIVE', 'MODERATE']),
@@ -170,29 +173,41 @@ export class GeocodingService {
                         return null;
                     };
                     // A named sight is the model's real pick (Da Nang 12-20: "오행산 동굴 탐험" searched as "동굴 탐험" became a
-                    // downtown street). Only a result carrying that name counts, so an invented name falls back to the purpose.
+                    // downtown street). Only a result carrying that name, or confirmed by the local name below, counts, so an invented name
+                    // falls back to the purpose.
                     if (intent.landmark) {
                         const area = landmarkArea(cityId, center);
-                        const result = await this.Place.searchByText({
-                            textQuery: intent.landmark,
-                            language: this.resolveLanguage(), region: this.countryCode.toLowerCase(),
-                            // Biased to the day's center so a generic name ("한강공원") ranks the nearest one first; Places caps
-                            // a bias circle at 50 km.
-                            locationBias: { center: { lat: center.lat, lng: center.lng }, radius: Math.min(area.meters, 50000) },
-                            fields, maxResultCount: 5,
-                        });
-                        const places = Array.isArray(result.places) ? result.places : [];
-                        count += places.length;
-                        for (const candidate of places) {
+                        const searchSight = async (textQuery, language = this.resolveLanguage()) => {
+                            const result = await this.Place.searchByText({
+                                textQuery,
+                                language, region: this.countryCode.toLowerCase(),
+                                // Biased to the day's center so a generic name ("한강공원") ranks the nearest one first; Places
+                                // caps a bias circle at 50 km.
+                                locationBias: { center: { lat: center.lat, lng: center.lng }, radius: Math.min(area.meters, 50000) },
+                                fields, maxResultCount: 5,
+                            });
+                            const places = Array.isArray(result.places) ? result.places : [];
+                            count += places.length;
+                            return places;
+                        };
+                        const places = await searchSight(intent.landmark);
+                        let named = places.filter(candidate => namesSight(normalizeSelectedPlace(candidate), intent));
+                        let namedSight = false;
+                        // Google may answer in a third language (미케비치 → "My Khe Beach"). Both names finding the same place
+                        // first confirms it; an invented name rarely leads both searches to one place.
+                        if (!named.length && places.length && intent.landmarkLocal && intent.landmarkLocal !== intent.landmark) {
+                            const local = await searchSight(intent.landmarkLocal, COUNTRY_LANGUAGES[this.countryCode]);
+                            if (local[0]?.id === places[0].id) [named, namedSight] = [[places[0]], true];
+                        }
+                        for (const candidate of named) {
                             const snapshot = normalizeSelectedPlace(candidate);
-                            if (!namesSight(snapshot, intent)) continue;
                             // The same paraphrase rule as the purpose search below: a same-day must-visit is not a new visit.
                             if (anchors.some(stop => stop.placeId === snapshot.placeId) || isSameLandmark(snapshot, anchors, intent.category)) {
                                 rejected.anchor = 1;
                                 return { place: null, rejected, count };
                             }
                             const place = selectRecommendation([candidate], intent, center, excluded, rejected, this.countryCode, stops, area);
-                            if (place && await openAtVisit(place)) return { place, rejected, count };
+                            if (place && await openAtVisit(place)) return { place: namedSight ? { ...place, namedSight } : place, rejected, count };
                         }
                     }
                     // A long AI phrase often yields no usable place. Retry once

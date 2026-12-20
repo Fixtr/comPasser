@@ -16,12 +16,13 @@ const street = place('bachdang', '박당 거리', 16.0734, 108.2247);
 const cave = (landmark, extra = {}) => ({ type:'leisure', time:'15:00', endTime:'17:00', title:'오행산 동굴 탐험', location:'Da Nang, Vietnam',
   placeIntent:{ purpose:'동굴 탐험', category:'tourist_attraction', nearLocation:'Da Nang, Vietnam', landmark, ...extra } });
 function geocoder(byQuery) {
-  const queries = [];
-  const service = new GeocodingService({ importLibrary:async () => ({ Place:{ searchByText:async ({ textQuery }) => {
+  const queries = [], languages = [];
+  const service = new GeocodingService({ importLibrary:async () => ({ Place:{ searchByText:async ({ textQuery, language }) => {
     queries.push(textQuery);
+    languages.push(language);
     return { places:byQuery[textQuery] || [] };
   } } }) }, { countryCode:'VN' });
-  return { service, queries };
+  return { service, queries, languages };
 }
 
 test('a named sight is searched by its name first and may lie anywhere in the trip city', async () => {
@@ -138,4 +139,44 @@ test('the local name is kept only beside a landmark', () => {
   // Only Latin tone marks fold: kana voicing still tells パリ from バリ, and half-width kana still equal full-width.
   assert.equal(namesLandmark({ displayName:'バリ' }, 'パリ'), false);
   assert.equal(namesLandmark({ displayName:'ｶﾞﾝﾀﾞﾑ' }, 'ガンダム'), true);
+});
+
+// Production Da Nang 12-21 (gemini-3.8-flash): the model named 린응사 and 미케비치 correctly, but both became other places.
+// Google typed 린응사 place_of_worship, and answered 미케비치 in a third language, "My Khe Beach".
+const temple = (types = ['place_of_worship', 'point_of_interest', 'establishment']) => place('linhung', 'Linh Ung Pagoda', 16.1003, 108.2779, types);
+const pagoda = { type:'attraction', time:'10:00', endTime:'12:00', title:'린응사', location:'Da Nang, Vietnam',
+  placeIntent:{ purpose:'조용한 사찰 산책', category:'tourist_attraction', nearLocation:'Da Nang, Vietnam', landmark:'린응사', landmarkLocal:'Chùa Linh Ứng' } };
+
+test('a temple is a sight, though Google types it a place of worship', async () => {
+  const { service, queries } = geocoder({ '린응사':[place('linhung', '린응사', 16.1003, 108.2779, ['place_of_worship', 'establishment'])], '조용한 사찰 산책':[street] });
+  const [, result] = await service.geocodeSchedule([departure, pagoda, arrival], '', [], null, 'VN', 'danang');
+  assert.equal(result.verifiedPlace.placeId, 'linhung');
+  assert.deepEqual(queries, ['린응사']);
+});
+
+// Google answered 용다리 as "Dragon Bridge"; "Cầu Rồng" asked in Korean found a road, asked in Vietnamese the same bridge.
+test('a sight Google names in a third language is confirmed when both names find it first', async () => {
+  const { service, queries, languages } = geocoder({ '린응사':[temple()], 'Chùa Linh Ứng':[temple()], '조용한 사찰 산책':[street] });
+  const [, result] = await service.geocodeSchedule([departure, pagoda, arrival], '', [], null, 'VN', 'danang');
+  assert.equal(result.verifiedPlace.placeId, 'linhung');
+  assert.deepEqual(queries, ['린응사', 'Chùa Linh Ứng']);
+  assert.deepEqual(languages, ['ko', 'vi']);
+  // About 6.6 km from the My Khe departure: reopened, it keeps the city radius instead of the 5 km purpose rule.
+  const again = geocoder({});
+  const [, reused] = await again.service.geocodeSchedule([departure, { ...pagoda, verifiedPlace:result.verifiedPlace }, arrival], '', [], null, 'VN', 'danang');
+  assert.equal(reused.verifiedPlace.placeId, 'linhung');
+  assert.equal(reused.verifiedPlace.namedSight, true);
+  assert.deepEqual(again.queries, []);
+});
+
+test('two names that lead to different places confirm neither', async () => {
+  const other = place('other', 'Some Pagoda', 16.08, 108.22, ['place_of_worship']);
+  const { service, queries } = geocoder({ '린응사':[temple()], 'Chùa Linh Ứng':[other, temple()], '조용한 사찰 산책':[street] });
+  const [, result] = await service.geocodeSchedule([departure, pagoda, arrival], '', [], null, 'VN', 'danang');
+  assert.equal(result.verifiedPlace.placeId, 'bachdang');
+  assert.deepEqual(queries, ['린응사', 'Chùa Linh Ứng', '조용한 사찰 산책']);
+  // A Korean trip repeats the Korean name as the local one: no second search.
+  const same = geocoder({ '오행산':[temple()], '동굴 탐험':[street] });
+  await same.service.geocodeSchedule([departure, cave('오행산', { landmarkLocal:'오행산' }), arrival], '', [], null, 'VN', 'danang');
+  assert.deepEqual(same.queries, ['오행산', '동굴 탐험']);
 });
