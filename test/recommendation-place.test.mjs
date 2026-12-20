@@ -327,7 +327,12 @@ test('server schema and prompt require intent, not model-generated business iden
   const {ITINERARY_SCHEMA,buildPrompt,sanitizePlannerRequest}=createRequire(import.meta.url)('../functions/itinerary-prompt.js');
   const schema=ITINERARY_SCHEMA.properties.days.items.properties.scheduleItems.items;
   assert.ok(schema.required.includes('placeIntent'));
+  // The named sight is optional and searched first by the app; purpose stays a name-free fallback phrase.
+  assert.equal(schema.properties.placeIntent.properties.landmark.type,'STRING');
+  assert.ok(!schema.properties.placeIntent.required.includes('landmark'));
   const prompt=buildPrompt(sanitizePlannerRequest({date:['2026-10-20']}),'ko');
+  assert.match(prompt,/placeIntent\.landmark: for a park, museum or tourist_attraction visit about one well-known sight/);
+  assert.match(prompt,/never a restaurant, cafe, shop, hotel or other business name/);
   assert.match(prompt,/Google Places selects the actual venue/);
   assert.match(prompt,/Google route results are the sole source of transport facts/);
   assert.match(prompt,/Never put public-transit, train, taxi or other transport fares/);

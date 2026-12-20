@@ -1,6 +1,6 @@
 import { matchesPlaceIdentity, matchesPlaceArea, schedulePlaceName } from './place-match.mjs';
 import { normalizeSelectedPlace } from '../../planner/services/selected-place.mjs';
-import { RECOMMENDATION_RADIUS_METERS, distanceMeters, isFixedPlace, isSameLandmark, normalizePlaceIntent, recommendationCenters, recommendationFields, reusableRecommendation, selectRecommendation } from './recommendation-place.mjs';
+import { RECOMMENDATION_RADIUS_METERS, distanceMeters, isFixedPlace, isSameLandmark, landmarkArea, namesLandmark, normalizePlaceIntent, recommendationCenters, recommendationFields, reusableRecommendation, selectRecommendation } from './recommendation-place.mjs';
 import { assessVisitHours, lookupPlaceHours } from '../../itinerary/services/itinerary-hours.mjs';
 import { isAirportName } from '../../planner/services/flight-arrival.mjs';
 
@@ -139,7 +139,7 @@ export class GeocodingService {
         return resolved ? resolved.latLng : null;
     }
 
-    async resolveRecommendation(item, center, excluded, timeoutMs = 6000, date = '', biasCenter = center, budget = null, stops = []) {
+    async resolveRecommendation(item, center, excluded, timeoutMs = 6000, date = '', biasCenter = center, budget = null, stops = [], cityId = '') {
         const intent = normalizePlaceIntent(item.placeIntent);
         if (!intent || !center) {
             item.unresolvedReason = intent ? 'missing-center' : 'invalid-intent';
@@ -153,7 +153,7 @@ export class GeocodingService {
                     const wantedPrices = ['restaurant', 'cafe'].includes(intent.category)
                         ? BUDGET_PRICE_LEVELS[budget] : null;
                     const priceFits = details => !wantedPrices || !details?.priceLevel || wantedPrices.has(details.priceLevel);
-                    const saved = reusableRecommendation(item, center);
+                    const saved = reusableRecommendation(item, center, cityId);
                     // Hours and price were checked when it was chosen; a re-check against later-fitted
                     // times would swap or drop it unseen. The timeline shows its hours warning instead.
                     if (saved && !excluded.has(saved.placeId) && !isSameLandmark(saved, stops, saved.category)) return { place: saved, rejected: {}, count: 0 };
@@ -161,6 +161,40 @@ export class GeocodingService {
                     const rejected = {};
                     let unknownPricePlace = null;
                     let count = 0;
+                    const anchors = stops.filter(stop => stop.anchor);
+                    const fields = ['id', 'displayName', 'formattedAddress', 'location', 'types', 'businessStatus', 'addressComponents'];
+                    const openAtVisit = async place => {
+                        const details = date ? await this.getHours(place.placeId) : null;
+                        if (!['closed', 'conflict'].includes(date ? assessVisitHours(item, date, details) : 'unknown')) return details || {};
+                        rejected.hours = (rejected.hours || 0) + 1;
+                        return null;
+                    };
+                    // A named sight is the model's real pick (Da Nang 12-20: "오행산 동굴 탐험" searched as "동굴 탐험" became a
+                    // downtown street). Only a result carrying that name counts, so an invented name falls back to the purpose.
+                    if (intent.landmark) {
+                        const area = landmarkArea(cityId, center);
+                        const result = await this.Place.searchByText({
+                            textQuery: intent.landmark,
+                            language: this.resolveLanguage(), region: this.countryCode.toLowerCase(),
+                            // Biased to the day's center so a generic name ("한강공원") ranks the nearest one first; Places caps
+                            // a bias circle at 50 km.
+                            locationBias: { center: { lat: center.lat, lng: center.lng }, radius: Math.min(area.meters, 50000) },
+                            fields, maxResultCount: 5,
+                        });
+                        const places = Array.isArray(result.places) ? result.places : [];
+                        count += places.length;
+                        for (const candidate of places) {
+                            const snapshot = normalizeSelectedPlace(candidate);
+                            if (!namesLandmark(snapshot, intent.landmark)) continue;
+                            // The same paraphrase rule as the purpose search below: a same-day must-visit is not a new visit.
+                            if (anchors.some(stop => stop.placeId === snapshot.placeId) || isSameLandmark(snapshot, anchors, intent.category)) {
+                                rejected.anchor = 1;
+                                return { place: null, rejected, count };
+                            }
+                            const place = selectRecommendation([candidate], intent, center, excluded, rejected, this.countryCode, stops, area);
+                            if (place && await openAtVisit(place)) return { place, rejected, count };
+                        }
+                    }
                     // A long AI phrase often yields no usable place. Retry once
                     // with its type, keeping the same trusted center and checks.
                     const fallback = {
@@ -174,15 +208,13 @@ export class GeocodingService {
                             includedType: intent.category, useStrictTypeFiltering: true,
                             // A circle the size of the hard distance limit, so fewer results are discarded.
                             locationBias: { center: { lat: biasCenter.lat, lng: biasCenter.lng }, radius: RECOMMENDATION_RADIUS_METERS },
-                            fields: ['id', 'displayName', 'formattedAddress', 'location', 'types', 'businessStatus', 'addressComponents'],
-                            maxResultCount: 10,
+                            fields, maxResultCount: 10,
                         });
                         const places = Array.isArray(result.places) ? result.places : [];
                         count += places.length;
                         // The AI's own phrase finds a same-day must-visit first: a paraphrase of that stop, not a new
                         // visit (Sapporo "시계탑 보기" became the TV Tower). Meals near a stop are real meals.
                         const top = query === intent.purpose && !['restaurant', 'cafe'].includes(intent.category) && normalizeSelectedPlace(places[0]);
-                        const anchors = stops.filter(stop => stop.anchor);
                         if (top && (anchors.some(stop => stop.placeId === top.placeId) || isSameLandmark(top, anchors, intent.category))) {
                             rejected.anchor = 1;
                             return { place: null, rejected, count };
@@ -197,12 +229,9 @@ export class GeocodingService {
                         for (const candidate of places) {
                             const place = selectRecommendation([candidate], intent, center, excluded, rejected, this.countryCode, stops);
                             if (!place) continue;
-                            const details = date ? await this.getHours(place.placeId) : null;
-                            const status = date ? assessVisitHours(item, date, details) : 'unknown';
-                            if (['closed', 'conflict'].includes(status)) {
-                                rejected.hours = (rejected.hours || 0) + 1;
-                                continue;
-                            }
+                            const opened = await openAtVisit(place);
+                            if (!opened) continue;
+                            const details = date ? opened : null;
                             if (!priceFits(details)) {
                                 rejected.budget = (rejected.budget || 0) + 1;
                                 continue;
@@ -318,7 +347,7 @@ export class GeocodingService {
                     // A previous stop outside the radius (e.g. a skipped airport) would bias toward rejects.
                     const bias = nearestCenter?.index > index ? nearest
                         : nearest && previous && typeof previous.lat === 'number' && distanceMeters(previous, nearest) <= RECOMMENDATION_RADIUS_METERS ? previous : nearest;
-                    results[index] = await this.resolveRecommendation(item, nearest, excluded, Math.min(6000, deadline - Date.now()), date, bias, budget, stops);
+                    results[index] = await this.resolveRecommendation(item, nearest, excluded, Math.min(6000, deadline - Date.now()), date, bias, budget, stops, cityId);
                     const chosen = results[index]?.verifiedPlace;
                     if (chosen) {
                         excluded.add(chosen.placeId);

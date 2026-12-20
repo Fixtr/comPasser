@@ -139,3 +139,18 @@ or all candidates were filtered. API errors, timeouts and user-added stops stay
 unresolved for retry. Saved/shared snapshots retain unresolved cards. Unknown
 intermediate stops are not bridged by a direct route. Legacy recommendations
 without `placeIntent` retain strict named-place matching behavior.
+
+### Named sight (`placeIntent.landmark`, 2026-12-19)
+
+`placeIntent` may carry an optional `landmark` string: the well-known name of the one
+sight a `park`, `museum` or `tourist_attraction` visit is about (e.g. `오행산`). Other
+categories drop it, and an empty value is left out so earlier `intentKey`s are unchanged.
+The client searches the name first (biased to the day's center) and accepts only a result
+whose name contains it with at most three extra characters (a city prefix or an article)
+and that lies inside the trip city's radius
+(`functions/recommendation-cities.mjs`; 5 km around the day's center for an unknown city),
+with the usual type, country, closure, duplicate and hours checks. A result that is a
+same-day fixed stop drops the visit as a paraphrase. Otherwise the ordinary `purpose`
+search runs unchanged. `purpose` stays a name-free phrase. `verifiedPlace` keeps its
+shape; reuse measures a place carrying the landmark's name against the same city radius,
+and a purpose-search pick against the usual 5 km.

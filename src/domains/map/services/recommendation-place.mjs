@@ -21,9 +21,28 @@ export function recommendationCenters(centers, cityId) {
 
 export function normalizePlaceIntent(value) {
   if (!value || !PLACE_CATEGORIES.includes(value.category) || typeof value.purpose !== 'string' || !value.purpose.trim()) return null;
+  const landmark = LANDMARK_CATEGORIES.includes(value.category) && typeof value.landmark === 'string' ? value.landmark.trim().slice(0, 100) : '';
+  // Left out when empty, so intents saved before the field keep their intentKey.
   return { purpose: value.purpose.trim().slice(0, 200), category: value.category,
-    nearLocation: typeof value.nearLocation === 'string' ? value.nearLocation.trim().slice(0, 200) : '' };
+    nearLocation: typeof value.nearLocation === 'string' ? value.nearLocation.trim().slice(0, 200) : '', ...(landmark && { landmark }) };
 }
+
+// A named sight may lie anywhere in the trip city (Marble Mountains is 6.5 km from a My Khe hotel); a trip city the app
+// does not know keeps the usual radius around the day's center.
+export function landmarkArea(cityId, center) {
+  if (!Object.hasOwn(RECOMMENDATION_CITIES, cityId ?? '')) return center ? { center, meters: RECOMMENDATION_RADIUS_METERS } : null;
+  const [, cityLat, cityLng, km] = RECOMMENDATION_CITIES[cityId];
+  const [lat, lng] = CITY_DOWNTOWNS[cityId] || [cityLat, cityLng];
+  return { center: { lat, lng }, meters: km * 1000 };
+}
+
+// Google may add the city or an article ("다낭 오행산", "The Marble Mountains"). More than that is another sight that shares
+// the name (남산골한옥마을 for 남산, 오행산 석조 마을), and a shorter name inside the landmark (롯데월드 for 롯데월드타워) is too.
+const LANDMARK_NAME_EXTRA = 3;
+export const namesLandmark = (place, landmark) => {
+  const name = normalize(place?.displayName), wanted = normalize(landmark);
+  return Boolean(name && wanted) && name.includes(wanted) && name.length - wanted.length <= LANDMARK_NAME_EXTRA;
+};
 
 export const intentKey = intent => JSON.stringify(normalizePlaceIntent(intent));
 
@@ -50,7 +69,8 @@ export function isSameLandmark(place, stops, category) {
 
 // Bias alone does not restrict Google results. Apply a hard distance AND type
 // check after search, and accept only JSON-safe, identifiable physical places.
-export function selectRecommendation(places, intent, center, excluded = new Set(), rejected = null, countryCode = 'KR', stops = []) {
+// area ({ center, meters }) replaces the 5 km circle around center for a named sight; center still names the day's center.
+export function selectRecommendation(places, intent, center, excluded = new Set(), rejected = null, countryCode = 'KR', stops = [], area = null) {
   if (!center || !normalizePlaceIntent(intent)) return null;
   const reject = reason => {
     if (rejected) rejected[reason] = (rejected[reason] || 0) + 1;
@@ -68,18 +88,21 @@ export function selectRecommendation(places, intent, center, excluded = new Set(
     if (!place.types?.includes(intent.category)) return reject('type');
     if (['CLOSED_PERMANENTLY', 'CLOSED_TEMPORARILY'].includes(place.businessStatus)) return reject('closed');
     if (!place.addressComponents?.some(c => c.types?.includes('country') && c.shortText === countryCode)) return reject('country');
-    if (distanceMeters(center, snapshot) > RECOMMENDATION_RADIUS_METERS) return reject('distance');
+    if (distanceMeters(area?.center || center, snapshot) > (area?.meters ?? RECOMMENDATION_RADIUS_METERS)) return reject('distance');
     return [{ ...snapshot, source: 'google_places', category: intent.category,
       intentKey: intentKey(intent), centerPlaceId: center.placeId }];
   })[0] || null; // Text Search already ranks by relevance; distance is a hard limit, not a reranker.
 }
 
-export function reusableRecommendation(item, center) {
+export function reusableRecommendation(item, center, cityId = '') {
   const saved = item.verifiedPlace;
   const place = normalizeSelectedPlace(saved);
+  // Only a pick that carries the landmark's name came from the city-wide search; a purpose pick keeps the 5 km rule.
+  const landmark = normalizePlaceIntent(item.placeIntent)?.landmark;
+  const area = landmark && namesLandmark(place, landmark) ? landmarkArea(cityId, center) : null;
   return place && center && saved.source === 'google_places' && saved.intentKey === intentKey(item.placeIntent) &&
     saved.category === normalizePlaceIntent(item.placeIntent)?.category && saved.centerPlaceId === center.placeId &&
-    distanceMeters(center, place) <= RECOMMENDATION_RADIUS_METERS ? { ...place,
+    distanceMeters(area?.center || center, place) <= (area?.meters ?? RECOMMENDATION_RADIUS_METERS) ? { ...place,
       source: saved.source, category: saved.category, intentKey: saved.intentKey, centerPlaceId: saved.centerPlaceId } : null;
 }
 
