@@ -1,0 +1,202 @@
+{
+  "date": "2026-12-29",
+  "records": [
+    {
+      "case": "seoul-ko-any",
+      "run": 1,
+      "ms": 8466,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "문화역서울284",
+          "cityId": "seoul"
+        }
+      ],
+      "places": [
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "grounded",
+          "reason": "국립현대미술관 서울은 전통적인 건축 미학과 현대적인 유리 건물이 조화를 이루며 한국과 세계의 동시대 미술 흐름을 다채롭게 보여주는 도심 속 문화 예술 공간입니다"
+        },
+        {
+          "name": "서울식물원",
+          "kind": "grounded",
+          "reason": "서울식물원은 세계 각국의 식물이 자라는 거대한 온실과 다채로운 주제정원이 유기적으로 연결되어 도심 속에서 자연의 싱그러움을 느낄 수 있는 대규모 보타닉 공원입니다"
+        },
+        {
+          "name": "서울시립 북서울미술관",
+          "kind": "grounded",
+          "reason": "서울시립 북서울미술관은 자연 녹지와 어우러진 개방적인 건축 설계와 함께 지역 주민과 관람객이 일상 속에서 편안하게 문화 예술을 향유할 수 있도록 조성된 공공 미술관입니다"
+        },
+        {
+          "name": "에스팩토리",
+          "kind": "place-info",
+          "reason": "이벤트홀 · 성동구"
+        }
+      ]
+    },
+    {
+      "case": "seoul-ko-culture",
+      "run": 1,
+      "ms": 6172,
+      "rejected": [],
+      "places": [
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 한국의 선사시대부터 조선시대까지의 방대한 문화유산과 유물을 체계적으로 소장하고 전시하며, 거대한 건축물 내부에서 한국 역사의 흐름을 깊이 조감할 수 있는 대한민국의 대표적인 복합 문화 공간입니다"
+        },
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "grounded",
+          "reason": "국립현대미술관 서울은 경복궁 인근에 자리하여 조선시대 왕실 터와 전통 건축의 미학을 현대적이고 개방적인 공간 설계로 풀어낸 도심 속 동시대 미술 중심지입니다"
+        },
+        {
+          "name": "서울역사박물관",
+          "kind": "grounded",
+          "reason": "서울역사박물관은 조선시대부터 현대에 이르기까지 서울의 다채로운 역사와 도시 발자취를 보여주는 생활 문화 유물을 보존하며, 수도 서울의 정체성을 고스란히 담아내고 있습니다"
+        },
+        {
+          "name": "대한민국역사박물관",
+          "kind": "grounded",
+          "reason": "대한민국역사박물관은 광화문광장에 위치하여 개항기부터 대한민국이 이룩한 산업화와 민주화의 현대사적 격동기를 다양한 기록물과 함께 입체적으로 조명합니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-ko-any",
+      "run": 1,
+      "ms": 7734,
+      "rejected": [
+        {
+          "gate": "duplicate",
+          "detail": null,
+          "venue": "Tokyo Photographic Art Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "duplicate",
+          "detail": null,
+          "venue": "Roppongi Hills Mori Garden",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "duplicate",
+          "detail": null,
+          "venue": "Tokyo Midtown",
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [
+        {
+          "name": "Tokyo Photographic Art Museum",
+          "kind": "grounded",
+          "reason": "도쿄정사진미술관(Tokyo Photographic Art Museum)은 사진과 영상 매체를 전문적으로 다루며 동시대 예술을 조명하는 국내 최초의 국립 사진 미술관입니다"
+        },
+        {
+          "name": "Mōri Garden",
+          "kind": "grounded",
+          "reason": "롯폰기힐즈 모리 정원(Roppongi Hills Mori Garden)은 고층 빌딩 군 사이에 자리 잡아 전통적인 일본 정원의 조경미와 사계절 자연의 정취를 고스란히 간직하고 있는 도심 속 오아시스입니다"
+        },
+        {
+          "name": "Tokyo Midtown",
+          "kind": "grounded",
+          "reason": "도쿄 미드타운(Tokyo Midtown)은 고급 부티크와 갤러리뿐만 아니라 넓은 녹지 공간이 조화롭게 어우러져 도심 속 세련된 라이프스타일을 즐길 수 있는 복합 문화 공간입니다"
+        }
+      ]
+    },
+    {
+      "case": "danang-ko-food",
+      "run": 1,
+      "ms": 3394,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Quán Nhân",
+          "cityId": "danang"
+        }
+      ],
+      "places": [],
+      "failure": "recommendation-no-places"
+    },
+    {
+      "case": "bangkok-ko-indoor",
+      "run": 1,
+      "ms": 5193,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Bangkok Art and Culture Centre",
+          "cityId": "bangkok"
+        }
+      ],
+      "places": [
+        {
+          "name": "Museum Siam",
+          "kind": "grounded",
+          "reason": "뮤지엄 시암(Museum Siam)은 태국의 역사와 문화를 최첨단 기술과 대화형 전시를 통해 누구나 쉽고 재미있게 탐구할 수 있도록 구성된 독창적인 에듀테인먼트형 디스커버리 박물관입니다"
+        },
+        {
+          "name": "ICONSIAM",
+          "kind": "grounded",
+          "reason": "아이콘시암(ICONSIAM)은 짜오프라야 강변에 위치하여 웅장한 현대적 건축미와 함께 태국 전역 77개 주의 다양한 전통 음식을 실내에서 즐길 수 있는 거대한 복합 문화 쇼핑 공간입니다"
+        },
+        {
+          "name": "Jim Thompson House Museum",
+          "kind": "grounded",
+          "reason": "짐 토마스 하우스 뮤지엄(Jim Thompson House Museum)은 전통 태국식 티크 나무 가옥 구조 속에서 미국인 사업가 짐 톰슨이 수집한 다양한 아시아 고미술품과 전통 태국 실크 유산을 함께 감상할 수 있는 고요한 도심 속 문화 명소입니다"
+        },
+        {
+          "name": "Siam Discovery",
+          "kind": "grounded",
+          "reason": "방콕 시암 디스커버리(Siam Discovery)는 전통적인 쇼핑몰의 틀을 벗어나 혁신적인 디자이너 브랜드와 지속 가능한 라이프스타일 컨셉을 체험할 수 있도록 꾸며진 감각적인 실내 라이프스타일 공간입니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-en-any",
+      "run": 1,
+      "ms": 6644,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "WATARI-UM, The Watari Museum of Contemporary Art",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "duplicate",
+          "detail": null,
+          "venue": "Tokyo Photographic Art Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "duplicate",
+          "detail": null,
+          "venue": "Nezu Museum",
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [
+        {
+          "name": "Tokyo Photographic Art Museum",
+          "kind": "grounded",
+          "reason": "Tokyo Photographic Art Museum preserves a rich collection of national and international photographic works within its specialized multi-story exhibition spaces in Ebisu Garden Place"
+        },
+        {
+          "name": "Nezu Museum",
+          "kind": "grounded",
+          "reason": "Nezu Museum showcases an extensive private premodern Japanese and East Asian art collection housed in a striking building complemented by a sprawling traditional strolling garden"
+        },
+        {
+          "name": "The Shōtō Museum of Art",
+          "kind": "grounded",
+          "reason": "The Shoto Museum of Art presents diverse cultural exhibitions and sculpture displays within a distinctive architectural space designed by Seiichi Shirai in a quiet residential neighborhood of Shibuya"
+        }
+      ]
+    }
+  ]
+}

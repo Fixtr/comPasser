@@ -179,6 +179,42 @@ test('the search prompt leads with the search task and states the output languag
   assert.ok(text.split(rule).length>=3,lang);
  }
 });
+// Eval 12-21: Korean sentences about Tokyo used only the Korean name (도쿄 국립박물관), so the English Places name the
+// server looks for was missing and every venue failed. Overseas Korean sentences carry both names.
+test('a Korean search abroad asks for the Korean name followed by the Places name; at home the Korean name alone',async()=>{
+ const searchText=async data=>{const app=fixture();await app.run(data).catch(()=>{});return app.calls.find(c=>c.body?.tools).body.contents[0].parts[0].text;};
+ const tokyo=await searchText({...input,cityId:'tokyo',country:'JPN'});
+ assert.match(tokyo,/Korean name followed by the exact English Google Places name in parentheses, e\.g\. 네즈 미술관\(Nezu Museum\)/);
+ assert.doesNotMatch(tokyo,/창덕궁 rather than Changdeokgung Palace/);
+ const seoul=await searchText(input);
+ assert.match(seoul,/창덕궁 rather than Changdeokgung Palace/);
+ assert.doesNotMatch(seoul,/in parentheses, e\.g\./);
+});
+// Eval 12-21: the formatter listed one venue up to four times, using up the six slots.
+test('the formatter is asked to list each venue once',async()=>{
+ const app=fixture();await app.run();
+ assert.match(app.calls.find(c=>c.body?.generationConfig?.responseSchema).body.contents[0].parts[0].text,/List each venue once, with its best statement/);
+});
+// Eval 12-21: Places spelled real venues differently from the recommendation (word order, &, an added city name), and
+// 22 of 24 Places rejections were the right venue. Other wording differences still fail.
+test('a Places name matches across word order, & versus and, and an added trip city name',async()=>{
+ const shown=async(cityId,country,name,placeName)=>{
+  const city=RECOMMENDATION_CITIES[cityId],code=TRAVEL_REGIONS[country].countryCode;
+  const app=fixture({statements:[`${name} offers a long-standing collection worth a visit.`],candidates:[candidate(name)],
+   places:[{...venue(placeName),location:{latitude:city[1],longitude:city[2]},
+    addressComponents:[{types:['country'],shortText:code},{types:['administrative_area_level_1'],longText:city[0],shortText:city[0]}]}]});
+  return (await app.run({...input,cityId,country,lang:'en'}).catch(()=>({places:[]}))).places[0]?.place.displayName ?? null;
+ };
+ assert.equal(await shown('bangkok','THA','Bangkok National Museum','National Museum Bangkok'),'National Museum Bangkok');
+ assert.equal(await shown('bangkok','THA','Bangkok Art and Culture Centre','Bangkok Art & Culture Centre'),'Bangkok Art & Culture Centre');
+ assert.equal(await shown('danang','VNM','Thìa Gỗ Restaurant','Thìa Gỗ Restaurant Da Nang'),'Thìa Gỗ Restaurant Da Nang');
+ assert.equal(await shown('danang','VNM','Roots Plant-Based Cafe','Roots Plant-based Cafe - Da Nang'),'Roots Plant-based Cafe - Da Nang');
+ assert.equal(await shown('danang','VNM','Little Hanoi Egg Coffee','Little HaNoi Egg Coffee (Da Nang)'),'Little HaNoi Egg Coffee (Da Nang)');
+ // Another place name added, a two-word swap, or dropped words are still different venues.
+ assert.equal(await shown('danang','VNM','Little Hanoi Egg Coffee','Little HaNoi Egg Coffee (Hoi An)'),null);
+ assert.equal(await shown('bangkok','THA','Garden Tower','Tower Garden'),null);
+ assert.equal(await shown('bangkok','THA','SEA LIFE Bangkok Ocean World','SEA LIFE Bangkok'),null);
+});
 test('an answer without any Google search is retried once; a searched answer is not',async()=>{
  const searchCalls=app=>app.calls.filter(c=>c.body?.tools).length;
  const retried=fixture({grounding:n=>n>1});

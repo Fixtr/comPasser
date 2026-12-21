@@ -1,0 +1,470 @@
+{
+  "date": "2026-12-29",
+  "records": [
+    {
+      "case": "seoul-ko-any",
+      "run": 1,
+      "ms": 7232,
+      "candidates": 6,
+      "rejected": [],
+      "places": [
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 한국의 역사와 문화를 보여주는 방대한 유물을 소장하고 있으며, 선사시대부터 조선시대까지 아우르는 고고·미술·역사 문화재를 체계적으로 전시합니다"
+        },
+        {
+          "name": "동대문디자인플라자",
+          "kind": "grounded",
+          "reason": "동대문디자인플라자는 세계적인 건축가 자하 하디드가 설계한 유기적인 곡선 형태의 은빛 외관이 특징이며, 도심 속에서 최신 디자인 트렌드와 전시를 만날 수 있는 복합문화공간입니다"
+        },
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "grounded",
+          "reason": "국립현대미술관 서울은 도심 속 개방형 구조의 건축 설계가 돋보이며, 한국 현대미술의 흐름을 보여주는 다채로운 소장품과 실험적인 동시대 미술 전시를 선보입니다"
+        },
+        {
+          "name": "서울시립 북서울미술관",
+          "kind": "grounded",
+          "reason": "서울시립 북서울미술관은 자연 친화적인 녹지 공간과 어우러진 현대적인 건축물을 자랑하며, 지역 주민과 방문객이 함께 즐길 수 있는 동시대 미술 및 국제 교류전을 운영합니다"
+        }
+      ]
+    },
+    {
+      "case": "seoul-ko-culture",
+      "run": 1,
+      "ms": 7563,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "duplicate",
+          "detail": null,
+          "venue": "국립중앙박물관",
+          "cityId": "seoul"
+        }
+      ],
+      "places": [
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 선사부터 현대까지 방대한 한국 역사 유물과 문화재를 소장하며, 동서양 문화를 아우르는 폭넓은 전시와 세련된 건축적 공간을 자랑합니다"
+        },
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "grounded",
+          "reason": "국립현대미술관 서울은 도심 속 개방형 건축 구조를 바탕으로 미디어 아트, 설치 미술, 건축 등 현대 미술의 경계를 확장하는 다양한 실험적 동시대 예술을 선보입니다"
+        },
+        {
+          "name": "리움미술관",
+          "kind": "grounded",
+          "reason": "리움미술관은 마리오 보타, 장 누벨, 렘 콜하스가 각각 설계한 독창적인 건축물 속에서 고미술의 정수와 세계적인 현대 미술 거장들의 작품을 유기적으로 연결해 보여줍니다"
+        },
+        {
+          "name": "서울공예박물관",
+          "kind": "grounded",
+          "reason": "서울공예박물관은 옛 풍문여고 부지의 역사적 건축물을 리모델링하여 전통 공예부터 현대 디자인, 자수와 직물, 도자기에 이르는 방대한 공예 유산과 지식을 연구·전시하는 국내 최초의 공예 전문 박물관입니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-ko-any",
+      "run": 1,
+      "ms": 5182,
+      "candidates": 3,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "teamLab Planets TOKYO",
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [
+        {
+          "name": "Mori Art Museum",
+          "kind": "grounded",
+          "reason": "모리 미술관(Mori Art Museum)은 도심 속 고층 빌딩 상층부에 위치하여 현대 미술을 감상하며 환상적인 도시 전망을 함께 즐길 수 있는 세계적인 문화 공간입니다"
+        },
+        {
+          "name": "Omotesando",
+          "kind": "grounded",
+          "reason": "오모테산도(Omotesando)는 독창적인 현대 건축물과 세계적인 패션 브랜드 및 세련된 카페들이 가득해 도심 속에서 여유롭게 거닐며 쇼핑과 지역 탐방을 즐기기에 좋은 거리입니다"
+        }
+      ]
+    },
+    {
+      "case": "danang-ko-food",
+      "run": 1,
+      "ms": 6271,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Bep Cuon",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Thia Go",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Quán Nhân",
+          "cityId": "danang"
+        }
+      ],
+      "places": [
+        {
+          "name": "Nhà hàng Madame Lân",
+          "kind": "grounded",
+          "reason": "냐 항 마담 란(Nhà hàng Madame Lân)은 전통 베트남 건축 양식의 넓은 공간에서 다채로운 지역 향토 음식과 합리적인 가격의 로컬 메뉴를 제공합니다"
+        },
+        {
+          "name": "Vietnom Local Eatery",
+          "kind": "grounded",
+          "reason": "비엣놈 로컬 이터리(VietNom Local Eatery)는 미케 비치 인근에서 신선한 현지 허브와 열대 과일을 활용해 현대적으로 재해석한 창의적인 베트남 요리를 선보입니다"
+        },
+        {
+          "name": "Trình cà phê",
+          "kind": "grounded",
+          "reason": "트린 카페(Trình Cà Phê)는 아늑하고 소박한 인테리어 속에서 독특한 아보카도 커피를 비롯한 베트남 전통 커피를 즐길 수 있는 카페입니다"
+        }
+      ]
+    },
+    {
+      "case": "bangkok-ko-indoor",
+      "run": 1,
+      "ms": 6221,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Bangkok Art and Culture Centre",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Bangkok National Museum",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "MELAND Bangkok",
+          "cityId": "bangkok"
+        }
+      ],
+      "places": [
+        {
+          "name": "Museum Siam",
+          "kind": "grounded",
+          "reason": "뮤지엄 시암(Museum Siam)은 신고전주의 양식의 건물 속에서 태국의 역사와 정체성을 인터랙티브한 디지털 전시와 체험형 콘텐츠로 풀어내는 디스커버리 뮤지엄입니다"
+        },
+        {
+          "name": "ICONSIAM",
+          "kind": "grounded",
+          "reason": "아이콘시암(ICONSIAM)은 세계적인 브랜드 상점과 실내 플로팅 마켓 콘셉트의 공간이 조화를 이루는 대형 복합 쇼핑 문화 공간입니다"
+        },
+        {
+          "name": "Jim Thompson House Museum",
+          "kind": "grounded",
+          "reason": "짐 토머스 하우스 뮤지엄(Jim Thompson House Museum)은 전통 태국식 티크나무 가옥들로 이루어져 있으며, 창립자가 수집한 동남아시아 골동품과 예술품을 전시합니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-en-any",
+      "run": 1,
+      "ms": 7182,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Rikugien Garden",
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [
+        {
+          "name": "Tokyo Skytree",
+          "kind": "grounded",
+          "reason": "Tokyo Skytree is a neo-futuristic broadcasting and observation tower soaring 634 meters high, making it the world's tallest tower and featuring dual observation decks with panoramic views across the Kanto region"
+        },
+        {
+          "name": "Hamarikyu Gardens",
+          "kind": "grounded",
+          "reason": "Hama-rikyu Gardens is a historic Edo-period strolling garden featuring a tidal pond that draws seawater directly from Tokyo Bay and a traditional teahouse resting on a central island"
+        },
+        {
+          "name": "Nezu Museum",
+          "kind": "grounded",
+          "reason": "Nezu Museum is a private cultural institution designed by Kengo Kuma with a bamboo-lined approach, housing a vast collection of pre-modern Japanese and East Asian art alongside a tranquil traditional landscape garden"
+        },
+        {
+          "name": "Tokyo Metropolitan Art Museum",
+          "kind": "grounded",
+          "reason": "Tokyo Metropolitan Art Museum is a prominent public gallery designed by modernist architect Kunio Maekawa, featuring spacious brick-lined public voids and a diverse permanent collection of sculptures alongside major thematic exhibitions"
+        }
+      ]
+    },
+    {
+      "case": "seoul-ko-any",
+      "run": 2,
+      "ms": 7793,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "duplicate",
+          "detail": null,
+          "venue": "국립현대미술관 서울",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "duplicate",
+          "detail": null,
+          "venue": "국립현대미술관 서울",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "duplicate",
+          "detail": null,
+          "venue": "국립현대미술관 서울",
+          "cityId": "seoul"
+        }
+      ],
+      "places": [
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "grounded",
+          "reason": "국립현대미술관 서울은 전통과 현대가 조화되는 경복궁 인근 삼청로에 자리 잡고 있으며, 개방형 마당과 독창적인 건축 설계로 도시 속에서 예술을 자연스럽게 접할 수 있는 복합 문화 공간입니다"
+        },
+        {
+          "name": "국립현대미술관 덕수궁",
+          "kind": "grounded",
+          "reason": "국립현대미술관 덕수궁관은 대한제국기의 역사적 숨결이 서린 덕수궁 내 석조전 서측에 위치하여, 고풍스러운 석조 건축물 속에서 한국 근대미술의 흐름을 깊이 있게 조망할 수 있는 유서 깊은 전시 공간입니다"
+        },
+        {
+          "name": "동대문디자인플라자",
+          "kind": "grounded",
+          "reason": "DDP(동대문디자인플라자)는 자하 하디드의 유려한 곡선형 비정형 건축미가 돋보이는 세계 최대 규모의 3차원 삼차원 건축물로, 서울의 미래지향적인 디자인과 트렌드를 이끄는 복합 문화 플랫폼입니다"
+        }
+      ]
+    },
+    {
+      "case": "seoul-ko-culture",
+      "run": 2,
+      "ms": 6774,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "서울시립미술관 서소문본관",
+          "cityId": "seoul"
+        }
+      ],
+      "places": [
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 선사부터 현대에 이르는 방대한 한국 역사 문화 유산을 체계적으로 소장하고 전시하며, 거대한 규모의 상설 전시 공간과 첨단 디지털 실감 영상 관람 환경을 갖추고 있습니다"
+        },
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "grounded",
+          "reason": "국립현대미술관 서울은 전통과 현대가 어우러진 도심 속 열린 미술관으로, 한국 현대미술의 최전선에 있는 실험적인 설치 작품과 다채로운 국제 교류전을 선보입니다"
+        },
+        {
+          "name": "리움미술관",
+          "kind": "grounded",
+          "reason": "리움미술관은 고유의 건축 미학이 돋보이는 공간에서 한국의 국보급 전통 미술품과 전 세계 동시대 현대미술의 흐름을 아우르는 수려한 컬렉션을 동시에 조명합니다"
+        },
+        {
+          "name": "국립민속박물관",
+          "kind": "grounded",
+          "reason": "국립민속박물관은 한국인의 전통적인 의식주 생활사와 세시풍속에 얽힌 다채로운 민속 자료를 영구적으로 보존하고 전시하여 우리 민족의 생활 문화를 깊이 있게 보여줍니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-ko-any",
+      "run": 2,
+      "ms": 7948,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Nezu Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Ota Memorial Museum of Art",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Mitsui Memorial Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Tokyo Photographic Art Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Mori Art Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Museum of Contemporary Art Tokyo",
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [],
+      "failure": "recommendation-no-places"
+    },
+    {
+      "case": "danang-ko-food",
+      "run": 2,
+      "ms": 6280,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Mì Quảng Bà Mua",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Hải sản Bé Mặn",
+          "cityId": "danang"
+        }
+      ],
+      "places": [
+        {
+          "name": "Bánh Xèo Bà Dưỡng",
+          "kind": "grounded",
+          "reason": "바 즈엉(Bánh Xèo Bà Dưỡng)은 골목 안쪽에 위치하여 진한 풍미의 바삭한 반쎄오와 넴루이를 저렴한 가격으로 선보이는 현지인과 여행객 모두에게 사랑받는 유명 식당입니다"
+        },
+        {
+          "name": "Bắc Mỹ An Market",
+          "kind": "grounded",
+          "reason": "북미안 시장(Bắc Mỹ An Market)은 싱싱한 아보카도와 코코넛 아이스크림을 저렴하게 맛볼 수 있는 현지 시장 내의 활기찬 푸드 코트 공간입니다"
+        },
+        {
+          "name": "Bún chả cá 109",
+          "kind": "grounded",
+          "reason": "분 짜 카 109(Bún Chả Cá 109)는 감칠맛 나는 생선 어묵과 시원한 육수가 어우러진 전통 중부식 어묵 쌀국수를 전문으로 다루어 미식가들의 발길이 끊이지 않는 곳입니다"
+        },
+        {
+          "name": "Nhà hàng Madame Lân",
+          "kind": "grounded",
+          "reason": "마담 란(Madame Lân)은 전통 등불이 빛나는 아늑한 중당과 함께 스프링롤, 반쎄오 등 다채롭고 정갈한 베트남 남북부 요리를 편안하게 맛볼 수 있는 인기 레스토랑입니다"
+        }
+      ]
+    },
+    {
+      "case": "bangkok-ko-indoor",
+      "run": 2,
+      "ms": 7118,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Bangkok Art and Culture Centre",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Bangkok National Museum",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "The Erawan Museum",
+          "cityId": "bangkok"
+        }
+      ],
+      "places": [
+        {
+          "name": "Jim Thompson House Museum",
+          "kind": "grounded",
+          "reason": "짐 톰슨 하우스 박물관(Jim Thompson House Museum)은 전통 태국식 목조 가옥 구조 속에서 실내 가이드 투어를 통해 태국 전통 직물과 고유의 건축 양식을 깊이 있게 살펴볼 수 있는 공간입니다"
+        },
+        {
+          "name": "ICONSIAM",
+          "kind": "grounded",
+          "reason": "아이콘시암(ICONSIAM)은 차오프라야 강변에 자리 잡은 대형 실내 복합 문화 공간으로, 세계적인 브랜드 쇼핑과 함께 실내에서 전통 태국 시장의 분위기를 즐길 수 있는 미식 탐험을 제공합니다"
+        },
+        {
+          "name": "Museum Siam",
+          "kind": "grounded",
+          "reason": "뮤지엄 시암(Museum Siam)은 네오클래식 양식의 역사적인 건물 안에서 태국인의 정체성과 사회의 진화를 최신 기술과 흥미로운 상호작용형 전시를 통해 풀어내는 독창적인 디스커버리 뮤지엄입니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-en-any",
+      "run": 2,
+      "ms": 7099,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "teamLab Borderless",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Suntory Museum of Art",
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [
+        {
+          "name": "Nezu Museum",
+          "kind": "grounded",
+          "reason": "Nezu Museum houses over 7,400 works of pre-modern Japanese and East Asian art alongside a tranquil 17,000-square-meter traditional landscape garden in Minami-Aoyama"
+        },
+        {
+          "name": "Sumida Aquarium",
+          "kind": "grounded",
+          "reason": "Sumida Aquarium is a modern indoor facility located within Tokyo Skytree Town featuring open-plan aquatic zones, extensive jellyfish labs, and one of Japan's largest indoor penguin pools"
+        },
+        {
+          "name": "Mori Art Museum",
+          "kind": "grounded",
+          "reason": "Mori Art Museum occupies the top floor of Roppongi Hills Mori Tower as a contemporary art destination showcasing major international exhibitions and a regional collection"
+        },
+        {
+          "name": "Tokyo Photographic Art Museum",
+          "kind": "grounded",
+          "reason": "Tokyo Photographic Art Museum is a specialized cultural institution located within Yebisu Garden Place that preserves a diverse collection of tens of thousands of historic and artistic photographic works"
+        }
+      ]
+    }
+  ]
+}
