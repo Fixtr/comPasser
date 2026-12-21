@@ -1,6 +1,6 @@
 // Runs the production recommendPlaces end to end (Gemini search + formatter, Places lookups) on fixed cases and
 // records what reached the user and why the rest was rejected. Costs Gemini grounding and up to 6 Places lookups per run.
-// Usage: GEMINI_API_KEY=... GOOGLE_MAPS_SERVER_KEY=... node scripts/evaluate-recommendations.mjs --out NEW_DIR [--runs N]
+// Usage: GEMINI_API_KEY=... GOOGLE_MAPS_SERVER_KEY=... node scripts/evaluate-recommendations.mjs --out NEW_DIR [--runs N] [--case ID] [--date YYYY-MM-DD]
 import { createRequire } from 'node:module';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -40,7 +40,7 @@ async function runCase(recommend, data) {
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { out: { type: 'string' }, runs: { type: 'string', default: '1' }, case: { type: 'string' } } });
+  const { values } = parseArgs({ options: { out: { type: 'string' }, runs: { type: 'string', default: '1' }, case: { type: 'string' }, date: { type: 'string', default: DATE } } });
   const keys = { gemini: process.env.GEMINI_API_KEY, maps: process.env.GOOGLE_MAPS_SERVER_KEY };
   if (!values.out || !keys.gemini || !keys.maps) throw new Error('Usage: GEMINI_API_KEY=... GOOGLE_MAPS_SERVER_KEY=... node scripts/evaluate-recommendations.mjs --out NEW_DIR [--runs N]');
   const out = resolve(values.out);
@@ -49,13 +49,13 @@ async function main() {
   const recommend = createPlaceRecommendations({ axios, getKeys: () => keys, reserveRequest: async () => {} });
   const records = [];
   for (let run = 1; run <= Number(values.runs); run++) for (const { id, data } of recommendationCases.filter(c => !values.case || c.id === values.case)) {
-    const record = { case: id, run, ...await runCase(recommend, data) };
+    const record = { case: id, run, ...await runCase(recommend, { ...data, date: values.date }) };
     records.push(record);
     const gates = {};
     for (const { gate } of record.rejected) gates[gate] = (gates[gate] || 0) + 1;
     console.log(`${run} ${id}: candidates=${record.candidates} places=${record.places.length} grounded=${record.places.filter(p => p.kind === 'grounded').length} rejected=${JSON.stringify(gates)} ${record.failure || ''} ${(record.ms / 1000).toFixed(1)}s`);
   }
-  await writeFile(join(out, 'runs.json'), JSON.stringify({ date: DATE, records }, null, 2) + '\n');
+  await writeFile(join(out, 'runs.json'), JSON.stringify({ date: values.date, records }, null, 2) + '\n');
 }
 
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

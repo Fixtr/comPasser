@@ -190,6 +190,13 @@ test('a Korean search abroad asks for the Korean name followed by the Places nam
  assert.match(seoul,/창덕궁 rather than Changdeokgung Palace/);
  assert.doesNotMatch(seoul,/in parentheses, e\.g\./);
 });
+// Live check 12-21 (a Monday): five of six Tokyo picks were museums closed on Mondays, so none survived the hours gate.
+test('the search prompt names the visit weekday and asks for venues open that day',async()=>{
+ const app=fixture();await app.run().catch(()=>{});
+ const text=app.calls.find(c=>c.body?.tools).body.contents[0].parts[0].text;
+ assert.match(text,/suitable for 2026-10-15 \(Thursday\)/);
+ assert.match(text,/open on Thursday, 2026-10-15/);
+});
 // Eval 12-21: the formatter listed one venue up to four times, using up the six slots.
 test('the formatter is asked to list each venue once',async()=>{
  const app=fixture();await app.run();

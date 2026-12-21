@@ -1,0 +1,566 @@
+{
+  "date": "2026-12-28",
+  "records": [
+    {
+      "case": "seoul-ko-any",
+      "run": 1,
+      "ms": 6434,
+      "candidates": 3,
+      "rejected": [],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 방대한 역사 유물과 문화재 소장품을 자랑하며, 첨단 전시 기술을 접목한 넓은 실내 공간에서 다양한 한국의 역사와 문화를 깊이 있게 관람할 수 있습니다"
+        },
+        {
+          "name": "스타필드 코엑스몰",
+          "kind": "grounded",
+          "reason": "스타필드 코엑스몰은 대형 지하 쇼핑 랜드마크로서 수만 권의 책으로 채워진 거대한 오픈형 도서관인 별마당도서관을 품고 있어, 도심 속에서 편안하게 문화와 휴식을 즐길 수 있는 공간입니다"
+        },
+        {
+          "name": "더 현대 서울",
+          "kind": "grounded",
+          "reason": "더현대 서울은 자연을 품은 실내 조경과 혁신적인 공간 설계를 바탕으로 트렌디한 라이프스타일 브랜드와 미식 문화를 동시에 경험할 수 있는 대규모 복합 문화 공간입니다"
+        }
+      ]
+    },
+    {
+      "case": "seoul-ko-culture",
+      "run": 1,
+      "ms": 7238,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "리움미술관",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "서울공예박물관",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "서울역사박물관",
+          "cityId": "seoul"
+        }
+      ],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 방대한 규모의 전시실을 통해 선사시대부터 조선시대까지 아우르는 수많은 문화유산과 역사적 유물을 상설 소장품으로 선보이며 깊이 있는 역사 문화 탐방을 제공합니다"
+        },
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "grounded",
+          "reason": "국립현대미술관 서울은 전통과 현대가 어우러진 삼청동 도심 속에 자리 잡고 있으며, 한국 및 세계의 동시대 현대미술 작품과 다양한 장르의 실험적인 예술 전시를 지속적으로 선보입니다"
+        },
+        {
+          "name": "국립고궁박물관",
+          "kind": "grounded",
+          "reason": "국립고궁박물관은 조선 왕실의 품격 있는 문화와 예술을 보여주는 왕실 보물과 유물을 안전하게 보존하고 전시하여 조선 왕조의 역사적 궤적을 전합니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-ko-any",
+      "run": 1,
+      "ms": 6884,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Tokyo National Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "The National Museum of Modern Art, Tokyo",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Shinjuku Gyoen National Garden",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Koishikawa Korakuen Garden",
+          "cityId": "tokyo"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "Koishikawa Korakuen Garden",
+          "results": [
+            {
+              "name": "Koishikawa Korakuen Gardens",
+              "issue": "name"
+            }
+          ],
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [
+        {
+          "name": "Nezu Shrine",
+          "kind": "grounded",
+          "reason": "네즈 신사(Nezu Shrine)는 유서 깊은 전통 건축물과 고즈넉한 경내 풍경을 간직하고 있어 도심 속에서 차분하게 일본의 전통 신토 문화를 체험할 수 있는 공간입니다"
+        },
+        {
+          "name": "Hamarikyu Gardens",
+          "kind": "grounded",
+          "reason": "하마리큐 은사정원(Hama-rikyu Gardens)은 바닷물이 드나드는 연못과 전통 다실을 품고 있어 현대적인 도심 빌딩 숲과 대조를 이루며 독특한 고풍스러운 정취를 자아내는 곳입니다"
+        }
+      ]
+    },
+    {
+      "case": "danang-ko-food",
+      "run": 1,
+      "ms": 7023,
+      "candidates": 6,
+      "rejected": [],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "Thìa Gỗ Restaurant Da Nang",
+          "kind": "grounded",
+          "reason": "티아 고(Thìa Gỗ Restaurant)는 아늑하고 정겨운 분위기 속에서 베트남 전통 쌀국수와 향토 요리를 부담 없는 가격으로 선보이는 인기 한식·향토음식점입니다"
+        },
+        {
+          "name": "Con Market",
+          "kind": "grounded",
+          "reason": "콩 시장(Con Market)은 다채로운 현지 길거리 음식과 신선한 재료를 직접 마주하며 다낭의 진짜 미식 문화를 체험할 수 있는 전통 시장입니다"
+        },
+        {
+          "name": "Ăn Thôi",
+          "kind": "grounded",
+          "reason": "안 토이(An Thoi)는 깔끔하고 편안한 공간에서 다채로운 중부 베트남 가정식과 대중적인 로컬 메뉴를 합리적으로 제공합니다"
+        },
+        {
+          "name": "Han Market",
+          "kind": "grounded",
+          "reason": "한 시장(Han Market)은 다채로운 열대 과일과 베트남 지역 특산품, 간단한 먹거리를 구경하고 구매할 수 있는 도심 속 활기찬 시장입니다"
+        }
+      ]
+    },
+    {
+      "case": "bangkok-ko-indoor",
+      "run": 1,
+      "ms": 6680,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Bangkok National Museum",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Bangkok Art and Culture Centre",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "SEA LIFE Bangkok Ocean World",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Museum of Contemporary Art Bangkok",
+          "cityId": "bangkok"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "SEA LIFE Bangkok Ocean World",
+          "results": [
+            {
+              "name": "SEA LIFE Bangkok",
+              "issue": "name"
+            }
+          ],
+          "cityId": "bangkok"
+        },
+        {
+          "venue": "Museum of Contemporary Art Bangkok",
+          "results": [
+            {
+              "name": "Museum of Contemporary Art (MOCA BANGKOK)",
+              "issue": "name"
+            }
+          ],
+          "cityId": "bangkok"
+        }
+      ],
+      "places": [
+        {
+          "name": "Jim Thompson House Museum",
+          "kind": "grounded",
+          "reason": "짐 톰슨 하우스(Jim Thompson House Museum)는 전통 태국식 티크 가옥 구조와 미국인 실업가 짐 톰슨이 수집한 동남아시아 미술품 컬렉션을 함께 보여줍니다"
+        },
+        {
+          "name": "Siam Paragon",
+          "kind": "grounded",
+          "reason": "시암 파라곤(Siam Paragon)은 고급 부티크와 다양한 세계 각국의 미식 공간이 어우러진 대규모 실내 쇼핑 및 엔터테인먼트 중심지입니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-en-any",
+      "run": 1,
+      "ms": 6177,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Sumida Hokusai Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Japanese Sword Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Tokyo National Museum",
+          "cityId": "tokyo"
+        }
+      ],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "Hamarikyu Gardens",
+          "kind": "grounded",
+          "reason": "Hamarikyu Gardens offers a peaceful traditional Japanese landscape featuring tidal ponds that change scenery with the ocean currents alongside a historic 1700s teahouse"
+        },
+        {
+          "name": "Nezu Shrine",
+          "kind": "grounded",
+          "reason": "Nezu Shrine provides a serene cultural retreat featuring historical shrine architecture from 1706 and picturesque pathways lined with hundreds of vibrant red torii gates"
+        },
+        {
+          "name": "Mori Art Museum",
+          "kind": "grounded",
+          "reason": "Mori Art Museum delivers cutting-edge contemporary art exhibitions and creative installations high above the city skyline on the 53rd floor of Roppongi Hills Mori Tower"
+        }
+      ]
+    },
+    {
+      "case": "seoul-ko-any",
+      "run": 2,
+      "ms": 4417,
+      "candidates": 1,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "서울공예박물관",
+          "cityId": "seoul"
+        }
+      ],
+      "placesNone": [],
+      "places": [],
+      "failure": "recommendation-no-places"
+    },
+    {
+      "case": "seoul-ko-culture",
+      "run": 2,
+      "ms": 5858,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "리움미술관",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "서울공예박물관",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "서울역사박물관",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "closed-status",
+          "detail": null,
+          "venue": "문화역서울 284",
+          "cityId": "seoul"
+        }
+      ],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 선사시대부터 현대까지 아우르는 방대한 문화유산 소장품과 거대한 유리 건축 양식으로 유명한 한국 대표 박물관입니다"
+        },
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "grounded",
+          "reason": "국립현대미술관 서울은 도심 속 개방적인 건축 구조를 갖추고 동시대 국내외 현대미술의 최전선에 있는 다채로운 설치 및 시각예술 작품을 선보입니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-ko-any",
+      "run": 2,
+      "ms": 7614,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Nezu Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Tokyo Metropolitan Teien Art Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Tokyo Photographic Art Museum",
+          "cityId": "tokyo"
+        }
+      ],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "Hamarikyu Gardens",
+          "kind": "grounded",
+          "reason": "하마리큐 정원(Hamarikyu Gardens)은 에도 시대 다이묘의 전통 정원 양식을 고스란히 간직한 곳으로, 바닷물이 드나드는 연못과 수백 년 된 소나무가 어우러져 도쿄 중심가에서 고즈넉한 옛 정취를 만끽하기에 좋습니다"
+        },
+        {
+          "name": "Yanaka Ginza",
+          "kind": "grounded",
+          "reason": "야나카 긴자(Yanaka Ginza)는 도쿄에서 옛 에도 시대의 서민 풍경과 정겨운 골목길의 매력이 가장 잘 보존된 상점가로, 아기자기한 공예품 가게와 소박한 길거리 간식을 즐기며 느긋하게 산책하기에 제격입니다"
+        },
+        {
+          "name": "Nezu Shrine",
+          "kind": "grounded",
+          "reason": "네즈 신사(Nezu Shrine)는 붉은색 센본토리이와 에도 시대 초기 건축 양식의 본전 건물이 깊은 숲과 어우러져 신비롭고 차분한 전통 종교 공간의 분위기를 온전히 전합니다"
+        }
+      ]
+    },
+    {
+      "case": "danang-ko-food",
+      "run": 2,
+      "ms": 8079,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "The Dining Room Restaurant at TIA Wellness Resort",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "The Ocean Bistro Restaurant at TIA Wellness Resort",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Pizza 4P's",
+          "cityId": "danang"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "The Dining Room Restaurant at TIA Wellness Resort",
+          "results": [
+            {
+              "name": "The Dining Room",
+              "issue": "name"
+            },
+            {
+              "name": "The Ocean Bistro",
+              "issue": "name"
+            },
+            {
+              "name": "An Restaurant - Sứ Retreat",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        },
+        {
+          "venue": "The Ocean Bistro Restaurant at TIA Wellness Resort",
+          "results": [
+            {
+              "name": "The Ocean Bistro",
+              "issue": "name"
+            },
+            {
+              "name": "Ocean Bistro Restaurant",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        },
+        {
+          "venue": "Pizza 4P's",
+          "results": [
+            {
+              "name": "Pizza 4P's Indochina Da Nang",
+              "issue": "name"
+            },
+            {
+              "name": "Pizza 4P's Hoang Van Thu",
+              "issue": "name"
+            },
+            {
+              "name": "Pizza 4P's Indochina Da Nang",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        }
+      ],
+      "places": [
+        {
+          "name": "Nối Café",
+          "kind": "grounded",
+          "reason": "띠아모르 카페(Nội Café)는 빈티지한 감성의 소품과 아늑한 야외 정원을 갖추고 있어 정감 있는 베트남 전통 커피와 편안한 휴식을 제공하는 인기 카페입니다"
+        },
+        {
+          "name": "NAM house Cafe",
+          "kind": "grounded",
+          "reason": "남 하우스 카페(NAM House Cafe)는 복고풍의 독특한 인테리어와 아기자기한 소품들이 가득하여 다채로운 베트남 특유의 커피를 맛보기 좋은 감성 카페입니다"
+        },
+        {
+          "name": "Trình cà phê",
+          "kind": "grounded",
+          "reason": "쯩 카페(Trình Cà Phê)는 현지 로부스타 원두를 활용한 진한 베트남 커피와 아보카도 커피 등을 선보이며 고즈넉한 정취를 더하는 도심 속 카페입니다"
+        }
+      ]
+    },
+    {
+      "case": "bangkok-ko-indoor",
+      "run": 2,
+      "ms": 8107,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Bangkok Art and Culture Centre",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Museum Siam",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "National Museum Bangkok",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Thailand Creative & Design Center (TCDC)",
+          "cityId": "bangkok"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "Thailand Creative & Design Center (TCDC)",
+          "results": [
+            {
+              "name": "TCDC Bangkok, Thailand Creative & Design Center",
+              "issue": "name"
+            }
+          ],
+          "cityId": "bangkok"
+        }
+      ],
+      "places": [
+        {
+          "name": "Jim Thompson House Museum",
+          "kind": "grounded",
+          "reason": "짐 톰슨 하우스 박물관(Jim Thompson House Museum)은 전통 태국식 목조 가옥 구조 속에 아시아 고미술품과 골동품을 조화롭게 소장하고 있습니다"
+        },
+        {
+          "name": "ICONSIAM",
+          "kind": "grounded",
+          "reason": "아이콘시암(ICONSIAM)은 차오프라야 강변에 위치하여 화려한 현대 건축 디자인과 실내 수상 시장 콘셉트의 쑥시암을 동시에 즐길 수 있는 대형 복합 공간입니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-en-any",
+      "run": 2,
+      "ms": 6272,
+      "candidates": 5,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Edo-Tokyo Open Air Architectural Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Tokyo National Museum",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Nezu Museum",
+          "cityId": "tokyo"
+        }
+      ],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "Hamarikyu Gardens",
+          "kind": "grounded",
+          "reason": "Hama-rikyu Gardens is a historic landscape garden in central Tokyo alongside Tokyo Bay that features seawater ponds changing levels with the tides and a traditional teahouse on an island"
+        },
+        {
+          "name": "Rikugien Gardens",
+          "kind": "grounded",
+          "reason": "Rikugien Gardens is a classic strolling pond-and-hill garden from the Edo period designed around the theme of traditional waka poetry, complete with winding paths and teahouses"
+        }
+      ]
+    }
+  ]
+}

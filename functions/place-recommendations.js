@@ -435,10 +435,12 @@ function createPlaceRecommendations({axios, getKeys, reserveRequest, now = () =>
           : 'Use the Korean venue name in each sentence, e.g. 창덕궁 rather than Changdeokgung Palace.'}`
         : 'Write every sentence of the answer in English.';
       const today = localTravelDate(now(),travelRegion({destination:{id:input.cityId,country:input.country}}).timeZone);
-      const instructions = `Search Google and find up to 6 real visitor venues strictly in ${city[0]}, ${input.country}, suitable for ${input.date}.
+      const weekday = new Date(`${input.date}T00:00:00Z`).toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'});
+      const instructions = `Search Google and find up to 6 real visitor venues strictly in ${city[0]}, ${input.country}, suitable for ${input.date} (${weekday}).
 ${languageRule}
 
 WHAT TO FIND
+- Only venues open on ${weekday}, ${input.date}: many museums and galleries close one weekday (often Monday), and the app drops a venue closed on the visit date.
 - Requested discovery interest: ${input.interest}. ${INTEREST_GUIDANCE[input.interest]} This interest takes priority over the saved trip theme for this recommendation only; keep the budget.
 - Preferences: ${JSON.stringify({theme:input.theme,budget:input.budget})}.
 - Six different venues, varied within the interest (for example culture, nature, food and local shopping when the interest allows). Return fewer rather than repeat one kind or invent a venue.

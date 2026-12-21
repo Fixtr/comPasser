@@ -1,0 +1,686 @@
+{
+  "date": "2026-12-28",
+  "records": [
+    {
+      "case": "seoul-ko-any",
+      "run": 1,
+      "ms": 8462,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "서울역사박물관",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "전쟁기념관",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "서울공예박물관",
+          "cityId": "seoul"
+        }
+      ],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 선사시대부터 현대까지 아우르는 방대한 문화유산과 유물을 소장하고 있어 한국의 5천 년 역사를 깊이 있게 조망할 수 있습니다"
+        },
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "grounded",
+          "reason": "국립현대미술관 서울관은 옛 기무사 건물과 종친부의 역사적 건축물 터에 세워져 도심 속에서 다채로운 현대미술과 설치 예술을 선보입니다"
+        },
+        {
+          "name": "대한민국역사박물관",
+          "kind": "grounded",
+          "reason": "대한민국역사박물관은 세종로에 위치하여 대한민국의 태동부터 현대에 이르기까지 격동의 근현대사 기록과 유물을 한눈에 살펴볼 수 있는 공간입니다"
+        }
+      ]
+    },
+    {
+      "case": "seoul-ko-culture",
+      "run": 1,
+      "ms": 7678,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "리움미술관",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "closed-status",
+          "detail": null,
+          "venue": "디뮤지엄",
+          "cityId": "seoul"
+        }
+      ],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "대한민국역사박물관",
+          "kind": "grounded",
+          "reason": "대한민국역사박물관은 조선시대 이후부터 현대에 이르기까지 대한민국의 파란만장한 역사적 기록과 현대사의 주요 사건들을 다양한 전시 자료와 함께 생생하게 전달합니다"
+        },
+        {
+          "name": "국립민속박물관",
+          "kind": "grounded",
+          "reason": "국립민속박물관은 우리 선조들의 삶의 터전과 일상생활부터 태어나서 세상을 떠날 때까지 겪는 생애의 과정을 보여주는 풍부한 민속 문화 유물을 소장하고 있습니다"
+        },
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 선사시대부터 고대와 현대에 이르기까지 수천 년의 한국 역사와 문화를 대표하는 방대한 소장품과 세계 각국의 문화유산을 아우르는 국내 최대 규모의 박물관입니다"
+        },
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "place-info",
+          "reason": "Art museum · 종로구"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-ko-any",
+      "run": 1,
+      "ms": 9904,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "teamLab Planets TOKYO",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "teamLab Borderless",
+          "cityId": "tokyo"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "teamLab Planets TOKYO",
+          "results": [
+            {
+              "name": "teamLab Planets TOKYO DMM",
+              "issue": "name"
+            }
+          ],
+          "cityId": "tokyo"
+        },
+        {
+          "venue": "teamLab Borderless",
+          "results": [
+            {
+              "name": "Teamlab Borderless Museum",
+              "issue": "name"
+            },
+            {
+              "name": "teamLab Borderless: MORI Building DIGITAL ART MUSEUM",
+              "issue": "name"
+            }
+          ],
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [
+        {
+          "name": "Mori Art Museum",
+          "kind": "grounded",
+          "reason": "모리 미술관(Mori Art Museum)은 도쿄 롯폰기 힐즈 모리 타워 53층에 위치하여 아시아 태평양 지역의 동시대 미술과 건축, 도시 문화를 조명하는 다양한 현대 미술 전시를 선보입니다"
+        },
+        {
+          "name": "21_21 Design Sight",
+          "kind": "grounded",
+          "reason": "21_21 디자인 사이트(21_21 DESIGN SIGHT)는 도쿄 미드타운의 녹지 속에 안도 다다오의 독창적인 건축 설계로 건립되어 일상의 사물과 현상을 참신한 디자인적 시각으로 재해석하는 전시를 선보입니다"
+        },
+        {
+          "name": "Suntory Museum of Art",
+          "kind": "place-info",
+          "reason": "문화 시설"
+        },
+        {
+          "name": "The National Art Center, Tokyo",
+          "kind": "place-info",
+          "reason": "문화 시설"
+        }
+      ]
+    },
+    {
+      "case": "danang-ko-food",
+      "run": 1,
+      "ms": 6828,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "43 Factory Coffee Roaster",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Wonderlust",
+          "cityId": "danang"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "43 Factory Coffee Roaster",
+          "results": [
+            {
+              "name": "XLIII Specialty Coffee",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        },
+        {
+          "venue": "Wonderlust",
+          "results": [
+            {
+              "name": "WONDERLUST - Coffee & Souvenir",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        }
+      ],
+      "places": [
+        {
+          "name": "Thìa Gỗ Restaurant Da Nang",
+          "kind": "grounded",
+          "reason": "티아 고 레스토랑(Thìa Gỗ Restaurant Da Nang)은 정통 베트남 가정식과 지역 향토 요리를 깔끔하고 아늑한 분위기 속에서 선보이는 인기 한식·향토식 병행 레스토랑입니다"
+        },
+        {
+          "name": "Nhà hàng Madame Lân",
+          "kind": "grounded",
+          "reason": "마담 란(Madame Lan)은 다채로운 등불이 빛나는 아름다운 야외 정원과 전통 건축 양식 속에서 다양한 베트남 중부 요리를 제공하는 대형 식당입니다"
+        },
+        {
+          "name": "Mì Quảng 1A",
+          "kind": "grounded",
+          "reason": "미꽝 1에이(Mì Quảng 1A)는 진한 강황 육수에 쫄깃한 쌀국수 면과 새우, 돼지고기 등을 얹어 내는 다낭의 대표 향토 음식 미꽝 전문점입니다"
+        },
+        {
+          "name": "Bánh Xèo Bà Dưỡng",
+          "kind": "grounded",
+          "reason": "반세오 바즈엉(Bánh Xèo Bà Dưỡng)은 바삭하게 부쳐낸 베트남식 전통 부침개인 반세오와 꼬치구이를 신선한 채소, 특제 소스와 함께 제공하는 오랜 전통의 현지 맛집입니다"
+        }
+      ]
+    },
+    {
+      "case": "bangkok-ko-indoor",
+      "run": 1,
+      "ms": 9851,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "mention",
+          "detail": "no-mentioned-name",
+          "venue": "Jim Thompson House Museum",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "SEA LIFE Bangkok Ocean World",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Playmondo CentralWorld",
+          "cityId": "bangkok"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "SEA LIFE Bangkok Ocean World",
+          "results": [
+            {
+              "name": "SEA LIFE Bangkok",
+              "issue": "name"
+            }
+          ],
+          "cityId": "bangkok"
+        },
+        {
+          "venue": "Playmondo CentralWorld",
+          "results": [
+            {
+              "name": "Playmondo",
+              "issue": "name"
+            }
+          ],
+          "cityId": "bangkok"
+        }
+      ],
+      "places": [
+        {
+          "name": "SOOKSIAM",
+          "kind": "grounded",
+          "reason": "방콕 시내 중심가에 위치한 쑥시암(SOOKSIAM)은 대형 실내 복합쇼핑몰 내부에 태국 전역 77개 주의 전통문화와 지역 먹거리를 생동감 있게 재현한 실내 수상 시장입니다"
+        },
+        {
+          "name": "Madame Tussauds BANGKOK",
+          "kind": "grounded",
+          "reason": "시암 디스커버리 4층에 위치한 마담 투소 방콕(Madame Tussauds Bangkok)은 태국 왕실 인물과 세계적인 역사적 지도자, 영화 및 스포츠 스타들의 정교한 밀랍인형을 직접 만나고 체험할 수 있는 실내 명소입니다"
+        },
+        {
+          "name": "ICONSIAM",
+          "kind": "grounded",
+          "reason": "아이콘시암(ICONSIAM)은 짜오프라야강 변에 위치한 거대한 실내 복합 문화 공간으로, 세계적인 명품 브랜드 플래그십 스토어와 트렌디한 예술 전시 공간이 어우러져 다양한 볼거리를 선사합니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-en-any",
+      "run": 1,
+      "ms": 6226,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Koishikawa Korakuen Garden",
+          "cityId": "tokyo"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "Koishikawa Korakuen Garden",
+          "results": [
+            {
+              "name": "Koishikawa Korakuen Gardens",
+              "issue": "name"
+            }
+          ],
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [
+        {
+          "name": "The National Art Center, Tokyo",
+          "kind": "grounded",
+          "reason": "The National Art Center, Tokyo presents a sprawling contemporary exhibition space designed by Kisho Kurokawa featuring a striking glass-cone facade and rotating artistic showcases"
+        },
+        {
+          "name": "Hamarikyu Gardens",
+          "kind": "grounded",
+          "reason": "Hama-rikyu Gardens offers a scenic traditional landscape experience right against the Shiodome skyscrapers, featuring historic tidal ponds that change their water levels with Tokyo Bay"
+        },
+        {
+          "name": "Mori Art Museum",
+          "kind": "grounded",
+          "reason": "Mori Art Museum sits on the high floors of Roppongi Hills"
+        },
+        {
+          "name": "Suntory Museum of Art",
+          "kind": "grounded",
+          "reason": "Suntory Museum of Art occupies a refined space inside Tokyo Midtown"
+        }
+      ]
+    },
+    {
+      "case": "seoul-ko-any",
+      "run": 2,
+      "ms": 5322,
+      "candidates": 5,
+      "rejected": [
+        {
+          "gate": "closed-status",
+          "detail": null,
+          "venue": "국립한글박물관",
+          "cityId": "seoul"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "전쟁기념관",
+          "cityId": "seoul"
+        }
+      ],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 선사시대부터 현대까지 방대한 한국 역사와 세계 문화 유산을 아우르는 소장품을 선보이며, 탁 트인 실내 공간에서 여유로운 관람 환경을 제공합니다"
+        },
+        {
+          "name": "국립민속박물관",
+          "kind": "grounded",
+          "reason": "국립민속박물관은 한국인의 전통 생활 양식과 의식주 전반에 걸친 세밀한 유물 및 자료를 전시하여 과거 일상의 풍경을 생생하게 전달합니다"
+        },
+        {
+          "name": "대한민국역사박물관",
+          "kind": "grounded",
+          "reason": "대한민국역사박물관은 근현대 대한민국의 역동적인 변화 과정과 사회 경제적 발전사를 다양한 시청각 자료를 통해 입체적으로 보여줍니다"
+        }
+      ]
+    },
+    {
+      "case": "seoul-ko-culture",
+      "run": 2,
+      "ms": 5660,
+      "candidates": 4,
+      "rejected": [
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "서울공예박물관",
+          "cityId": "seoul"
+        }
+      ],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "국립중앙박물관",
+          "kind": "grounded",
+          "reason": "국립중앙박물관은 선사시대부터 현대까지의 방대한 한국 역사와 문화를 대표하는 유물들을 체계적으로 소장하고 전시하는 국내 최대 규모의 복합 문화 공간입니다"
+        },
+        {
+          "name": "대한민국역사박물관",
+          "kind": "grounded",
+          "reason": "대한민국역사박물관은 19세기 말 개항기부터 오늘날에 이르기까지 대한민국의 역동적인 근현대사 흐름을 다양한 자료와 최첨단 전시 기법으로 기록하고 공유하는 국내 최초의 국립 근현대사 박물관입니다"
+        },
+        {
+          "name": "국립현대미술관 서울",
+          "kind": "place-info",
+          "reason": "Art museum · 종로구"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-ko-any",
+      "run": 2,
+      "ms": 5687,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "teamLab Borderless",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Nezu Museum",
+          "cityId": "tokyo"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "teamLab Borderless",
+          "results": [
+            {
+              "name": "Teamlab Borderless Museum",
+              "issue": "name"
+            },
+            {
+              "name": "teamLab Borderless: MORI Building DIGITAL ART MUSEUM",
+              "issue": "name"
+            }
+          ],
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [
+        {
+          "name": "Hamarikyu Gardens",
+          "kind": "grounded",
+          "reason": "하마리큐 정원(Hama-rikyu Gardens)은 도심 빌딩 숲 사이에 자리한 전통 바닷물 연못 정원으로, 조수간만에 따라 물이 차고 빠지는 독특한 연못과 유서 깊은 다실의 정취를 간직하고 있습니다"
+        },
+        {
+          "name": "small worlds",
+          "kind": "grounded",
+          "reason": "스몰 워즈 도쿄(Small Worlds Tokyo)는 세계 최대 규모 수준의 정교한 미니어처 테마파크로, 일상과 환상의 세계를 섬세하게 재현한 축소 모형의 정밀함을 감상할 수 있습니다"
+        },
+        {
+          "name": "The National Art Center, Tokyo",
+          "kind": "place-info",
+          "reason": "문화 시설"
+        },
+        {
+          "name": "Suntory Museum of Art",
+          "kind": "place-info",
+          "reason": "문화 시설"
+        }
+      ]
+    },
+    {
+      "case": "danang-ko-food",
+      "run": 2,
+      "ms": 6603,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Bún Chả Cá Hờn",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Thìa Gỗ",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Ngọc Chi",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Cơm Mẹ Anh - Cơm Ngon Đà Nẵng",
+          "cityId": "danang"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "Bún Chả Cá Hờn",
+          "results": [
+            {
+              "name": "Hờn Fishcake Noodle Soup",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        },
+        {
+          "venue": "Thìa Gỗ",
+          "results": [
+            {
+              "name": "Thìa Gỗ Restaurant Da Nang",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        },
+        {
+          "venue": "Ngọc Chi",
+          "results": [
+            {
+              "name": "Nhà Hàng Chay Ngọc Chi - Vegetarian Restaurant Michelin guide 2025",
+              "issue": "name"
+            },
+            {
+              "name": "NGOC CHI VEGAN RESTAURANTS - BÀ NÀ HILLS",
+              "issue": "name"
+            },
+            {
+              "name": "Nhà Hàng Chay Ngọc Chi-22 Hoàng Diệu",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        },
+        {
+          "venue": "Cơm Mẹ Anh - Cơm Ngon Đà Nẵng",
+          "results": [
+            {
+              "name": "Cơm Mẹ Anh - Cơm Ngon Đà Nẵng - Local Vietnamese Cuisine",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        }
+      ],
+      "places": [
+        {
+          "name": "Ăn Thôi",
+          "kind": "grounded",
+          "reason": "안 똘(Ăn Thôi)은 전통적인 베트남 가정식 요리를 여럿 주문하여 함께 나눠 먹기 좋은 다낭의 인기 레스토랑입니다"
+        },
+        {
+          "name": "Bếp Cuốn Đà Nẵng",
+          "kind": "grounded",
+          "reason": "벱 Cu온(Bep Cuon Da Nang)은 다채로운 베트남 쌈 요리와 지역 특색을 담은 풍성한 로컬 플래터를 깔끔하게 선보이는 다이닝 공간입니다"
+        }
+      ]
+    },
+    {
+      "case": "bangkok-ko-indoor",
+      "run": 2,
+      "ms": 7196,
+      "candidates": 4,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "The Erawan Museum",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Royal Barges National Museum",
+          "cityId": "bangkok"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Bangkok Forensic Museum",
+          "cityId": "bangkok"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "The Erawan Museum",
+          "results": [
+            {
+              "name": "The Erawan Museum",
+              "issue": "city"
+            }
+          ],
+          "cityId": "bangkok"
+        },
+        {
+          "venue": "Bangkok Forensic Museum",
+          "results": [
+            {
+              "name": "Siriraj Medical Museum",
+              "issue": "name"
+            },
+            {
+              "name": "Songkran Niyomsen Forensic Medicine Museum",
+              "issue": "name"
+            },
+            {
+              "name": "Congdon Anatomical Museum",
+              "issue": "name"
+            }
+          ],
+          "cityId": "bangkok"
+        }
+      ],
+      "places": [
+        {
+          "name": "Jim Thompson House Museum",
+          "kind": "grounded",
+          "reason": "짐 톰슨 하우스(Jim Thompson House Museum)는 전통 태국식 티크 목조 주택들이 수로 옆에 고즈넉하게 모여 있는 곳으로, 태국 실크 산업을 부흥시킨 창립자의 아시아 미술품 컬렉션을 감상할 수 있습니다"
+        }
+      ]
+    },
+    {
+      "case": "tokyo-en-any",
+      "run": 2,
+      "ms": 8217,
+      "candidates": 5,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "teamLab Borderless",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Koishikawa Botanical Gardens",
+          "cityId": "tokyo"
+        },
+        {
+          "gate": "closed-hours",
+          "detail": null,
+          "venue": "Jindai Botanical Gardens",
+          "cityId": "tokyo"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "teamLab Borderless",
+          "results": [
+            {
+              "name": "Teamlab Borderless Museum",
+              "issue": "name"
+            },
+            {
+              "name": "teamLab Borderless: MORI Building DIGITAL ART MUSEUM",
+              "issue": "name"
+            }
+          ],
+          "cityId": "tokyo"
+        },
+        {
+          "venue": "Koishikawa Botanical Gardens",
+          "results": [
+            {
+              "name": "Koishikawa Botanical Garden",
+              "issue": "name"
+            }
+          ],
+          "cityId": "tokyo"
+        }
+      ],
+      "places": [
+        {
+          "name": "small worlds",
+          "kind": "grounded",
+          "reason": "Small Worlds Tokyo is an indoor miniature museum situated in Ariake that displays exceptionally detailed scale models of international villages, space centers, and pop culture worlds"
+        },
+        {
+          "name": "Hamarikyu Gardens",
+          "kind": "grounded",
+          "reason": "Hama-rikyu Gardens is a historical landscape garden set against the Shiodome skyscrapers featuring tidal ponds fed directly by Tokyo Bay and centuries-old duck-hunting grounds"
+        }
+      ]
+    }
+  ]
+}
