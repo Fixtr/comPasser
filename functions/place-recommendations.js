@@ -6,7 +6,7 @@ const { validRecommendationWeather } = require('./recommendation-weather.mjs');
 const { RECOMMENDATION_INTERESTS } = require('./recommendation-interests.mjs');
 const { TRAVEL_REGIONS, travelRegion, localTravelDate, dateRange } = require('./travel-region.mjs');
 const fail = (code, reason) => Object.assign(new Error(reason), { code, details: { reason } });
-const normalized = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const normalized = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/gu,'d').replace(/[^\p{L}\p{N}]/gu,'');
 const safeSource = value => {
   try {
     const url = new URL(value);
@@ -147,7 +147,7 @@ function relatedMention(mentioned, name, cityId) {
 
 // Places may add or drop leading words (대한불교조계종 봉은사, 대학로 마로니에 공원 → 마로니에 공원).
 // Accept that only on a word boundary, so 봉은사역 never matches 봉은사, and only for names of three or more letters.
-function sameVenueName(rawPlaceName, rawExpected, cityAliases = []) {
+function sameVenueName(rawPlaceName, rawExpected, cityAliases = [], foodListing = false) {
   // Registered names may lead with a legal-entity mark and join words with a middle dot ((재)환기재단·환기미술관).
   // Places may also write & for and, or append the city (Thìa Gỗ Restaurant Da Nang, Roots Cafe - Da Nang).
   const withoutCity = name => cityAliases.reduce((rest,alias) => {
@@ -155,8 +155,14 @@ function sameVenueName(rawPlaceName, rawExpected, cityAliases = []) {
     const stripped = rest.replace(new RegExp(`[\\s,\\-–—]*[(（]?\\s*${escaped}\\s*[)）]?\\s*$`,'iu'),'');
     return [...stripped.replace(/[^\p{L}\p{N}]/gu,'')].length >= 3 ? stripped : rest;
   },name);
-  const [placeName,expected] = [rawPlaceName,rawExpected].map(name => withoutCity(name.normalize('NFC')
-    .replace(/^\s*(?:[(（](?:재|주|사|유)[)）]|㈜)\s*/u,'').replace(/[·ㆍ]/gu,' ').replace(/\s*&\s*/gu,' and ')));
+  // On a Google food listing either side may add a trailing kind word (Thia Go = Thìa Gỗ Restaurant); never elsewhere,
+  // so a landmark never matches a cafe named after it.
+  const withoutKind = name => {
+    const stripped = foodListing ? name.replace(/[\s,\-–—]+(?:restaurant|caf[eé]|bistro|eatery)\s*$/iu,'') : name;
+    return [...stripped.replace(/[^\p{L}\p{N}]/gu,'')].length >= 3 ? stripped : name;
+  };
+  const [placeName,expected] = [rawPlaceName,rawExpected].map(name => withoutKind(withoutCity(name.normalize('NFC')
+    .replace(/^\s*(?:[(（](?:재|주|사|유)[)）]|㈜)\s*/u,'').replace(/[·ㆍ]/gu,' ').replace(/\s*&\s*/gu,' and '))));
   if (normalized(placeName) === normalized(expected)) return true;
   // Word order may differ (National Museum Bangkok); only for three or more words, so a two-word swap stays distinct.
   const wordSet = name => name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(normalized).sort().join(' ');
@@ -369,7 +375,7 @@ function createPlaceRecommendations({axios, getKeys, reserveRequest, now = () =>
       if (country !== TRAVEL_REGIONS[input.country].countryCode) return 'country';
       if (!matchesCity(components,input.cityId,city)) return 'city';
       if (typeof place.displayName?.text !== 'string' || place.displayName.text.length > 120
-        || !expectedNames.some(alias => sameVenueName(place.displayName.text,alias,city[4]))) return 'name';
+        || !expectedNames.some(alias => sameVenueName(place.displayName.text,alias,city[4],placeGroup(place) === 'food'))) return 'name';
       if (typeof place.id !== 'string' || !place.id.trim() || place.id.length > 512
         || typeof place.formattedAddress !== 'string' || !place.formattedAddress.trim() || place.formattedAddress.length > 1000
         || !Number.isFinite(place.location?.latitude) || !Number.isFinite(place.location?.longitude)) return 'invalid';

@@ -222,6 +222,34 @@ test('a Places name matches across word order, & versus and, and an added trip c
  assert.equal(await shown('bangkok','THA','Garden Tower','Tower Garden'),null);
  assert.equal(await shown('bangkok','THA','SEA LIFE Bangkok Ocean World','SEA LIFE Bangkok'),null);
 });
+// Live check 12-21: Da Nang picks drop Vietnamese đ, which has no accent mark to strip (Quan Do for Quán Đỏ).
+test('a Places name matches with đ written as d',async()=>{
+ const city=RECOMMENDATION_CITIES.danang;
+ const app=fixture({statements:['Quan Do offers a long-standing local menu worth a visit.'],candidates:[candidate('Quan Do')],
+  places:[{...venue('Quán Đỏ'),location:{latitude:city[1],longitude:city[2]},
+   addressComponents:[{types:['country'],shortText:'VN'},{types:['administrative_area_level_1'],longText:city[0],shortText:city[0]}]}]});
+ assert.equal((await app.run({...input,cityId:'danang',country:'VNM',lang:'en'})).places[0].place.displayName,'Quán Đỏ');
+});
+// Live check 12-21: Thia Go was Thìa Gỗ Restaurant Da Nang. A kind word may differ only on a Google food listing, so a
+// landmark name still never matches an untyped or non-food listing (Sensoji Temple ≠ Sensoji Temple Cafe below).
+test('a food listing matches without a trailing restaurant or cafe word; other listings do not',async()=>{
+ const shown=async(name,placeName,types)=>{
+  const city=RECOMMENDATION_CITIES.danang;
+  const app=fixture({statements:[`${name} offers a long-standing local menu worth a visit.`],candidates:[candidate(name)],
+   places:[{...venue(placeName),...types,location:{latitude:city[1],longitude:city[2]},
+    addressComponents:[{types:['country'],shortText:'VN'},{types:['administrative_area_level_1'],longText:city[0],shortText:city[0]}]}]});
+  return (await app.run({...input,cityId:'danang',country:'VNM',lang:'en'}).catch(()=>({places:[]}))).places[0]?.place.displayName ?? null;
+ };
+ const food={primaryType:'vietnamese_restaurant',types:['restaurant']},museum={primaryType:'museum',types:['museum']};
+ assert.equal(await shown('Thia Go','Thìa Gỗ Restaurant Da Nang',food),'Thìa Gỗ Restaurant Da Nang');
+ assert.equal(await shown('Madame Lan Restaurant','Madame Lân',food),'Madame Lân');
+ assert.equal(await shown('Bep Cuon','Bếp Cuốn Café',{primaryType:'cafe'}),'Bếp Cuốn Café');
+ assert.equal(await shown('Thia Go','Thìa Gỗ Restaurant',museum),null);
+ assert.equal(await shown('Thia Go','Thìa Gỗ Restaurant',{}),null);
+ // Only the kind word may go: another trailing word or a longer name still fails.
+ assert.equal(await shown('Thia Go','Thìa Gỗ Bakery',food),null);
+ assert.equal(await shown('Roots','Roots Plant-Based Cafe',food),null);
+});
 test('an answer without any Google search is retried once; a searched answer is not',async()=>{
  const searchCalls=app=>app.calls.filter(c=>c.body?.tools).length;
  const retried=fixture({grounding:n=>n>1});

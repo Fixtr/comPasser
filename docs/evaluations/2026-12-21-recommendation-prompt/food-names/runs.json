@@ -1,0 +1,161 @@
+{
+  "date": "2026-12-28",
+  "records": [
+    {
+      "case": "danang-ko-food",
+      "run": 1,
+      "ms": 7688,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-ambiguous",
+          "detail": null,
+          "venue": "My Hanh Seafood",
+          "cityId": "danang"
+        }
+      ],
+      "placesNone": [],
+      "places": [
+        {
+          "name": "Thìa Gỗ Restaurant Da Nang",
+          "kind": "grounded",
+          "reason": "티아고(Thìa Go)는 전통적인 베트남 요리를 깔끔한 실내 공간에서 선보이며 쌀국수와 다양한 현지식을 제공합니다"
+        },
+        {
+          "name": "NU ĐỒ",
+          "kind": "grounded",
+          "reason": "티아오도(Nu ĐỒ)는 매력적인 분위기 속에서 깊은 풍미의 미꽝과 다양한 현지 국수 요리를 재해석하여 선보입니다"
+        },
+        {
+          "name": "Mì Quảng 1A",
+          "kind": "grounded",
+          "reason": "미꽝 1에이(Mi Quang 1A)는 돼지고기와 새우, 바삭한 전병이 곁들여진 대표적인 다낭 향토 국수 미꽝을 맛볼 수 있는 유명한 전문점입니다"
+        },
+        {
+          "name": "Bánh Xèo Bà Dưỡng",
+          "kind": "grounded",
+          "reason": "반세오 바즈엉(Bánh Xèo Bà Dưỡng)은 쌀가루 반죽에 고기와 해산물을 넣어 바삭하게 튀겨낸 베트남식 부침개와 특제 소스를 제공하는 오래된 향토 음식점입니다"
+        }
+      ]
+    },
+    {
+      "case": "danang-ko-food",
+      "run": 2,
+      "ms": 7431,
+      "candidates": 6,
+      "rejected": [
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "43 Factory Coffee Roaster",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "SIX ON SIX",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Wonderlust",
+          "cityId": "danang"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "43 Factory Coffee Roaster",
+          "results": [
+            {
+              "name": "XLIII Specialty Coffee",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        },
+        {
+          "venue": "SIX ON SIX",
+          "results": [
+            {
+              "name": "SIX ON SIX CAFE - BRUNCH & RESTAURANT",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        },
+        {
+          "venue": "Wonderlust",
+          "results": [
+            {
+              "name": "WONDERLUST - Coffee & Souvenir",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        }
+      ],
+      "places": [
+        {
+          "name": "Bánh Xèo Bà Dưỡng",
+          "kind": "grounded",
+          "reason": "반세오 바즈엉(Bánh Xèo Bà Dưỡng)은 바삭하게 부쳐낸 베트남식 전통 팬케이크와 신선한 채소를 라이스페이퍼에 말아 특제 땅콩 소스에 곁들여 먹는 현지 인기 맛집입니다"
+        },
+        {
+          "name": "Thìa Gỗ Restaurant Da Nang",
+          "kind": "grounded",
+          "reason": "티아고(Thìa Gỗ)는 아늑하고 정겨운 분위기 속에서 쌀국수와 분짜 등 다채롭고 완성도 높은 정통 베트남 가정식을 선보이는 도심 속 레스토랑입니다"
+        },
+        {
+          "name": "Cửa Ngõ Café",
+          "kind": "grounded",
+          "reason": "꾸어응오 카페(Cua Ngo Cafe)는 모로코풍의 독특하고 아름다운 파사드 건축 디자인 속에서 향긋한 커피와 여유로운 분위기를 만끽할 수 있는 인기 카페입니다"
+        }
+      ]
+    },
+    {
+      "case": "danang-ko-food",
+      "run": 3,
+      "ms": 5828,
+      "candidates": 4,
+      "rejected": [
+        {
+          "gate": "mention",
+          "detail": "no-mentioned-name",
+          "venue": "43 Factory Coffee Roasters",
+          "cityId": "danang"
+        },
+        {
+          "gate": "places-none",
+          "detail": null,
+          "venue": "Wonderlust",
+          "cityId": "danang"
+        }
+      ],
+      "placesNone": [
+        {
+          "venue": "Wonderlust",
+          "results": [
+            {
+              "name": "WONDERLUST - Coffee & Souvenir",
+              "issue": "name"
+            }
+          ],
+          "cityId": "danang"
+        }
+      ],
+      "places": [
+        {
+          "name": "Sơn Trà Marina",
+          "kind": "grounded",
+          "reason": "손트라 마리나(Son Tra Marina)는 푸른 바다를 배경으로 지중해풍 건축 양식과 시원한 음료를 즐길 수 있는 아름다운 해안 카페입니다"
+        },
+        {
+          "name": "Nén Danang",
+          "kind": "grounded",
+          "reason": "네난 다낭(Nen Danang)은 베트남 전통 식재료를 현대적인 파인 다이닝 코스 요리로 재해석하여 독창적인 미식 경험을 선사합니다"
+        }
+      ]
+    }
+  ]
+}

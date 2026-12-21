@@ -32,3 +32,10 @@
 | 표시된 장소 | 29 | 37 |
 | 0곳이라 실패한 요청 | 1 | 0 |
 | 휴관으로 버린 후보 | 24 | 9 |
+
+## 음식점 이름 끝 단어와 đ (실제 앱 확인 후)
+실제 앱의 다낭 먹거리 추천에서 "Thia Go"가 Google의 "Thìa Gỗ Restaurant Da Nang"과 맞지 않아 빠졌다. 이름 비교에 두 가지를 더했다.
+- Google 분류가 음식점·카페일 때만, 이름 끝의 Restaurant, Cafe/Café, Bistro, Eatery를 무시한다. 명소 이름을 딴 카페("Sensoji Temple Cafe")가 명소로 받아들여지지 않게 하려고 다른 분류에는 적용하지 않는다. 다만 Google이 그런 카페를 카페로 분류하면 명소 문장에 카페가 붙을 위험은 남는다.
+- 베트남어 đ를 d로 본다(Quán Đỏ = Quan Do). 성조 같은 악센트는 원래 지우고 비교했다.
+
+다낭 먹거리를 2026-12-28로 3번 돌린 결과는 `food-names`에 있다. 4, 3, 2곳이 표시됐고, Thìa Gỗ는 3번 중 2번 나왔다. 남은 이름 탈락은 "SIX ON SIX"와 "SIX ON SIX CAFE - BRUNCH & RESTAURANT", "Wonderlust"와 "WONDERLUST - Coffee & Souvenir"처럼 단어가 더 붙은 이름이다.
