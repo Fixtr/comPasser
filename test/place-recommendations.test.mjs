@@ -249,6 +249,8 @@ test('a food listing matches without a trailing restaurant or cafe word; other l
  // Only the kind word may go: another trailing word or a longer name still fails.
  assert.equal(await shown('Thia Go','Thìa Gỗ Bakery',food),null);
  assert.equal(await shown('Roots','Roots Plant-Based Cafe',food),null);
+ // Live check 12-21: the city alias list strips Đà Nẵng but not Danang, so compare whole names before stripping the city.
+ assert.equal(await shown('Bep Cuon Danang','Bếp Cuốn Đà Nẵng',food),'Bếp Cuốn Đà Nẵng');
 });
 test('an answer without any Google search is retried once; a searched answer is not',async()=>{
  const searchCalls=app=>app.calls.filter(c=>c.body?.tools).length;

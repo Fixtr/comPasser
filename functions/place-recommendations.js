@@ -148,6 +148,8 @@ function relatedMention(mentioned, name, cityId) {
 // Places may add or drop leading words (대한불교조계종 봉은사, 대학로 마로니에 공원 → 마로니에 공원).
 // Accept that only on a word boundary, so 봉은사역 never matches 봉은사, and only for names of three or more letters.
 function sameVenueName(rawPlaceName, rawExpected, cityAliases = [], foodListing = false) {
+  // Whole names first: the city aliases may strip one spelling (Đà Nẵng) but not the other (Danang).
+  if (normalized(rawPlaceName) === normalized(rawExpected)) return true;
   // Registered names may lead with a legal-entity mark and join words with a middle dot ((재)환기재단·환기미술관).
   // Places may also write & for and, or append the city (Thìa Gỗ Restaurant Da Nang, Roots Cafe - Da Nang).
   const withoutCity = name => cityAliases.reduce((rest,alias) => {

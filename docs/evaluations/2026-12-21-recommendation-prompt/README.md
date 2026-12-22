@@ -39,3 +39,6 @@
 - 베트남어 đ를 d로 본다(Quán Đỏ = Quan Do). 성조 같은 악센트는 원래 지우고 비교했다.
 
 다낭 먹거리를 2026-12-28로 3번 돌린 결과는 `food-names`에 있다. 4, 3, 2곳이 표시됐고, Thìa Gỗ는 3번 중 2번 나왔다. 남은 이름 탈락은 "SIX ON SIX"와 "SIX ON SIX CAFE - BRUNCH & RESTAURANT", "Wonderlust"와 "WONDERLUST - Coffee & Souvenir"처럼 단어가 더 붙은 이름이다.
+
+## 도시 이름 표기 차이 (실제 앱 확인 후)
+실제 앱에서 다낭 먹거리를 다시 받았더니 "Bep Cuon Danang"이 Google의 "Bếp Cuốn Đà Nẵng"과 맞지 않아 빠졌다. 악센트를 지우면 글자가 같지만, 비교 전에 끝의 도시 이름을 지우는 단계가 "Đà Nẵng"만 지우고 붙여 쓴 "Danang"은 남겨서 한쪽만 짧아졌다. 도시 이름을 지우기 전에 원래 이름끼리 먼저 비교하도록 했다. 정확히 같은 이름만 받아준다.
