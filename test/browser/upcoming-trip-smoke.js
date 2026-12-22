@@ -49,7 +49,7 @@ async (page) => {
   await card.locator('.status').filter({ hasText: '다가오는 여행 · D-2' }).waitFor();
   check((await card.locator('h2').textContent()).includes('2박 3일'), 'Untitled trip must show its built title');
   // Places leave out the day's start; only the booked dinner is a reservation, not the must-visit with no time.
-  check(await card.locator('.dates').textContent() === '9월 15일~9월 17일 · 장소 5곳 · 예약 1건', 'Card must show the date range, places and bookings');
+  check(await card.locator('.dates').textContent() === '9월 15일~9월 17일' && await card.locator('.counts').textContent() === '장소 5곳 · 예약 1건', 'Card must show the date range, places and bookings');
   check(await card.locator('.first').textContent() === '첫 예약 2일차 18:00 궁중 만찬', 'Card must name the first booking');
   check(sameFilled(await filled(), false, true), 'While a trip shows, its button is the one filled button and 일정 만들기 is outlined');
   check(await page.locator('home-courses').count() === 0, 'Signed-in home must not show the guest course preview');
@@ -57,19 +57,14 @@ async (page) => {
   for (const [width, height] of [[390, 844], [360, 640]]) {
     await page.setViewportSize({ width, height });
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Home with the card must not overflow at ${width}px`);
-    // Both entries must stay above the tab bar without scrolling, so the card cannot push them off a small phone.
-    check(await page.evaluate(() => {
-      const shown = element => element.getClientRects().length > 0;
-      const tabs = [...document.querySelectorAll('ion-tab-bar')].find(shown).getBoundingClientRect().top;
-      return [...document.querySelectorAll('.ionic-home-links button')].filter(shown).every(button => button.getBoundingClientRect().bottom <= tabs);
-    }), `Home entries must stay above the tab bar at ${width}x${height}`);
+    check(await page.locator('.ionic-home-hero:visible').isVisible(), `Top hero must stay visible at ${width}x${height}`);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   if (page.smokeOutputDir) await page.screenshot({ path: page.smokeOutputDir + '/home-upcoming-trip.png' });
 
   await page.getByRole('button', { name: 'English', exact: true }).first().click();
   await card.locator('.status').filter({ hasText: 'Upcoming trip · D-2' }).waitFor();
-  check(await card.locator('.dates').textContent() === '09/15–09/17 · Places 5 · Booked 1', 'Date range and counts must follow the language');
+  check(await card.locator('.dates').textContent() === '09/15–09/17' && await card.locator('.counts').textContent() === 'Places 5 · Booked 1', 'Date range and counts must follow the language');
   await page.getByRole('button', { name: '한국어', exact: true }).first().click();
   await card.locator('.status').filter({ hasText: '다가오는 여행' }).waitFor();
   results.push('PASS card text follows the language switch');

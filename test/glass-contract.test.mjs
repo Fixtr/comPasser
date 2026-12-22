@@ -61,14 +61,13 @@ test('유리를 쓰는 규칙은 지도 위 버튼·날짜 알약·다음 장소
   assert.deepEqual(glassRules(itinerary).map(([selector]) => selector), ['.actions-primary']);
 });
 
-test('반투명 토큰은 가림막과 유리 둘뿐이고, 유리 값은 못박혀 있다', () => {
+test('반투명 토큰은 카드 경계·가림막·유리뿐이고, 유리 값은 못박혀 있다', () => {
   assert.equal(count(tokens, '--cp-glass'), 1);
-  assert.match(tokens, /--cp-glass:\s*rgba\(255, 255, 255, 0\.8\);/);
-  // 이름만 다른 반투명 토큰이 생기면 흐림 없이 어디서나 쓸 수 있게 된다. rgba 만 보면 8자리 hex 나
-  // hsla 로 샌다. 그래서 색 값을 전부 훑어 6자리 hex 가 아닌 것이 이 둘뿐인지 본다.
+  assert.match(tokens, /--cp-glass:\s*rgba\(255, 255, 255, 0\.86\);/);
+  // 이름만 다른 반투명 색 토큰이 임의로 생기지 않도록 6자리 hex 가 아닌 색 토큰 목록을 못박는다.
   const colours = [...tokens.matchAll(/(--cp-[a-z0-9-]+):\s*([^;]+);/g)].filter(([, , value]) => /^#|^[a-z]+\(/i.test(value));
   assert.ok(colours.length > 20, '색 토큰을 읽지 못했다');
-  assert.deepEqual(colours.filter(([, , value]) => !/^#[0-9a-f]{6}$/i.test(value)).map(([, name]) => name), ['--cp-scrim', '--cp-glass']);
+  assert.deepEqual(colours.filter(([, , value]) => !/^#[0-9a-f]{6}$/i.test(value)).map(([, name]) => name), ['--cp-card-border', '--cp-scrim', '--cp-glass']);
   assert.doesNotMatch(tokens, /backdrop-?filter/i);
 });
 
@@ -116,7 +115,7 @@ test('유리 위 조작 요소는 잉크 글자와 잉크 테두리만 쓴다', 
   assert.ok(row, '저장 줄 마크업을 찾지 못했다');
   assert.match(row[1].trim(), /^<button type="button" id="rebuild-trip-btn" class="rebuild-btn"[^>]*>[^<]*<\/button>\s*<button id="save-itinerary-btn" class="save-btn"[^>]*>[^<]*<\/button>$/);
   const save = rules(itinerary).find(([selector]) => selector === '.save-btn');
-  assert.match(save[1], /border:\s*var\(--cp-hair\) solid var\(--cp-ink\);/);
+  assert.match(save[1], /border:\s*var\(--cp-hair\) solid var\(--cp-brand\);/);
   const rebuild = rules(itinerary).find(([selector]) => selector === '.rebuild-btn');
   assert.match(rebuild[1], /color:\s*var\(--cp-ink\);/);
   assert.match(rebuild[1], /background:\s*transparent;/);
@@ -126,7 +125,7 @@ test('유리 위 조작 요소는 잉크 글자와 잉크 테두리만 쓴다', 
   const directions = rules(shell).find(([selector]) => selector === '.ionic-next-place button');
   assert.ok(directions, '다음 장소 패널의 길찾기 규칙이 없다');
   assert.match(directions[1], /color:\s*var\(--cp-surface\);/);
-  assert.match(directions[1], /background:\s*var\(--cp-ink\);/);
+  assert.match(directions[1], /background:\s*var\(--cp-brand\);/);
   assert.doesNotMatch(shell, /\.ionic-(next-place|day-pill)[^{}]*\{[^}]*--cp-anchor/);
   // 보조 글자색(--cp-ink-2)은 검은 지도 위 틴트에서 4.43:1 이라 지도 위 유리 글자에 쓰지 않는다.
   assert.doesNotMatch(shell, /\.ionic-(next-place|day-pill)[^{}]*\{[^}]*--cp-ink-2/);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  stripComments, assertNoShadows, assertNoGradients, assertNoHardcodedColors, assertNoNamedColors,
+  stripComments, assertShadowTokensOnly, assertNoGradients, assertNoHardcodedColors, assertNoNamedColors,
   assertNoRgbaColors, assertNoModernColorFunctions, assertSquareRadius, assertNoLegacyTokens,
 } from './helpers/style-contract.mjs';
 
@@ -44,13 +44,13 @@ const rule = (name, selector) => {
 };
 /** `border:` 단축 속성만 본다. border-radius·border-top·border-color 는 따로다. */
 const BORDER = /(?:^|[;\s])border\s*:/;
-const CONTROL_BORDER = /border\s*:\s*(?:1px|var\(--cp-hair(?:, 1px)?\)) solid var\(--cp-(?:rule|ink)\)/;
+const CONTROL_BORDER = /border\s*:\s*(?:1px|var\(--cp-hair(?:, 1px)?\)) solid var\(--cp-(?:rule|ink|brand)\)/;
 const NO_LINE = /border\s*:\s*(?:1px|var\(--cp-hair(?:, 1px)?\)) solid transparent/;
 const radius = (token) => new RegExp(`border-radius\\s*:\\s*var\\(--cp-${token}\\)`);
 
 for (const [name, source] of Object.entries(css)) {
-  test(`${name}: 그림자·그라디언트·토큰 밖의 색을 쓰지 않는다`, () => {
-    assertNoShadows(source, name);
+  test(`${name}: 토큰 밖의 그림자·그라디언트·색을 쓰지 않는다`, () => {
+    assertShadowTokensOnly(source, name);
     assertNoGradients(source, name);
     assertNoHardcodedColors(source, name);
     assertNoNamedColors(source, name);

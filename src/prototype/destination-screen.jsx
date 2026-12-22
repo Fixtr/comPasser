@@ -19,7 +19,9 @@ import { useDiscoveryBookmarks } from './use-discovery-bookmarks.js';
 export function DestinationScreen({ settings, browseCity, onBack, embedded = false, userId }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const editingPlan = !embedded && location.state?.returnTo === '/plan';
+  const returnTo = !embedded ? location.state?.returnTo : null;
+  const editingPlan = returnTo === '/plan';
+  const returningToDates = returnTo === '/preference/1';
   // A browsed city shows the draft as it would be for that city; it is stored only on an add or continuation.
   const read = () => browseCity ? setDraftDestination(plannerDraftStore.read(), cityDestination(browseCity)) : plannerDraftStore.read();
   const [draft, setDraft] = useState(read);
@@ -28,6 +30,7 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [savedOwner, setSavedOwner] = useState(null);
+  const [placeTab, setPlaceTab] = useState('all');
   const savedFilter = Boolean(userId && city?.country === 'KOR');
   const bookmarks = useDiscoveryBookmarks(savedFilter && location.pathname === (embedded ? '/recommend' : '/destination') ? userId : null);
   const showingSaved = savedFilter && savedOwner === userId;
@@ -96,6 +99,11 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
   const chooseCountry = code => { setCountry(code); setCity(null); version.current++; setBusy(false); save({ country: code, destinationStage: 'city' }); };
   const chooseCity = next => {
     const destination = cityDestination(next);
+    if (returningToDates) {
+      save({ ...setDraftDestination(read(), destination), step: '/preference/1' });
+      navigate('/preference/1');
+      return;
+    }
     save(editingPlan ? { country: next.country, destinationStage: 'places', destination } : setDraftDestination(read(), destination));
     version.current++; setBusy(false); setCity(next); setError(''); setSavedOwner(null);
   };
@@ -104,7 +112,7 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
     if (onBack) { onBack(); return; }
     if (city) { setCity(null); save({ destinationStage: 'city' }); }
     else if (country) { setCountry(''); save({ destinationStage: 'country' }); }
-    else navigate(editingPlan ? '/plan' : '/home');
+    else navigate(returnTo || '/home');
   };
   const content = <>
     {!embedded && <div className="ionic-page-nav"><button onClick={back}><span aria-hidden="true">←</span> {t('shellBack')}</button>{settings}</div>}
@@ -114,8 +122,14 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
       {!country && <CountryPicker kind="destination" onSelect={chooseCountry} />}
       {country && !city && <div className="flow-choices country-grid city-grid">{destinations.filter(city => city.country === country).map(city => <button key={city.id} onClick={() => chooseCity(city)}>{t(city.key)}</button>)}</div>}
       {city && <>
-        <p>{t(city.key)} · {t(`country${country}`)}</p>
-        <div className="flow-place-search">
+        <p className="dest-city-meta">{t(city.key)} · {t(`country${country}`)}</p>
+        <div className="dest-place-tabs" role="tablist" aria-label={t('flowPlaces')}>
+          <button type="button" role="tab" aria-selected={placeTab === 'all'} className={placeTab === 'all' ? 'active' : ''} onClick={() => setPlaceTab('all')}>{t('destTabAll')}</button>
+          <button type="button" role="tab" aria-selected={placeTab === 'ai'} className={placeTab === 'ai' ? 'active' : ''} onClick={() => setPlaceTab('ai')}>{t('destTabAi')}</button>
+          <button type="button" role="tab" aria-selected={placeTab === 'catalogue'} className={placeTab === 'catalogue' ? 'active' : ''} onClick={() => setPlaceTab('catalogue')}>{t('destTabCatalogue')}</button>
+          <button type="button" role="tab" aria-selected={placeTab === 'search'} className={placeTab === 'search' ? 'active' : ''} onClick={() => setPlaceTab('search')}>{t('destTabSearch')}</button>
+        </div>
+        <div className="flow-place-search" hidden={placeTab !== 'all' && placeTab !== 'search'}>
         <label htmlFor="destination-search">{t('flowSearch')}</label>
         <gmp-place-autocomplete id="destination-search" ref={search} />
         <place-more-search {...placeSearchArea(city)} />
@@ -128,8 +142,10 @@ export function DestinationScreen({ settings, browseCity, onBack, embedded = fal
         }}>{t('flowAddPlace')}</button>
         {error && <p role="alert">{error}</p>}
         </div>
-        <AIPlaceRecommendations key={city.id} city={city} draft={draft} onAdd={add} onRemove={placeId=>save({anchorSchedules:read().anchorSchedules.filter(anchor=>anchor.location?.placeId !== placeId)})} />
-        <details className="catalogue-places" open><summary>{t('aiPlacesCatalogue').replace('{0}',t(city.key))}</summary>
+        <div hidden={placeTab !== 'all' && placeTab !== 'ai'}>
+          <AIPlaceRecommendations key={city.id} city={city} draft={draft} onAdd={add} onRemove={placeId=>save({anchorSchedules:read().anchorSchedules.filter(anchor=>anchor.location?.placeId !== placeId)})} />
+        </div>
+        <details className="catalogue-places" open hidden={placeTab !== 'all' && placeTab !== 'catalogue'}><summary>{t('aiPlacesCatalogue').replace('{0}',t(city.key))}</summary>
         {savedFilter && <button ref={savedFilterButton} type="button" className="catalogue-saved-filter" aria-pressed={showingSaved} onClick={() => setSavedOwner(showingSaved ? null : userId)}>{t('discoverFilterSaved')}</button>}
         {showingSaved && !bookmarks.ids && <p role="status">
           {t(bookmarks.loadError ? 'discoverSavedUnavailable' : 'discoverSavedLoading')}

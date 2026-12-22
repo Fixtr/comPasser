@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { extractInlineStyles, assertNoHardcodedColors, assertNoNamedColors, assertNoRgbaColors, assertRadiusTokenValues, isRadiusToken } from './helpers/style-contract.mjs';
+import { extractInlineStyles, assertNoHardcodedColors, assertNoNamedColors, assertNoRgbaColors, assertRadiusTokenValues, assertShadowTokensOnly, isRadiusToken } from './helpers/style-contract.mjs';
 
 /**
  * 공통 프레임(헤더·랜딩·로딩·광고 배너·토스트·확인창)의 형태 규칙.
@@ -40,10 +40,8 @@ test('그라디언트 글씨를 쓰지 않는다', () => {
   }
 });
 
-test('프레임 CSS 에 그림자가 없다', () => {
-  // (?!\s*none) 이어야 한다 — \s* 뒤에 두면 공백을 되물려 'box-shadow: none' 까지 걸린다.
-  const shadows = css.match(/box-shadow\s*:(?!\s*none\s*[;}])[^;]+/g) || [];
-  assert.deepEqual(shadows, [], `그림자 대신 지면과의 명도 차(카드)와 테두리(조작 요소)로:\n${shadows.join('\n')}`);
+test('프레임 CSS 의 그림자는 전부 토큰에서 온다', () => {
+  assertShadowTokensOnly(css, 'ionic-shell.css');
 });
 
 test('프레임 CSS 에 그라디언트가 없다', () => {
@@ -145,8 +143,7 @@ test('모든 화면에 뜨는 토스트·확인창은 프레임 규칙을 따른
     const hex = src.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
     assert.deepEqual(hex, [], `${name} 에 하드코딩된 색: ${[...new Set(hex)].join(', ')}`);
 
-    const shadows = src.match(/box-shadow\s*:\s*(?!none)[^;]+/g) || [];
-    assert.deepEqual(shadows, [], `${name} 에 그림자가 남아 있다:\n${shadows.join('\n')}`);
+    assertShadowTokensOnly(src, name);
 
     const radii = (src.match(/border-radius\s*:\s*[^;]+/g) || []).map(v => v.split(':')[1].trim());
     const bad = radii.filter(v => !isRadiusToken(v));
@@ -176,7 +173,7 @@ test('프레임의 라운드는 라운드 토큰이다', () => {
 
 test('프레임의 칩과 작은 버튼은 알약이다', () => {
   // 공용 조작 요소 규칙이 14px 를 주므로, 알약 선언이 빠지면 조용히 14px 로 떨어진다.
-  for (const selector of ['.ionic-settings button', '.ionic-home-chips button', '.flow-page .flow-place-chip',
+  for (const selector of ['.ionic-settings button', '.flow-page .flow-place-chip',
     '.flow-page .ai-place-interest-options button', '.flow-page .catalogue-saved-filter', '.globe-selection button']) {
     assert.match(rule(css, selector), /border-radius:\s*var\(--cp-pill\)/, selector);
   }

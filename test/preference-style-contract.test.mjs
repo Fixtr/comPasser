@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { preferenceStyles } from '../src/domains/planner/ui/preference-style.js';
 import {
-  stripComments, stripSourceComments, assertNoShadows, assertNoGradients, assertNoHardcodedColors,
+  stripComments, stripSourceComments, assertShadowTokensOnly, assertNoGradients, assertNoHardcodedColors,
   assertNoModernColorFunctions, assertNoNamedColors, assertSquareRadius,
   assertNoLegacyTokens, assertTouchTargets, assertHostBoxSizing,
   extractInlineStyles,
@@ -19,7 +19,7 @@ const css = stripComments(preferenceStyles);
 const tokens = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
 const LABEL = 'preference-style';
 
-test('그림자를 쓰지 않는다', () => assertNoShadows(css, LABEL));
+test('그림자는 토큰만 쓴다', () => assertShadowTokensOnly(css, LABEL));
 test('그라디언트를 쓰지 않는다', () => assertNoGradients(css, LABEL));
 test('색은 전부 토큰에서 온다', () => assertNoHardcodedColors(css, LABEL));
 test('이름 있는 색을 쓰지 않는다', () => assertNoNamedColors(css, LABEL));
@@ -36,7 +36,7 @@ test('입력칸·주 버튼은 테두리, 고르는 것과 보조 버튼은 회�
   };
   // 입력칸은 테두리가 3:1 경계다(WCAG 1.4.11). 주 버튼은 잉크 테두리로 채움과 같은 색이다.
   for (const selector of ['#pace-select', '.next-btn']) {
-    assert.match(ruleOf(selector), /border:\s*var\(--cp-hair\) solid var\(--cp-(?:rule|ink)\)/, selector);
+    assert.match(ruleOf(selector), /border:\s*var\(--cp-hair\) solid var\(--cp-(?:rule|ink|brand)\)/, selector);
     assert.match(ruleOf(selector), /border-radius:\s*var\(--cp-radius-control\)/, selector);
   }
   // 선택 카드·날짜 칩·이전 버튼은 선 없이 회색 채움이다. 투명 테두리는 크기를 지키고 고대비 모드에서 윤곽이 된다.
@@ -58,12 +58,10 @@ test('터치 기기에서 고르는 대상이 44px 이상이다', () => {
   assertTouchTargets(css, LABEL, ['.date-chip', '.preference-card', '.next-btn', '.skip-link']);
 });
 
-test('고른 것은 색이 아니라 반전으로 표시한다', () => {
-  // 보라로 표시하면 지도에서 "고정 일정"을 뜻하는 색이 여기서 "선택"을
-  // 뜻하게 된다. 일차 탭(.day-tab-btn.active)·주 버튼과 같은 어휘로 맞춘다.
-  assert.match(css, /\.preference-card\.selected[^}]*background:\s*var\(--cp-ink\)/,
-    '선택된 카드는 잉크 배경으로 반전되어야 한다');
-  assert.match(css, /\.date-chip\.selected[^}]*background:\s*var\(--cp-ink\)/,
+test('고른 것은 브랜드 컬러로 표시한다', () => {
+  assert.match(css, /\.preference-card\.selected[^}]*background:\s*var\(--cp-brand\)/,
+    '선택된 카드는 브랜드 컬러 배경이어야 한다');
+  assert.match(css, /\.date-chip\.selected[^}]*background:\s*var\(--cp-brand\)/,
     '선택된 칩도 같은 방식이어야 한다');
 });
 
@@ -81,7 +79,7 @@ test('선호 화면의 인라인 스타일에도 옛 색이 없다', () => {
   assertNoNamedColors(inlineStyles, 'preference-view(inline)');
   assertNoModernColorFunctions(inlineStyles, 'preference-view(inline)');
   assertNoGradients(inlineStyles, 'preference-view(inline)');
-  assertNoShadows(inlineStyles, 'preference-view(inline)');
+  assertShadowTokensOnly(inlineStyles, 'preference-view(inline)');
   assertNoLegacyTokens(inlineStyles, 'preference-view(inline)');
   assertSquareRadius(inlineStyles, 'preference-view(inline)', tokens);
 });

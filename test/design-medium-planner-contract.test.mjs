@@ -103,8 +103,8 @@ test('36: 장소 찾기 모드는 기간 칩과 같은 세그먼트(선택은 �
   assert.match(chip, /border-radius:\s*var\(--cp-pill\)/);
   assert.match(chip, /width:\s*auto/);
   const pressed = rule(formCss, '.discovery-modes .secondary-btn[aria-pressed="true"]');
-  assert.match(pressed, /background:\s*var\(--cp-ink\)/);
-  assert.match(pressed, /border-color:\s*var\(--cp-ink\)/);
+  assert.match(pressed, /background:\s*var\(--cp-brand\)/);
+  assert.match(pressed, /border-color:\s*var\(--cp-brand\)/);
   assert.match(pressed, /color:\s*var\(--cp-surface\)/);
   assert.doesNotMatch(formCss, /\.discovery-modes \[aria-pressed="true"\] \{ outline/);
 });

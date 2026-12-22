@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { authStyles } from '../src/domains/auth/ui/auth-style.js';
 import {
-  stripComments, stripSourceComments, assertNoShadows, assertNoGradients, assertNoHardcodedColors,
+  stripComments, stripSourceComments, assertShadowTokensOnly, assertNoGradients, assertNoHardcodedColors,
   assertNoModernColorFunctions, assertNoNamedColors, assertSquareRadius,
   assertNoLegacyTokens, assertTouchTargets, assertHostBoxSizing, extractInlineStyles,
 } from './helpers/style-contract.mjs';
@@ -26,7 +26,7 @@ const viewSources = Object.fromEntries(VIEWS.map(name => [
   stripSourceComments(readFileSync(new URL(`../src/domains/auth/ui/${name}`, import.meta.url), 'utf8')),
 ]));
 
-test('그림자를 쓰지 않는다', () => assertNoShadows(css, LABEL));
+test('그림자는 토큰만 쓴다', () => assertShadowTokensOnly(css, LABEL));
 test('그라디언트를 쓰지 않는다', () => assertNoGradients(css, LABEL));
 test('캡처가 못 읽는 색 함수를 쓰지 않는다', () => assertNoModernColorFunctions(css, LABEL));
 test('라운드는 값이 못박힌 토큰에서 온다', () => assertSquareRadius(css, LABEL, tokens));
@@ -55,7 +55,7 @@ test('카드는 선 없는 흰 카드, 입력과 버튼은 테두리와 14px 모
   assert.doesNotMatch(host, /\bborder(?:-width|-style)?\s*:/, '카드에 테두리가 남아 있다');
 
   assert.match(rule('.auth-input'), /\bborder:\s*var\(--cp-hair\) solid var\(--cp-rule\)/);
-  assert.match(rule('.auth-btn'), /\bborder:\s*var\(--cp-hair\) solid var\(--cp-ink\)/);
+  assert.match(rule('.auth-btn'), /\bborder:\s*var\(--cp-hair\) solid var\(--cp-brand\)/);
   // 꺼진 버튼도 회색 채움만 쓴다. 테두리는 입력칸에만 남는다.
   assert.match(rule('.auth-btn:disabled'), /border-color:\s*transparent/);
   for (const selector of ['.auth-input', '.toggle-password', '.auth-btn', '.social-btn']) {

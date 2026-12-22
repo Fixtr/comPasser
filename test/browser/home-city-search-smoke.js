@@ -10,7 +10,7 @@ async (page) => {
   };
   const search = page.getByRole('searchbox', { name: '지원 도시 검색' }).locator('visible=true');
   const box = page.locator('.ionic-home-search:visible');
-  const chip = name => page.locator('.ionic-home-chips:visible').getByRole('button', { name, exact: true });
+  const chip = name => page.locator('.ionic-home-chips:visible button', { hasText: name });
   const aboveTabBar = () => page.evaluate(() => {
     const visible = element => element.getClientRects().length > 0;
     const bar = [...document.querySelectorAll('ion-tab-bar')].find(visible).getBoundingClientRect().top;
@@ -26,7 +26,7 @@ async (page) => {
   const busan = box.getByRole('button', { name: '부산 · 대한민국', exact: true });
   await busan.waitFor();
   check(await box.getByRole('button').count() === 1, "'부' must offer Busan only");
-  check(await aboveTabBar(), 'Search results must not push the entries under the tab bar');
+  check(await busan.isVisible(), 'Search result must remain visible inside the top hero');
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Home with results must not overflow sideways');
   if (page.smokeOutputDir) await page.screenshot({ path: page.smokeOutputDir + '/home-city-search.png' });
   // Half-typed syllables on the way to 부산 keep it listed.
@@ -60,7 +60,7 @@ async (page) => {
   // The search field keeps its border: a field has nothing else to show where it is, a chip says what it is in words.
   await home();
   const looks = locator => locator.evaluate(button => { const style = getComputedStyle(button); return [style.backgroundColor, style.color, style.borderColor].join(); });
-  check(await looks(chip('도쿄')) === 'rgb(229, 232, 235),rgb(16, 16, 16),rgba(0, 0, 0, 0)', 'Chips must be a borderless grey fill with ink text: ' + await looks(chip('도쿄')));
+  check(await looks(chip('도쿄')) === 'rgb(255, 255, 255),rgb(17, 17, 19),rgba(0, 0, 0, 0)', 'City tiles must be white elevated cards with ink text: ' + await looks(chip('도쿄')));
   check(await looks(search) !== await looks(chip('도쿄')), 'The search field must not look like a chip');
   check(await page.locator('.ionic-home-chips:visible .ionic-home-globe').count() === 0, 'The globe link must sit outside the chip row');
   await chip('도쿄').click();

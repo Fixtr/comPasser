@@ -3,12 +3,12 @@
 .shell-content h1 { margin: 18px 0 10px; font-size: 2rem; line-height: 1.2; }
 .shell-content p { max-width: 34rem; font-size: 1rem; line-height: 1.55; color: var(--cp-ink-2); }
 .shell-kicker { color: var(--cp-ink-2); font-size: .8rem; font-weight: 700; letter-spacing: .08em; }
-/* No top line: the white bar already stands off the grey page. */
-ion-tab-bar { --background: var(--cp-surface); --color: var(--cp-ink-2); --color-selected: var(--cp-ink); }
-ion-tab-button { --color: var(--cp-ink-2); --color-selected: var(--cp-ink); min-height: 56px; }
-/* The selected tab is an ink pill behind its icon and a bold label, not a whole ink block. */
-ion-tab-button.tab-selected { --color-selected: var(--cp-ink); --color-focused: var(--cp-ink); --background-focused: transparent; font-weight: 700; }
-ion-tab-button.tab-selected ion-icon { box-sizing: content-box; padding: 4px 18px; border-radius: var(--cp-pill); background: var(--cp-ink); color: var(--cp-surface); }
+/* No top line: the white bar already stands off the warm paper page. */
+ion-tab-bar { --background: var(--cp-surface); --color: var(--cp-ink-2); --color-selected: var(--cp-brand); }
+ion-tab-button { --color: var(--cp-ink-2); --color-selected: var(--cp-brand); min-height: 56px; }
+/* The selected tab is a brand pill behind its icon and a bold brand label, not a whole filled block. */
+ion-tab-button.tab-selected { --color-selected: var(--cp-brand); --color-focused: var(--cp-brand); --background-focused: transparent; font-weight: 700; }
+ion-tab-button.tab-selected ion-icon { box-sizing: content-box; padding: 4px 18px; border-radius: var(--cp-pill); background: var(--cp-brand); color: var(--cp-surface); }
 /* Ionic's own keyboard focus is a faint fill; use the same ink ring as the rest of the app. */
 ion-tab-button::part(native):focus-visible { outline: 3px solid var(--cp-ink); outline-offset: -3px; }
 /* Phone-sized targets: Ionic's back button and small buttons are 32px and 27px tall. */
@@ -51,7 +51,7 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .ionic-result-back::part(native), .ionic-result-share::part(native) { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 /* The day pill and the next-place panel are not buttons: ink text on the tint (over a black map 0.8 white still reads 12:1), a white hairline like the mockup.
    The panel sits on the map just above the sheet at whatever height it rests (--sheet-cover, set by ResultScreen in ionic-screens.jsx). */
-.ionic-day-pill, .ionic-next-place { position: absolute; z-index: 2; box-sizing: border-box; margin: 0; color: var(--cp-ink); background: var(--cp-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--cp-surface); }
+.ionic-day-pill, .ionic-next-place { position: absolute; z-index: 2; box-sizing: border-box; margin: 0; color: var(--cp-ink); background: var(--cp-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--cp-surface); box-shadow: var(--cp-shadow-float); }
 .ionic-day-pill { top: max(16px, calc(env(safe-area-inset-top) + 2px)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 136px); padding: 9px 16px; overflow: hidden; border-radius: var(--cp-pill); font-weight: 700; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
 .ionic-next-place { left: 12px; right: 12px; bottom: calc((100% - env(safe-area-inset-top, 0px)) * var(--sheet-cover, 0.45) + 12px); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--cp-radius-card); }
 .ionic-next-place-icon { display: flex; flex-shrink: 0; }
@@ -60,8 +60,8 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 /* The label is ink too: --cp-ink-2 on the tint over a black map is 4.43:1, under 4.5. */
 .ionic-next-place p span { font-size: 0.75rem; color: var(--cp-ink); }
 .ionic-next-place strong { overflow: hidden; font-size: 0.95rem; white-space: nowrap; text-overflow: ellipsis; }
-/* Directions is the map's one filled button: ink, never the reservation purple. */
-.ionic-next-place button { flex-shrink: 0; min-height: 44px; padding: 0 16px; font: inherit; font-size: 0.9rem; font-weight: 700; color: var(--cp-surface); background: var(--cp-ink); border: 1px solid var(--cp-ink); border-radius: var(--cp-pill); cursor: pointer; }
+/* Directions is the map's one filled brand button, never the reservation purple. */
+.ionic-next-place button { flex-shrink: 0; min-height: 44px; padding: 0 16px; font: inherit; font-size: 0.9rem; font-weight: 700; color: var(--cp-surface); background: var(--cp-brand); border: 1px solid var(--cp-brand); border-radius: var(--cp-pill); box-shadow: var(--cp-shadow-btn); cursor: pointer; }
 .ionic-next-place button:focus-visible { outline: 3px solid var(--cp-ink); outline-offset: 2px; }
 /* Without blur the tint alone lets the map show through the label. The -webkit- form is in the condition because Safari 15-17 knows only that one. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ionic-result-back, .ionic-result-share { --background: var(--cp-surface); } .ionic-day-pill, .ionic-next-place { background: var(--cp-surface); } }
@@ -78,13 +78,20 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
   .ionic-result-sheet::part(handle)::before { top: -5px; left: 50%; height: 44px; padding: 0 4px; transform: translateX(-50%); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
-:root { --ion-color-primary: var(--cp-ink); --ion-color-primary-contrast: var(--cp-surface); }
+:root { --ion-color-primary: var(--cp-brand); --ion-color-primary-contrast: var(--cp-surface); }
 .shell-content { --padding-top: max(16px, env(safe-area-inset-top)); }
-.ionic-home { display: block; max-width: 440px; margin: 12px auto 24px; }
-.ionic-home-intro { position: static; text-align: center; }
-.ionic-home h1 { font-size: clamp(26px, 7vw, 32px); max-width: 340px; margin: 12px auto 10px; word-break: keep-all; text-wrap: balance; }
-.ionic-home p { font-size: 14px; margin: 8px auto; }
-.ionic-home-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 24px; }
+.ionic-home { display: block; max-width: 440px; margin: 12px auto 28px; }
+.ionic-home-hero { padding: 20px 18px 18px; border-radius: var(--cp-radius-card); background: var(--cp-brand); color: var(--cp-surface); box-shadow: var(--cp-shadow-btn); }
+.ionic-home-intro { position: static; text-align: left; }
+.ionic-home-hero .shell-kicker { display: inline-flex; align-items: center; gap: 6px; color: var(--cp-surface); font-size: .8rem; font-weight: 800; letter-spacing: .04em; }
+.ionic-brand-dot { width: 8px; height: 8px; border-radius: var(--cp-pill); background: var(--cp-accent); display: inline-block; }
+.ionic-home h1 { font-size: clamp(22px, 6vw, 27px); max-width: none; margin: 10px 0 6px; color: var(--cp-surface); word-break: keep-all; text-wrap: balance; }
+.ionic-home-hero p { font-size: 14px; margin: 0; color: var(--cp-brand-soft); }
+.ionic-home-popular { margin-top: 20px; }
+.ionic-home-popular-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.ionic-home-popular-head h2 { margin: 0; font-size: 15px; font-weight: 800; color: var(--cp-ink); }
+.ionic-home .ionic-home-browse-all { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--cp-brand-ink); font-size: 13px; font-weight: 700; }
+.ionic-home-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
 .ionic-page-nav { max-width: 700px; min-height: 44px; padding: 6px 0; }
 /* Back stays reachable while scrolling: the bar replaces the content's top padding so nothing shows above it. */
 .shell-content:has(> .ionic-page-nav) { --padding-top: 0; }
@@ -92,7 +99,7 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .ionic-page-nav { position: sticky; top: 0; z-index: 20; max-width: none; margin-inline: calc(-1 * var(--ion-padding, 16px)); padding: calc(6px + env(safe-area-inset-top, 0px)) max(var(--ion-padding, 16px), calc((100% - 700px) / 2 + var(--ion-padding, 16px))) 6px; background: var(--cp-paper); }
 .ionic-page-nav>a { display: inline-flex; align-items: center; text-decoration: none; }
 /* The logo is a wordmark, not a boxed button; the shared control rule still gives it the 44px height. */
-.ionic-page-nav>.ionic-wordmark { border-color: transparent; background: transparent; padding-inline: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.ionic-page-nav>.ionic-wordmark { border-color: transparent; background: transparent; color: var(--cp-brand); padding-inline: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
 /* A row with only the language switch (profile: the tab bar already has Home) keeps it on the right. */
 .ionic-page-nav>:only-child { margin-left: auto; }
 /* As wide as every other page's top row (700px), so its buttons stay put between pages. */
@@ -103,15 +110,15 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .ionic-top-actions { display: flex; align-items: center; gap: 8px; }
 .ionic-desktop-tabs { display: none; gap: 4px; margin-right: 8px; }
 .ionic-desktop-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--cp-ink-2); font-size: 14px; text-decoration: none; }
-.ionic-desktop-tabs a[aria-current="page"] { color: var(--cp-ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.ionic-desktop-tabs a[aria-current="page"] { color: var(--cp-brand); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .ionic-desktop-tabs a:focus-visible { outline: 3px solid var(--cp-ink); outline-offset: -3px; }
 @media (min-width: 900px) { html:not(.plt-capacitor) ion-tab-bar { display: none; } html:not(.plt-capacitor) .ionic-desktop-tabs { display: flex; } }
 /* 404: a centred card with the next steps. */
-.ionic-not-found { max-width: 440px; margin: 24px auto; padding: 24px 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); text-align: center; }
+.ionic-not-found { max-width: 440px; margin: 24px auto; padding: 24px 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); box-shadow: var(--cp-shadow-card); text-align: center; }
 .shell-content .ionic-not-found h1 { margin-top: 0; font-size: 24px; word-break: keep-all; }
 .ionic-not-found p { margin: 0 auto 16px; }
 .ionic-not-found a { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; border: 1px solid transparent; border-radius: var(--cp-radius-control); background: var(--cp-sunken); color: var(--cp-ink); text-decoration: none; }
-.ionic-not-found .flow-primary { padding: 0 12px; border-color: var(--cp-ink); background: var(--cp-ink); color: var(--cp-surface); }
+.ionic-not-found .flow-primary { padding: 0 12px; border-color: var(--cp-brand); background: var(--cp-brand); color: var(--cp-surface); box-shadow: var(--cp-shadow-btn); }
 button { font: inherit; cursor: pointer; }
 .flow-page { max-width: 700px; margin: 12px auto 36px; color: var(--cp-ink); }
 /* Inputs keep the 3:1 grey border (WCAG 1.4.11: nothing else marks where a field is). Buttons say what they are in words, so they are a borderless grey fill;
@@ -121,19 +128,30 @@ button { font: inherit; cursor: pointer; }
 /* Hover darkens the fill. Text-link buttons (wordmark, globe toggle), the ink primary and pressed states keep their own background:
    these selectors outrank .flow-page .flow-primary, so it has to be excluded here. */
 .flow-page button:not([aria-pressed=true], .flow-primary):hover, .ionic-page-nav>:is(button, a):not(.ionic-wordmark):hover, .ionic-home-chips button:hover, .ionic-home-search button:hover, upcoming-trip[trip] + .ionic-home-links button:hover, .ionic-home-links button:not(:first-child):hover { background: var(--cp-fill-strong); }
-/* One filled primary per screen: the first home entry, unless the card right above it shows a saved trip (its button is filled then). .flow-primary's block layout would break this grid. */
-:not(upcoming-trip[trip]) + .ionic-home-links button:first-child { background: var(--cp-ink); color: var(--cp-surface); border-color: var(--cp-ink); }
-.ionic-home-search { margin-top: 16px; text-align: left; }
+/* Placed after the shared control rule so home action cards keep their elevated white card look. */
+.ionic-home .ionic-home-links button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: var(--cp-radius-card); background: var(--cp-surface); color: var(--cp-ink); box-shadow: var(--cp-shadow-card); text-align: left; }
+.ionic-home .ionic-home-links button strong { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; }
+.ionic-home .ionic-home-links button small { font-size: 12px; font-weight: 500; color: var(--cp-ink-2); line-height: 1.35; }
+/* One filled primary per screen: the first home entry, unless the card right above it shows a saved trip (its button is filled then). */
+:not(upcoming-trip[trip]) + .ionic-home-links button:first-child { background: var(--cp-brand); color: var(--cp-surface); border-color: var(--cp-brand); box-shadow: var(--cp-shadow-btn); }
+:not(upcoming-trip[trip]) + .ionic-home-links button:first-child small { color: var(--cp-brand-soft); }
+:not(upcoming-trip[trip]) + .ionic-home-links button:first-child:hover { background: var(--cp-brand-hover); border-color: var(--cp-brand-hover); }
+.ionic-home-search { margin-top: 14px; text-align: left; }
 .ionic-home-search label { display: block; font-size: 14px; }
 /* 16px keeps iOS from zooming the page on focus. */
-.ionic-home-search input { box-sizing: border-box; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; }
-.ionic-home-results { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.ionic-home-results button { width: 100%; text-align: left; }
+.ionic-home-search input { box-sizing: border-box; width: 100%; margin-top: 0; font: inherit; font-size: 16px; }
+.ionic-home-results { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.ionic-home-results button { width: 100%; text-align: left; background: var(--cp-surface); color: var(--cp-ink); }
 .ionic-home-search p:empty { margin: 0; }
-.ionic-home-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.ionic-home-chips button { flex: 0 0 auto; border-radius: var(--cp-pill); }
-.ionic-home .ionic-home-globe { display: flex; align-items: center; width: fit-content; min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: none; color: var(--cp-ink-2); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
-.ionic-home-chips .ionic-home-chip[aria-busy="true"] { cursor: progress; border-color: var(--cp-ink); }
+.ionic-home-search-status:not(:empty) { margin-top: 8px; font-size: 13px; color: var(--cp-surface); }
+.ionic-home-browse-fallback { margin-top: 8px; width: 100%; background: var(--cp-surface); color: var(--cp-brand-ink); font-weight: 700; }
+.ionic-home-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 0; }
+.ionic-home-chips button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 12px 8px; border-radius: var(--cp-radius-card); background: var(--cp-surface); box-shadow: var(--cp-shadow-card); text-align: center; }
+.ionic-home-chips .ionic-city-flag { font-size: 20px; line-height: 1.1; }
+.ionic-home-chips button strong { font-size: 14px; font-weight: 800; color: var(--cp-ink); }
+.ionic-home-chips button small { font-size: 11px; color: var(--cp-ink-2); }
+.ionic-home .ionic-home-globe { display: flex; align-items: center; width: fit-content; min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: none; color: var(--cp-ink-2); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ionic-home-chips .ionic-home-chip[aria-busy="true"] { cursor: progress; border-color: var(--cp-brand); }
 /* Google sets light dark on the widget itself; the app is light-only. Border and radius match the planner form's place fields (travel-form-style.js). */
 .flow-page gmp-place-autocomplete { display: block; margin-top: 8px; color-scheme: only light; --gmpx-color-surface: var(--cp-surface); --gmpx-color-on-surface: var(--cp-ink); --gmpx-color-on-surface-variant: var(--cp-muted); color: var(--cp-ink); min-height: 48px; box-sizing: border-box; border: var(--cp-hair) solid var(--cp-rule); border-radius: var(--cp-radius-control); background-color: var(--cp-surface); }
 .flow-page label { font-size: 14px; }
@@ -142,21 +160,26 @@ button { font: inherit; cursor: pointer; }
 .country-picker { display: grid; gap: 24px; }
 .country-picker h2 { margin: 0 0 12px; font-size: 15px; color: var(--cp-ink-2); }
 .country-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.flow-page .country-card { display: flex; align-items: center; min-height: 64px; padding: 10px 12px; text-align: left; }
-.flow-page .city-grid button { min-height: 64px; padding: 10px 12px; text-align: left; }
+.flow-page .country-card { display: flex; align-items: center; min-height: 64px; padding: 12px 14px; background: var(--cp-surface); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); text-align: left; }
+.flow-page .city-grid button { min-height: 64px; padding: 12px 14px; background: var(--cp-surface); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); text-align: left; font-weight: 700; }
+.dest-city-meta { margin: 0 0 12px; font-weight: 600; color: var(--cp-ink-2); }
+.dest-place-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: var(--cp-radius-card); background: var(--cp-sunken); }
+.flow-page .dest-place-tabs button { min-height: 44px; padding: 8px 6px; border-radius: var(--cp-radius-control); background: transparent; color: var(--cp-ink-2); font-size: 13px; font-weight: 700; }
+.flow-page .dest-place-tabs button.active, .flow-page .dest-place-tabs button.active:hover { background: var(--cp-surface); color: var(--cp-brand); box-shadow: var(--cp-shadow-card); }
 .country-card-title { display: flex; align-items: center; gap: 8px; font-size: 16px; }
 .country-card-title>span { font-size: 24px; flex-shrink: 0; }
 .country-card:hover { background: var(--cp-fill-strong); }
 @media (min-width: 768px) { .country-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .country-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.flow-primary, .flow-page .flow-primary { display: block; width: 100%; margin-top: 18px; min-height: 44px; padding: 12px; border: 1px solid var(--cp-ink); border-radius: var(--cp-radius-control); background: var(--cp-ink); color: var(--cp-surface); }
+.flow-primary, .flow-page .flow-primary { display: block; width: 100%; margin-top: 18px; min-height: 44px; padding: 12px; border: 1px solid var(--cp-brand); border-radius: var(--cp-radius-control); background: var(--cp-brand); color: var(--cp-surface); box-shadow: var(--cp-shadow-btn); }
+.flow-primary:hover, .flow-page .flow-primary:hover { background: var(--cp-brand-hover); border-color: var(--cp-brand-hover); }
 .flow-place-row { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--cp-rule); }
 .flow-place-row details { flex: 1; min-width: 0; }
 .flow-place-row summary { cursor: pointer; min-height: 44px; font-size: 14px; }
 .flow-place-row small { display: block; color: var(--cp-muted); margin-top: 4px; }
 .flow-place-row details a { display: inline-flex; align-items: center; min-height: 44px; }
 .flow-place-row button { width: 44px; flex: none; font-size: 20px; }
-.flow-place-row button[aria-pressed=true] { background: var(--cp-ink); color: var(--cp-surface); }
+.flow-place-row button[aria-pressed=true] { background: var(--cp-brand); color: var(--cp-surface); }
 .course-review-notice { word-break: keep-all; }
 .course-review-notice:empty { margin: 0; }
 .flow-page .flow-place-chip { margin: 8px 6px 0 0; border-radius: var(--cp-pill); font-size: 12px; max-width: 100%; overflow-wrap: anywhere; }
@@ -178,18 +201,18 @@ button { font: inherit; cursor: pointer; }
   .shell-content::part(scroll) { scroll-padding-top: 0; }
   .flow-page:has(.flow-place-actions) * { scroll-margin-bottom: 0; }
 }
-/* The search, AI and catalogue blocks stack as the same white card. */
-.flow-place-search, .catalogue-places, .ai-place-recommendations { margin: 20px 0; padding: 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); }
+/* The search, AI and catalogue blocks stack as the same white elevated card. */
+.flow-place-search, .catalogue-places, .ai-place-recommendations { margin: 20px 0; padding: 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); box-shadow: var(--cp-shadow-card); }
 .ai-place-recommendations h2 { margin: 0; font-size: 18px; }
-/* Offline trip: each stop is the same white card. */
-.offline-day article { margin: 8px 0; padding: 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); }
+/* Offline trip: each stop is the same white elevated card. */
+.offline-day article { margin: 8px 0; padding: 16px; border-radius: var(--cp-radius-card); background: var(--cp-surface); box-shadow: var(--cp-shadow-card); }
 .offline-day article h3 { margin: 4px 0; font-size: 16px; }
 .ai-place-recommendations > p, .ai-place-weather { font-size: 13px; color: var(--cp-ink-2); line-height: 1.6; }
 .ai-place-interests { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
 .ai-place-interests legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
 .ai-place-interest-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .flow-page .ai-place-interest-options button { min-height: 44px; padding: 8px 12px; border-radius: var(--cp-pill); font-size: 13px; }
-.ai-place-interest-options button[aria-pressed=true] { background: var(--cp-ink); color: var(--cp-surface); }
+.ai-place-interest-options button[aria-pressed=true] { background: var(--cp-brand); color: var(--cp-surface); }
 .ai-place-interests small { display: block; margin-top: 8px; line-height: 1.5; }
 .ai-place-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 8px; }
 .ai-place-controls label { display: grid; gap: 6px; flex: 1 1 150px; }
@@ -202,7 +225,7 @@ button { font: inherit; cursor: pointer; }
 .ai-place-card h3 { margin: 0 0 6px; font-size: 16px; }
 .ai-place-card p { font-size: 14px; line-height: 1.6; }
 .ai-place-card button { width: 44px; flex: none; font-size: 20px; }
-.ai-place-card button[aria-pressed=true] { background: var(--cp-ink); color: var(--cp-surface); }
+.ai-place-card button[aria-pressed=true] { background: var(--cp-brand); color: var(--cp-surface); }
 .ai-place-sources { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
 .ai-place-sources a { color: var(--cp-ink-2); }
 .ai-place-card .ai-place-attribution { font: 400 12px Roboto,sans-serif; margin: 6px 0 12px; letter-spacing: normal; white-space: nowrap; color: var(--cp-google-attribution); }
@@ -210,7 +233,7 @@ button { font: inherit; cursor: pointer; }
 .catalogue-places > summary { min-height: 44px; padding: 12px 0; font-size: 15px; font-weight: 600; cursor: pointer; }
 /* .flow-page in front: the shared control rule above would win with its 14px radius. */
 .flow-page .catalogue-saved-filter { margin-bottom: 8px; border-radius: var(--cp-pill); }
-.catalogue-saved-filter[aria-pressed=true] { background: var(--cp-ink); color: var(--cp-surface); }
+.catalogue-saved-filter[aria-pressed=true] { background: var(--cp-brand); color: var(--cp-surface); }
 .flow-place-row .catalogue-bookmark { display: block; width: auto; min-height: 44px; font-size: 13px; }
 .catalogue-bookmark[aria-disabled=true] { opacity: .5; cursor: not-allowed; }
 .travel-globe { text-align: center; padding-top: 16px; }
@@ -219,13 +242,13 @@ button { font: inherit; cursor: pointer; }
 .globe-stage svg { touch-action: pan-y; max-width: 100%; height: auto; }
 .globe-ocean { fill: var(--cp-sunken); stroke: var(--cp-rule); }
 .globe-stage path { fill: var(--cp-surface); stroke: var(--cp-rule); stroke-width: .5; cursor: pointer; transition: fill 200ms ease-out; }
-.globe-stage path.globe-selected { fill: var(--cp-ink); }
+.globe-stage path.globe-selected { fill: var(--cp-brand); }
 .globe-marker-area { fill: transparent; cursor: pointer; }
-.globe-marker { fill: var(--cp-ink); cursor: pointer; }
+.globe-marker { fill: var(--cp-accent); cursor: pointer; }
 /* Singapore has no shape of its own on the 110m map, so its dot alone claims a little land: too small to reach Thailand or Vietnam. */
 .globe-marker[data-country=SGP] { stroke: transparent; stroke-width: 16; }
-/* Purple is kept for fixed plan items and map pins; the picked country is ink, its dot a white centre with an ink ring. */
-.globe-marker.globe-selected { fill: var(--cp-surface); stroke: var(--cp-ink); stroke-width: 1.5; }
+/* Purple is kept for fixed plan items and map pins; the picked country uses ocean blue, with warm coral markers. */
+.globe-marker.globe-selected { fill: var(--cp-surface); stroke: var(--cp-brand); stroke-width: 1.5; }
 .globe-auto { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; font-size: 16px; cursor: pointer; }
 .globe-selection { display: flex; gap: 12px; justify-content: center; align-items: center; margin-top: 12px; animation: globe-enter 180ms ease-out; }
 .globe-selection button { min-height: 32px; padding: 5px 10px; border-radius: var(--cp-pill); font-size: 12px; position: relative; }

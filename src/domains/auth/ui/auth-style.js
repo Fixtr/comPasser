@@ -38,6 +38,7 @@ export const authStyles = `
           color: var(--cp-ink);
           font-family: var(--cp-font);
           border-radius: var(--cp-radius-card);
+          box-shadow: var(--cp-shadow-card);
           margin-top: 2rem;
           container-type: inline-size;
         }
@@ -216,16 +217,18 @@ export const authStyles = `
           letter-spacing: -0.01em;
           border-radius: var(--cp-radius-control);
           cursor: pointer;
-          border: var(--cp-hair) solid var(--cp-ink);
-          background: var(--cp-ink);
+          border: var(--cp-hair) solid var(--cp-brand);
+          background: var(--cp-brand);
           color: var(--cp-surface);
+          box-shadow: var(--cp-shadow-btn);
           transition: background 0.12s linear, color 0.12s linear, border-color 0.12s linear;
         }
 
         .auth-btn:hover:not(:disabled),
         .auth-btn:focus-visible:not(:disabled) {
-          background: var(--cp-surface);
-          color: var(--cp-ink);
+          background: var(--cp-brand-hover);
+          border-color: var(--cp-brand-hover);
+          color: var(--cp-surface);
         }
 
         .auth-btn:disabled {
@@ -335,7 +338,7 @@ export const authStyles = `
 
         .join-link a,
         .login-link a {
-          color: var(--cp-ink);
+          color: var(--cp-brand-ink);
           font-weight: 700;
           text-decoration: underline;
           text-underline-offset: 3px;
@@ -364,7 +367,7 @@ export const authStyles = `
           width: 40px;
           height: 40px;
           border: 3px solid var(--cp-rule);
-          border-top-color: var(--cp-ink);
+          border-top-color: var(--cp-brand);
           border-radius: var(--cp-pill);
           animation: spin 1s linear infinite;
           margin: 0 auto 1.25rem;

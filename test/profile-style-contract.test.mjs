@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { profileStyles } from '../src/domains/profile/ui/profile-style.js';
 import {
-  stripComments, stripSourceComments, assertNoShadows, assertNoGradients,
+  stripComments, stripSourceComments, assertShadowTokensOnly, assertNoGradients,
   assertNoHardcodedColors, assertNoNamedColors, assertNoRgbaColors,
   assertNoModernColorFunctions, assertSquareRadius, assertNoLegacyTokens,
   assertTouchTargets,
@@ -31,7 +31,7 @@ const rule = (source, selector) => {
   return found[2];
 };
 
-test('그림자를 쓰지 않는다', () => assertNoShadows(css, LABEL));
+test('그림자는 토큰만 쓴다', () => assertShadowTokensOnly(css, LABEL));
 test('그라디언트를 쓰지 않는다', () => assertNoGradients(css, LABEL));
 test('색은 전부 토큰에서 온다', () => assertNoHardcodedColors(css, LABEL));
 test('이름 있는 색을 쓰지 않는다', () => assertNoNamedColors(css, LABEL));
@@ -48,7 +48,7 @@ test('템플릿의 <style> 도 색 토큰만 쓴다', () => {
   assert.ok(styles.includes('#profile-language'), '템플릿의 <style> 을 읽지 못했다');
   assertNoHardcodedColors(styles, 'profile-view(<style>)');
   assertNoNamedColors(styles, 'profile-view(<style>)');
-  assertNoShadows(styles, 'profile-view(<style>)');
+  assertShadowTokensOnly(styles, 'profile-view(<style>)');
 });
 test('옛 토큰을 더 이상 읽지 않는다', () => assertNoLegacyTokens(css, LABEL));
 
@@ -104,7 +104,7 @@ test('입력칸·주 버튼·위험 버튼만 선을 두르고, 보조 버튼은
   ]) {
     const body = rule(css, selector);
     // 색까지 본다. 선이 투명하면 흰 카드 위의 흰 입력칸은 경계가 없다(3:1).
-    assert.match(body, BORDER('var\\(--cp-(?:rule|ink|danger)\\)'), `${selector} 의 테두리`);
+    assert.match(body, BORDER('var\\(--cp-(?:rule|ink|brand|danger)\\)'), `${selector} 의 테두리`);
     assert.match(body, /border-radius:\s*var\(--cp-radius-control\)/, `${selector} 의 모서리`);
   }
   // 보조 버튼: 흰 카드 위에서는 --cp-sunken, 눌린 회색 메뉴 묶음 안에서는 흰 바탕이다.
@@ -125,8 +125,8 @@ test('입력칸·주 버튼·위험 버튼만 선을 두르고, 보조 버튼은
     assert.match(rule(css, fillSelector), new RegExp(`background:\\s*${bg}`), `${selector} 의 바탕`);
   }
   // 묶음 규칙의 선이 투명해져도 주 버튼인 저장은 잉크 선과 잉크 채움을 지킨다.
-  assert.match(rule(css, '.btn-save'), /border-color:\s*var\(--cp-ink\)/, '.btn-save 의 테두리');
-  assert.match(rule(css, '.btn-save'), /background:\s*var\(--cp-ink\)/, '.btn-save 의 바탕');
+  assert.match(rule(css, '.btn-save'), /border-color:\s*var\(--cp-brand\)/, '.btn-save 의 테두리');
+  assert.match(rule(css, '.btn-save'), /background:\s*var\(--cp-brand\)/, '.btn-save 의 바탕');
   // 누르면 한 단계 짙은 회색이다. 선을 되살려 표시하지 않는다.
   assert.match(rule(css, '.btn-cancel:hover, .btn-cancel:focus-visible, .btn-edit-inline:hover, .btn-edit-inline:focus-visible'), /background:\s*var\(--cp-fill-strong\)/);
   assert.match(rule(css, '.btn-duplicate:not(:disabled):hover, .btn-duplicate:focus-visible, .btn-rename-cancel:hover, .btn-rename-cancel:focus-visible, .btn-modal-cancel:hover, .btn-modal-cancel:focus-visible'), /background:\s*var\(--cp-fill-strong\)/);
@@ -144,7 +144,7 @@ test('입력칸·주 버튼·위험 버튼만 선을 두르고, 보조 버튼은
   assert.match(actions, /background:\s*var\(--cp-sunken\)/, ':where(.trip-actions button) 의 바탕');
   assert.match(actions, /border-radius:\s*var\(--cp-radius-control\)/, ':where(.trip-actions button) 의 모서리');
   assert.doesNotMatch(view, /(?:^|[}\s])\.trip-actions \.?\w*[^{]*\{[^}]*\b(?:background|color)\s*:/, '특이도 높은 일정 버튼 색 규칙이 남아 있다');
-  assert.match(rule(css, '.btn-view'), /background:\s*var\(--cp-ink\)/);
+  assert.match(rule(css, '.btn-view'), /background:\s*var\(--cp-brand\)/);
   assert.match(rule(css, '.btn-delete-trip'), /color:\s*var\(--cp-danger\)/);
   // 상태 상자는 카드 안의 작은 판이다. 선이 아니라 회색 면으로 구분한다.
   const status = rule(css, '#account-deletion-status:not(:empty)');
@@ -155,7 +155,7 @@ test('입력칸·주 버튼·위험 버튼만 선을 두르고, 보조 버튼은
 
 test('탈퇴 진행 화면도 같은 규칙을 따른다', () => {
   const label = 'account-deletion-status-view';
-  assertNoShadows(deletionStatusCss, label);
+  assertShadowTokensOnly(deletionStatusCss, label);
   assertNoGradients(deletionStatusCss, label);
   assertNoHardcodedColors(deletionStatusCss, label);
   assertNoNamedColors(deletionStatusCss, label);
@@ -184,7 +184,7 @@ test('터치 기기에서 누르는 것들이 44px 이상이다', () => {
 test('선택된 메뉴는 색이 아니라 반전으로 표시한다', () => {
   // 앱 전체에서 "지금 보고 있는 것"은 잉크 반전이다(일차 탭, 선호 카드,
   // 날짜 칩). 여기만 보라 배경을 쓰면 같은 뜻에 표기가 둘이 된다.
-  assert.match(css, /\.nav-item\.active[^}]*background:\s*var\(--cp-ink\)/,
+  assert.match(css, /\.nav-item\.active[^}]*background:\s*var\(--cp-brand\)/,
     '활성 메뉴가 잉크 배경으로 반전되어야 한다');
 });
 

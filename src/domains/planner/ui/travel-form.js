@@ -468,12 +468,16 @@ export default class TravelForm extends HTMLElement {
     const box=this.shadowRoot.getElementById('review-issues');
     box.hidden=!issues.length; box.replaceChildren();
     for (const { control, message } of issues) {
+      const item=document.createElement('div'); item.className='review-issue-row';
       const text=document.createElement('p'); text.textContent=message;
+      const actions=document.createElement('div'); actions.className='review-issue-actions';
       const edit=document.createElement('button'); edit.type='button'; edit.textContent=t('flowEdit');
       edit.onclick=() => { this.hideReview(); this._revealInvalidField(control); };
-      box.append(text, edit);
+      actions.append(edit);
       const row=(offerAuto || control?.matches?.('.anchor-time, .anchor-end-time')) && control?.closest('.anchor-item');
-      if (row) { const auto=document.createElement('button'); auto.type='button'; auto.textContent=t('flowAuto'); auto.onclick=() => { const toggle=row.querySelector('.anchor-flexible'); toggle.checked=true; toggle.dispatchEvent(new Event('change')); this.saveDraft(); this.showReview(); }; box.append(auto); }
+      if (row) { const auto=document.createElement('button'); auto.type='button'; auto.textContent=t('flowAuto'); auto.onclick=() => { const toggle=row.querySelector('.anchor-flexible'); toggle.checked=true; toggle.dispatchEvent(new Event('change')); this.saveDraft(); this.showReview(); }; actions.append(auto); }
+      item.append(text, actions);
+      box.append(item);
     }
   }
 

@@ -45,14 +45,21 @@ test('카드·지면·눌린 영역은 선 없이도 명도 차로 갈린다', (
 });
 
 test('본문과 보조 글자는 어느 지면에서도 4.5:1 을 넘는다 (WCAG 1.4.3)', () => {
-  // 보조 글자는 회청색 한 단계다. 채운 버튼의 hover(fill-strong)와 상태색 옅은 배경 위에도 놓인다.
-  assert.equal(token('ink-2'), '#4E5968');
+  // 보조 글자는 한 단계로 통일한다. 채운 버튼의 hover(fill-strong)와 상태색 옅은 배경 위에도 놓인다.
+  assert.equal(token('ink-2'), '#52525B');
   assert.equal(token('muted'), token('ink-2'));
   for (const text of ['ink', 'ink-2', 'muted']) {
     for (const background of ['paper', 'surface', 'sunken', 'fill-strong', 'ok-bg', 'warn-bg', 'danger-bg']) {
       assert.ok(contrast(token(text), token(background)) >= 4.5, `${text} on ${background}`);
     }
   }
+});
+
+test('새 브랜드 컬러와 포인트 텍스트는 4.5:1 을 넘는다 (WCAG 1.4.3)', () => {
+  assert.ok(contrast(token('brand'), token('surface')) >= 4.5, 'brand on surface');
+  assert.ok(contrast(token('brand-hover'), token('surface')) >= 4.5, 'brand-hover on surface');
+  assert.ok(contrast(token('brand-ink'), token('brand-soft')) >= 4.5, 'brand-ink on brand-soft');
+  assert.ok(contrast(token('accent-ink'), token('accent-soft')) >= 4.5, 'accent-ink on accent-soft');
 });
 
 test('상태색 글자는 제 옅은 배경·카드·지면에서 4.5:1 을 넘는다 (WCAG 1.4.3)', () => {

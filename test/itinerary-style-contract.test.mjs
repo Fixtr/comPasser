@@ -7,7 +7,7 @@ import { readItineraryViewSource } from './helpers/itinerary-view-sources.mjs';
 import { itineraryStyles } from '../src/domains/itinerary/ui/itinerary-style.js';
 import { getTransitStyle, renderTransitStep } from '../src/domains/itinerary/ui/itinerary-render-helpers.js';
 import {
-  stripComments, assertNoShadows, assertNoGradients, assertNoHardcodedColors,
+  stripComments, assertShadowTokensOnly, assertNoGradients, assertNoHardcodedColors,
   assertNoModernColorFunctions, assertNoNamedColors, assertSquareRadius,
   assertNoLegacyTokens, assertTouchTargets, extractInlineStyles, stripSourceComments,
   assertNoRgbaColors,
@@ -26,7 +26,7 @@ const css = stripComments(itineraryStyles);
 const tokens = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
 const LABEL = 'itinerary-style';
 
-test('그림자를 쓰지 않는다', () => assertNoShadows(css, LABEL));
+test('그림자는 토큰만 쓴다', () => assertShadowTokensOnly(css, LABEL));
 test('그라디언트를 쓰지 않는다', () => assertNoGradients(css, LABEL));
 test('색은 전부 토큰에서 온다', () => assertNoHardcodedColors(css, LABEL));
 test('이름 있는 색을 쓰지 않는다', () => assertNoNamedColors(css, LABEL));
@@ -139,7 +139,7 @@ test('결과 화면의 인라인 스타일에도 옛 색이 없다', () => {
   assertNoHardcodedColors(inlineStyles, 'itinerary-view(inline)');
   assertNoNamedColors(inlineStyles, 'itinerary-view(inline)');
   assertNoModernColorFunctions(inlineStyles, 'itinerary-view(inline)');
-  assertNoShadows(inlineStyles, 'itinerary-view(inline)');
+  assertShadowTokensOnly(inlineStyles, 'itinerary-view(inline)');
   assertNoLegacyTokens(inlineStyles, 'itinerary-view(inline)');
   assertSquareRadius(inlineStyles, 'itinerary-view(inline)', tokens);
 });

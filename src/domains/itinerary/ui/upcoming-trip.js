@@ -53,23 +53,25 @@ class UpcomingTrip extends HTMLElement {
     root.innerHTML = `<style>
       :host { display:block; margin-top:20px; color:var(--cp-ink); font-family:var(--cp-font); }
       :host([hidden]) { display:none; }
-      section { display:flex; flex-direction:column; gap:12px; padding:16px; border-radius:var(--cp-radius-card); background:var(--cp-surface); text-align:left; }
+      section { display:flex; flex-direction:column; gap:12px; padding:16px; border-left:4px solid var(--cp-brand); border-radius:var(--cp-radius-card); background:var(--cp-surface); box-shadow:var(--cp-shadow-card); text-align:left; }
+      .meta-row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
       p { margin:0; font-size:13px; color:var(--cp-ink-2); }
       p + p { margin-top:2px; }
-      .status { font-weight:700; color:var(--cp-ink); }
-      h2 { margin:4px 0; font-size:18px; overflow-wrap:anywhere; word-break:keep-all; }
-      button { width:100%; min-height:44px; padding:8px 14px; border:1px solid var(--cp-ink); border-radius:var(--cp-radius-control); background:var(--cp-ink); color:var(--cp-surface); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+      .status { display:inline-block; width:fit-content; padding:3px 10px; border-radius:var(--cp-pill); background:var(--cp-accent-soft); font-size:12px; font-weight:700; color:var(--cp-accent-ink); }
+      .counts { font-size:12px; font-weight:600; color:var(--cp-ink-2); }
+      h2 { margin:2px 0 4px; font-size:18px; font-weight:800; overflow-wrap:anywhere; word-break:keep-all; }
+      button { width:100%; min-height:44px; padding:10px 14px; border:1px solid var(--cp-brand); border-radius:var(--cp-radius-control); background:var(--cp-brand); color:var(--cp-surface); box-shadow:var(--cp-shadow-btn); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
       button:focus-visible { outline:3px solid var(--cp-ink); outline-offset:3px; }
     </style>
-    <section aria-labelledby="trip-title"><div><p class="status"></p><h2 id="trip-title"></h2><p class="dates"></p><p class="first" hidden></p></div><button type="button"></button></section>`;
+    <section aria-labelledby="trip-title"><div><div class="meta-row"><p class="status"></p><p class="counts"></p></div><h2 id="trip-title"></h2><p class="dates"></p><p class="first" hidden></p></div><button type="button"></button></section>`;
     root.querySelector('.status').textContent = daysUntil < 0
       ? t('upcomingTripOngoing').replace('{0}', dayNumber)
       : `${t('upcomingTripLabel')} · ${daysUntil ? `D-${daysUntil}` : 'D-day'}`;
     root.querySelector('h2').textContent = title;
     const days = normalizeData(item.itineraryPlan).days;
     const glance = tripGlance(item.itineraryPlan, dayNumber ? dayNumber - 1 : 0);
-    root.querySelector('.dates').textContent = `${formatDateRange(days, lang === 'ko')} · ${
-      t('upcomingTripCounts').replace('{0}', glance.stops).replace('{1}', glance.reservations)}`;
+    root.querySelector('.counts').textContent = t('upcomingTripCounts').replace('{0}', glance.stops).replace('{1}', glance.reservations);
+    root.querySelector('.dates').textContent = formatDateRange(days, lang === 'ko');
     if (glance.first) {
       const first = root.querySelector('.first');
       const day = days.length > 1 ? `${t('day_n').replace('{0}', glance.first.dayIndex + 1)} ` : '';

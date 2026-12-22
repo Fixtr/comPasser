@@ -57,10 +57,10 @@ export const travelFormStyles = `
           background: none;
           border: none;
           padding: 0;
-          color: var(--cp-ink-2);
+          color: var(--cp-brand-ink);
           font-family: inherit;
-          font-size: 0.82rem;
-          font-weight: 600;
+          font-size: 0.84rem;
+          font-weight: 700;
           text-decoration: underline;
           text-underline-offset: 3px;
           white-space: nowrap;
@@ -69,7 +69,7 @@ export const travelFormStyles = `
 
         .link-btn:hover,
         .link-btn:focus-visible {
-          color: var(--cp-ink);
+          color: var(--cp-brand-hover);
         }
 
         .subtitle {
@@ -111,7 +111,7 @@ export const travelFormStyles = `
         /* 기간 칩과 같은 세그먼트: 선택은 잉크 채움, 나머지는 실선. 점선은 "추가할 자리"에만 쓴다. */
         .discovery-modes .secondary-btn { width: auto; min-height: 44px; margin: 0; padding: 0.55rem 1rem; border-style: solid; border-color: transparent; border-radius: var(--cp-pill); background: var(--cp-sunken); }
         .discovery-modes .secondary-btn:hover, .discovery-modes .secondary-btn:focus-visible { border-color: transparent; background: var(--cp-fill-strong); }
-        .discovery-modes .secondary-btn[aria-pressed="true"] { background: var(--cp-ink); border-color: var(--cp-ink); color: var(--cp-surface); }
+        .discovery-modes .secondary-btn[aria-pressed="true"] { background: var(--cp-brand); border-color: var(--cp-brand); color: var(--cp-surface); }
         #destination-suggestions { display: grid; gap: 0.75rem; }
         #destination-suggestions button { text-align: left; white-space: normal; }
         #discovery-dialog [hidden], #stay-dialog [hidden] { display: none; }
@@ -237,10 +237,11 @@ export const travelFormStyles = `
         }
 
         .primary-btn {
-          background: var(--cp-ink);
+          background: var(--cp-brand);
           color: var(--cp-surface);
-          border: var(--cp-hair) solid var(--cp-ink);
+          border: var(--cp-hair) solid var(--cp-brand);
           border-radius: var(--cp-radius-control);
+          box-shadow: var(--cp-shadow-btn);
           padding: 0.9rem 2rem;
           font-family: inherit;
           font-size: 1rem;
@@ -254,8 +255,9 @@ export const travelFormStyles = `
 
         .primary-btn:hover:not(:disabled),
         .primary-btn:focus-visible:not(:disabled) {
-          background: var(--cp-surface);
-          color: var(--cp-ink);
+          background: var(--cp-brand-hover);
+          border-color: var(--cp-brand-hover);
+          color: var(--cp-surface);
         }
 
         .primary-btn:disabled {
@@ -301,9 +303,10 @@ export const travelFormStyles = `
 
         .secondary-btn:hover,
         .secondary-btn:focus-visible {
-          border-color: var(--cp-ink);
+          border-color: var(--cp-brand);
           border-style: solid;
-          color: var(--cp-ink);
+          background: var(--cp-brand-soft);
+          color: var(--cp-brand-ink);
         }
 
         /* ====== Preference Badges ====== */
@@ -321,13 +324,13 @@ export const travelFormStyles = `
           display: inline-flex;
           align-items: center;
           gap: 0.35rem;
-          padding: 0.28rem 0.7rem;
+          padding: 0.3rem 0.75rem;
           border: var(--cp-hair) solid transparent;
           border-radius: var(--cp-pill);
-          background: var(--cp-sunken);
-          color: var(--cp-ink-2);
+          background: var(--cp-brand-soft);
+          color: var(--cp-brand-ink);
           font-size: 0.78rem;
-          font-weight: 600;
+          font-weight: 700;
           letter-spacing: -0.01em;
           white-space: nowrap;
         }
@@ -335,7 +338,7 @@ export const travelFormStyles = `
         .pref-chip .chip-icon {
           display: inline-flex;
           align-items: center;
-          color: var(--cp-muted);
+          color: var(--cp-brand);
         }
 
         .pref-chip .chip-icon svg {
@@ -462,8 +465,8 @@ export const travelFormStyles = `
         }
 
         .toggle-container input:checked + .toggle-switch {
-          background: var(--cp-ink);
-          border-color: var(--cp-ink);
+          background: var(--cp-brand);
+          border-color: var(--cp-brand);
         }
 
         .toggle-container input:checked + .toggle-switch::after {
@@ -531,6 +534,10 @@ export const travelFormStyles = `
           :host([handoff-flow]) .global-time-input { grid-row: 2; }
         }
         :host([handoff-flow]) #daily-times-wrapper { grid-column: 1 / -1; grid-row: 3; }
+        @container (min-width: 500px) {
+          :host([handoff-flow]) .time-settings { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+          :host([handoff-flow]) #daily-times-wrapper { grid-column: 3; grid-row: 2; align-self: end; margin-bottom: 0.9rem; text-align: right; }
+        }
         :host([handoff-flow]) #daily-times-accordion { grid-column: 1 / -1; grid-row: 4; }
 
         #daily-times-accordion {

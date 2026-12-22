@@ -945,8 +945,8 @@ test('언어가 모든 Ionic 화면에서 유지된다', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(async()=> (await import('/src/utils/i18n.js')).setLang('en'));
   await expect(page.getByRole('heading', { name: 'AI plans your trip, day by day' })).toBeVisible();
-  // 선 없는 회색 채움(--cp-sunken #E5E8EB).
-  await expect(page.locator('.ionic-settings button').first()).toHaveCSS('background-color', 'rgb(229, 232, 235)');
+  // 선 없는 회색 채움(--cp-sunken #E4E4E7).
+  await expect(page.locator('.ionic-settings button').first()).toHaveCSS('background-color', 'rgb(228, 228, 231)');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { name: 'AI plans your trip, day by day' })).toBeVisible();
@@ -1252,7 +1252,7 @@ test('로그아웃하면 프로필에 남지 않고 홈이 보인다', async ({ 
   await page.locator('profile-view[data-active] #security.active #btn-logout').click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.locator('profile-view:visible')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '일정 만들기', exact: true })).toBeVisible();
+  await expect(page.locator('.ionic-home-links button', { hasText: '일정 만들기' })).toBeVisible();
 });
 
 test('이메일로 가입해도 게스트가 고른 여행 계획이 남는다', async ({ page }) => {
@@ -1831,7 +1831,7 @@ test('홈은 일정 만들기와 코스 둘러보기 두 진입 버튼을 제공
   const actions = page.locator('.ionic-home-links');
   await expect(actions.locator('.ionic-home-new')).toHaveCount(0);
   await expect(actions.locator('button')).toHaveCount(2);
-  await expect(actions.locator('button')).toHaveText(['일정 만들기', '코스 둘러보기']);
+  await expect(actions.locator('button')).toHaveText([/일정 만들기/, /코스 둘러보기/]);
   const desktop = await actions.locator('button').evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().top));
   expect(new Set(desktop).size).toBe(1);
   await expect(page.locator('.ionic-home-links a[href="/en/routes"]')).toHaveCount(0);
@@ -1842,7 +1842,7 @@ test('홈은 일정 만들기와 코스 둘러보기 두 진입 버튼을 제공
   expect(mobile[0].top).toBe(mobile[1].top);
   expect(Math.abs(mobile[0].width-mobile[1].width)).toBeLessThan(1);
   await page.screenshot({ path: testInfo.outputPath('home-mobile.png'), fullPage: true });
-  await actions.getByRole('button', { name: '일정 만들기', exact: true }).click();
+  await actions.locator('button', { hasText: '일정 만들기' }).click();
   await expect(page).toHaveURL(/\/recommend$/);
 });
 
@@ -2151,7 +2151,7 @@ test('휴대폰 결과 시트는 이름이 있고 손잡이를 한국어로 말�
   expect(await back.evaluate(button => {
     const style = getComputedStyle(button.shadowRoot.querySelector('.button-native'));
     return [style.backgroundColor, style.backdropFilter];
-  })).toEqual(['rgba(255, 255, 255, 0.8)', 'blur(12px)']);
+  })).toEqual(['rgba(255, 255, 255, 0.86)', 'blur(12px)']);
   await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('en'));
   await expect(page.getByRole('dialog', { name: 'Itinerary' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Resize itinerary sheet' })).toBeVisible();
@@ -2520,7 +2520,7 @@ test('찾을 수 없음 화면은 툴바 없이 한 줄이고, 가운데 카드�
   expect(Math.abs(box.x + box.width / 2 - 640)).toBeLessThanOrEqual(1);
   await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   const home = card.getByRole('link', { name: '홈으로 가기' });
-  await expect(home).toHaveCSS('background-color', 'rgb(16, 16, 16)');
+  await expect(home).toHaveCSS('background-color', 'rgb(11, 110, 253)');
   await expect(card.getByRole('link', { name: '내 일정 보기' })).toHaveAttribute('href', '/profile/trips');
   // Keyboard focus is drawn on the card's links; the heading the screen change focused has no ring.
   await home.focus();
@@ -2706,7 +2706,7 @@ test('휴대폰에서는 저장한 뒤 떠 있는 줄이 물러나고 다시 만
   await page.evaluate(async () => (await import('/src/utils/i18n.js')).setLang('ko'));
   await page.setViewportSize({ width: 375, height: 812 });
   // 저장 줄은 유리다: 틴트는 흐림과 함께만 쓴다. 홈 표시줄 자리를 피해 떠 있다(테스트 화면은 안전 영역이 0 이라 0.75rem).
-  expect(await bar.evaluate(row => [getComputedStyle(row).backgroundColor, getComputedStyle(row).backdropFilter, getComputedStyle(row).position, getComputedStyle(row).bottom])).toEqual(['rgba(255, 255, 255, 0.8)', 'blur(12px)', 'sticky', '12px']);
+  expect(await bar.evaluate(row => [getComputedStyle(row).backgroundColor, getComputedStyle(row).backdropFilter, getComputedStyle(row).position, getComputedStyle(row).bottom])).toEqual(['rgba(255, 255, 255, 0.86)', 'blur(12px)', 'sticky', '12px']);
   await save.click();
   await expect(page).toHaveURL(/\/view\/saved1$/);
   // 저장한 뒤에는 떠 있는 줄이 통째로 물러난다(카드 오른쪽 › 띠를 덮지 않게). 다시 만들기는 목록 끝 편집 옆의 글자 버튼이다.
@@ -2904,7 +2904,7 @@ test('OS 다크와 저장된 옛 테마 값에도 홈·결과·공유 화면이 
     if (settings) await expect(page.locator('.ionic-settings:visible button[lang]').first()).toBeVisible();
     await expect(page.locator('.ionic-settings button:not([lang])')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /다크 모드|라이트 모드|Dark mode|Light mode/ })).toHaveCount(0);
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F2F4F6');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F3F3F4');
     expect(await page.evaluate(() => ({
       theme: document.documentElement.getAttribute('data-theme'),
       routeTheme: document.documentElement.getAttribute('data-route-theme'),
@@ -2916,7 +2916,7 @@ test('OS 다크와 저장된 옛 테마 값에도 홈·결과·공유 화면이 
       paper: getComputedStyle(document.documentElement).getPropertyValue('--cp-paper').trim(),
       stored: localStorage.getItem('theme'),
     }))).toEqual({ theme: null, routeTheme: null, palette: false, dark: false, scheme: 'light only',
-      body: 'rgb(242, 244, 246)', surface: '#FFFFFF', paper: '#F2F4F6', stored: null });
+      body: 'rgb(243, 243, 244)', surface: '#FFFFFF', paper: '#F3F3F4', stored: null });
   };
   await page.goto('/');
   await page.locator('.ionic-home h1:visible').waitFor();

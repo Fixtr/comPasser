@@ -11,7 +11,7 @@ export function travelFormTemplate(view) {
         ${stepProgressStyles}
         [hidden] { display: none !important; }
         :host([handoff-flow]) { max-width: 700px; margin: 0 auto; padding: 0; background: transparent; }
-        :host([handoff-flow]) .form-section, .review-sections { padding: 18px; border-radius: var(--cp-radius-card); background: var(--cp-surface); margin-bottom: 16px; }
+        :host([handoff-flow]) .form-section, .review-sections { padding: 18px; border-radius: var(--cp-radius-card); background: var(--cp-surface); box-shadow: var(--cp-shadow-card); margin-bottom: 16px; }
         /* The review is one card: sections divided by light rules, each heading line ends in its edit link. */
         #review-panel section { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding-block: 8px; }
         #review-panel section + section { border-top: var(--cp-hair) solid var(--cp-sunken); }
@@ -28,26 +28,33 @@ export function travelFormTemplate(view) {
         #review-panel { color: var(--cp-ink); }
         #review-panel p { color: var(--cp-ink-2); overflow-wrap: anywhere; }
         #review-panel button { min-height: 44px; font: inherit; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--cp-radius-control); background: var(--cp-sunken); color: var(--cp-ink); cursor: pointer; }
-        #review-panel [data-review-edit] { grid-column: 2; grid-row: 1; padding: 0 4px; border: 0; background: none; color: var(--cp-ink-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-        #review-panel #final-generate { display: block; width: 100%; color: var(--cp-surface); background: var(--cp-ink); }
-        #review-panel #final-generate:disabled { color: var(--cp-rule); background: var(--cp-sunken); cursor: not-allowed; }
+        #review-panel [data-review-edit] { grid-column: 2; grid-row: 1; padding: 0 4px; border: 0; background: none; color: var(--cp-brand-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+        #review-panel #final-generate { display: block; width: 100%; color: var(--cp-surface); background: var(--cp-brand); box-shadow: var(--cp-shadow-btn); }
+        #review-panel #final-generate:hover:not(:disabled) { background: var(--cp-brand-hover); }
+        #review-panel #final-generate:disabled { color: var(--cp-rule); background: var(--cp-sunken); box-shadow: none; cursor: not-allowed; }
         .credit-empty { display: block; margin-top: 4px; color: var(--cp-ink); }
         .credit-empty[hidden] { display: none; }
-        #review-issues { margin: 12px 0; border-left: 3px solid var(--cp-danger); padding: 12px; }
+        #review-issues { margin: 12px 0; border-left: 3px solid var(--cp-danger); border-radius: var(--cp-radius-control); background: var(--cp-danger-bg); padding: 12px; display: grid; gap: 10px; }
+        .review-issue-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .review-issue-row + .review-issue-row { padding-top: 10px; border-top: var(--cp-hair) solid var(--cp-sunken); }
+        .review-issue-row p { flex: 1 1 180px; margin: 0; color: var(--cp-ink); font-size: 0.9rem; font-weight: 600; }
+        .review-issue-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        #review-issues button { background: var(--cp-surface); color: var(--cp-brand-ink); font-weight: 700; }
         :host([handoff-flow]) .link-btn { white-space: normal; min-height: 44px; }
         /* A label beside a link (destination, stays) keeps its line; the link wraps instead. */
         :host([handoff-flow]) .location-heading label { flex-shrink: 0; }
         :host([handoff-flow]) input, :host([handoff-flow]) select { min-height: 44px; font-size: 16px; }
         :is(button,input,select,summary):focus-visible { outline: 3px solid var(--cp-ink); outline-offset: 3px; }
         /* Each group folds to one line; open, the fields speak for themselves and the line hides. No overflow clip: place lists drop below their field. */
+        .plan-group + .plan-group, #overnight-wrapper .plan-group { margin-top: 12px; padding-top: 12px; border-top: var(--cp-hair) solid var(--cp-sunken); }
         .plan-group > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 44px; margin-bottom: 0.75rem; cursor: pointer; list-style: none; }
         .plan-group > summary::-webkit-details-marker { display: none; }
-        .plan-group > summary::after { content: '›'; grid-column: 2; grid-row: 1; font-size: 1.25rem; color: var(--cp-muted); transform: rotate(90deg); }
+        .plan-group > summary::after { content: '›'; grid-column: 2; grid-row: 1; font-size: 1.35rem; font-weight: 700; color: var(--cp-brand); transform: rotate(90deg); transition: transform 0.14s ease; }
         .plan-group[open] > summary::after { transform: rotate(-90deg); }
         .plan-group:not([open]) > summary { margin-bottom: 0; }
         /* The value sits on its own line under the title, so long English or several places never squeeze beside it. */
-        .plan-group-label, .plan-group > summary h2 { grid-column: 1; grid-row: 1; margin: 0; padding: 0; border: 0; font-size: 1rem; font-weight: 700; color: var(--cp-ink); }
-        .plan-group-value { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; color: var(--cp-ink-2); white-space: pre-line; overflow-wrap: anywhere; }
+        .plan-group-label, .plan-group > summary h2 { grid-column: 1; grid-row: 1; margin: 0; padding: 0; border: 0; font-size: 1rem; font-weight: 800; color: var(--cp-ink); }
+        .plan-group-value { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; font-size: 0.88rem; color: var(--cp-ink-2); white-space: pre-line; overflow-wrap: anywhere; }
         .plan-group-value:empty { display: none; }
         .plan-group[open] .plan-group-value { display: none; }
         /* The stays group's summary already names it. */

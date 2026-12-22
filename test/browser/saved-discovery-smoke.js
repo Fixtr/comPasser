@@ -6,6 +6,7 @@ async (page) => {
     sessionStorage.setItem('__smoke_db', JSON.stringify(db));
   });
   await page.goto('/recommend?country=KOR&city=seoul');
+  await page.getByRole('tab', { name: '인기 명소' }).click();
   const rows = page.locator('.flow-place-row');
   const filter = page.locator('.catalogue-saved-filter');
   await rows.first().waitFor();

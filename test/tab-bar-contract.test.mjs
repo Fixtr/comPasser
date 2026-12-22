@@ -44,17 +44,15 @@ test('탭바도 같은 형태 규칙을 지킨다', () => {
   assertNoLegacyTokens(tabCss, '탭바');
 });
 
-test('고른 탭은 색이 아니라 아이콘 뒤 잉크 알약과 굵은 글자로 말한다', () => {
-  // 이 앱에서 색은 지도 마커 규칙(보라=고정 일정/초록=첫 장소/파랑=나머지)에만
-  // 쓴다. 선택을 색으로 말하면 그 색이 두 가지 뜻을 갖는다. 칸 전체를 잉크로 칠하면 화면 아래가 검은 덩어리가 된다.
+test('고른 탭은 브랜드 컬러 아이콘 알약과 굵은 글자로 말한다', () => {
   const active = tabBlocks.find(b => /^ion-tab-button\.tab-selected \{/.test(b));
   assert.ok(active, '현재 탭을 알리는 규칙이 없다');
-  assert.match(active, /--color-selected:\s*var\(--cp-ink\)/);
+  assert.match(active, /--color-selected:\s*var\(--cp-brand\)/);
   assert.match(active, /font-weight:\s*700/);
   assert.doesNotMatch(active, /(?:^|[;{\s])background:/, '고른 탭 칸 전체를 칠하지 않는다');
   const pill = tabBlocks.find(b => /^ion-tab-button\.tab-selected ion-icon \{/.test(b));
   assert.ok(pill, '고른 탭의 아이콘 알약 규칙이 없다');
-  assert.match(pill, /background:\s*var\(--cp-ink\)/);
+  assert.match(pill, /background:\s*var\(--cp-brand\)/);
   assert.match(pill, /color:\s*var\(--cp-surface\)/);
   assert.match(pill, /border-radius:\s*var\(--cp-pill\)/);
 });
@@ -104,10 +102,10 @@ test('넓은 화면에서는 아래 탭바 대신 위쪽 줄의 글자 링크로
   assert.match(desktop[1], /html:not\(\.plt-capacitor\) ion-tab-bar \{ display: none; \}/);
   assert.match(desktop[1], /html:not\(\.plt-capacitor\) \.ionic-desktop-tabs \{ display: flex; \}/);
   assert.match(css, /(?:^|\n)\.ionic-desktop-tabs \{ display: none;/, '좁은 화면과 앱에서는 글자 링크를 숨긴다');
-  // 고른 곳은 잉크 글자와 2px 밑줄로 말한다(색은 지도 마커에만).
+  // 고른 곳은 브랜드 컬러 글자와 2px 밑줄로 말한다.
   const current = css.match(/\.ionic-desktop-tabs a\[aria-current="page"\] \{([^}]*)\}/);
   assert.ok(current, '현재 화면을 알리는 규칙이 없다');
-  assert.match(current[1], /color:\s*var\(--cp-ink\)/);
+  assert.match(current[1], /color:\s*var\(--cp-brand\)/);
   assert.match(current[1], /text-decoration-thickness:\s*2px/);
   assert.match(css, /\.ionic-desktop-tabs a \{[^}]*min-height:\s*44px/);
   // 링크는 탭바와 같은 목록·같은 현재 탭 판단·같은 글자로 그린다. 모든 위쪽 줄에 들어가는 settings 에 담는다.

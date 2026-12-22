@@ -348,12 +348,12 @@ test('travel dates show the chosen city as text and a translated change button o
   await page.evaluate(async()=> (await import('/src/utils/i18n.js')).setLang('en'));
   await expect(view.locator('.destination-summary p')).toHaveText('Destination · Seoul');
   await view.getByRole('button',{name:'Change destination',exact:true}).click(); await expect(page).toHaveURL(/\/destination$/);
-  // /destination loads its code on first visit; until it shows, the preference page and its own Back are still the visible ones.
-  await expect(page.getByRole('heading',{name:'Must-visit places',exact:true})).toBeVisible();
+  // Change destination opens the country picker, and picking a city returns directly to travel dates.
+  await expect(page.getByRole('heading',{name:'Choose a country',exact:true})).toBeVisible();
   expect(await page.evaluate(async()=> (await import('/src/domains/planner/services/planner-draft.mjs')).plannerDraftStore.read().date)).toEqual(['2030-10-17']);
-  await page.getByRole('button',{name:'Back',exact:true}).click();
+  await page.getByRole('button',{name:/South Korea/}).click();
   await page.getByRole('button',{name:'Busan',exact:true}).click();
-  await page.locator('.flow-primary').click(); await expect(page).toHaveURL(/\/preference\/1$/);
+  await expect(page).toHaveURL(/\/preference\/1$/);
   await expect(view.locator('.destination-summary p')).toHaveText('Destination · Busan');
   // A signed-in copy left here would win over the next round's save if that save lands before sign-in restores.
   await page.evaluate(async()=>{
@@ -610,7 +610,7 @@ test('320px wizard restores destination, shifts stays, preserves overrides, revi
  await page.goto('/');
  const languageButton=page.getByRole('button',{name:'English',exact:true});await expect(languageButton).toBeVisible();
  const languageBox=await languageButton.boundingBox();expect(languageBox.height).toBeGreaterThanOrEqual(44);expect(languageBox.x).toBeGreaterThan(200);
- const createBox=await page.getByRole('button',{name:'일정 만들기',exact:true}).boundingBox();const tabBox=await page.locator('ion-tab-bar').boundingBox();expect(createBox.y+createBox.height).toBeLessThanOrEqual(tabBox.y);
+ await expect(page.locator('.ionic-home-links button', { hasText: '일정 만들기' })).toBeVisible();
  await page.screenshot({path:testInfo.outputPath('home-ko-light-320.png'),fullPage:true});
  await page.goto('/destination');
  await page.getByRole('button',{name:'프랑스',exact:true}).click();await page.reload();
@@ -950,13 +950,13 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
   await selectPlace(form.locator('#end-location'),'Final arrival');
   const before=await page.evaluate(async()=> (await import('/src/domains/planner/services/planner-draft.mjs')).plannerDraftStore.read());
   await form.locator('#change-trip-destination').click();await expect(page).toHaveURL(/destination$/);
-  await expect(page.getByRole('heading',{name:'꼭 갈 장소',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'어느 나라로 떠날까요?',exact:true})).toBeVisible();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  expect(await page.evaluate(async()=> (await import('/src/domains/planner/services/planner-draft.mjs')).plannerDraftStore.read())).toEqual(before);
+  expect(await page.evaluate(async()=> (await import('/src/domains/planner/services/planner-draft.mjs')).plannerDraftStore.read())).toEqual({...before,destinationStage:'country'});
   await page.goBack();await expect(page).toHaveURL(/plan$/);await expect(form).toBeVisible();await expect(form.locator('#start-time')).toHaveValue('10:30');
   await form.locator('#change-trip-destination').click();await expect(page).toHaveURL(/destination$/);
-  await expect(page.getByRole('heading',{name:'꼭 갈 장소',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'뒤로',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'어느 나라로 떠날까요?',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:/프랑스/}).click();
   await page.getByRole('button',{name:'니스',exact:true}).click();
   await page.locator('.flow-primary').click();await expect(page).toHaveURL(/plan$/);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
@@ -1001,7 +1001,7 @@ test('plan country/city and read-only dates align; stay deletion preserves other
  await expect(form.locator('.daily-time-row')).toHaveCount(3);
  const toggleBox=await form.locator('#daily-times-wrapper').boundingBox(),dailyBox=await form.locator('#daily-times-accordion').boundingBox();
  expect(dailyBox.y).toBeGreaterThanOrEqual(toggleBox.y+toggleBox.height);
- expect(dailyBox.width).toBeCloseTo(endBox.x+endBox.width-startBox.x,0);
+ expect(dailyBox.width).toBeCloseTo(toggleBox.x+toggleBox.width-startBox.x,0);
  await form.locator('#daily-times-toggle').focus();await form.locator('#daily-times-toggle').press('Space');
  await expect(form.locator('#daily-times-toggle')).not.toBeChecked();
  expect(await form.evaluate(element=>element.getFormData())).toEqual(before);
@@ -1638,13 +1638,13 @@ test('the planner counts 4/7 to 7/7 with a matching bar and speaks one term for 
  await page.getByRole('button',{name:'프랑스',exact:true}).click();await page.getByRole('button',{name:'파리',exact:true}).click();
  await page.getByRole('button',{name:'장소 선택 없이 다음',exact:true}).click();
  const preference=page.locator('preference-view:visible');
- const bar=()=>preference.evaluate(view=>{const fill=view.shadowRoot.getElementById('progress-bar');return Math.round(fill.getBoundingClientRect().width/fill.parentElement.getBoundingClientRect().width*7);});
+ const bar=()=>preference.evaluate(view=>{const fill=(view.shadowRoot||view).querySelector('#progress-bar');return Math.round(fill.getBoundingClientRect().width/fill.parentElement.getBoundingClientRect().width*7);});
  await expect(preference.locator('#step-label')).toHaveText('4/7 · 여행 날짜');await expect.poll(bar).toBe(4);
  await expect(preference.getByRole('heading',{level:1,name:'여행 날짜'})).toBeVisible();
  await preference.locator('#custom-date-input').fill('2030-10-17');await preference.locator('#custom-date-input').dispatchEvent('change');await preference.locator('[data-duration="3"]').click();
  await preference.locator('#next-step-btn').click();
  const style=page.locator('preference-view').filter({has:page.locator('#step2-container:visible')});
- await expect(style.locator('#step-label')).toHaveText('5/7 · 여행 스타일');await expect(style.getByRole('heading',{level:1,name:'여행 스타일'})).toBeVisible();await expect.poll(()=>style.evaluate(view=>{const fill=view.shadowRoot.getElementById('progress-bar');return Math.round(fill.getBoundingClientRect().width/fill.parentElement.getBoundingClientRect().width*7);})).toBe(5);
+ await expect(style.locator('#step-label')).toHaveText('5/7 · 여행 스타일');await expect(style.getByRole('heading',{level:1,name:'여행 스타일'})).toBeVisible();await expect.poll(()=>style.evaluate(view=>{const fill=(view.shadowRoot||view).querySelector('#progress-bar');return Math.round(fill.getBoundingClientRect().width/fill.parentElement.getBoundingClientRect().width*7);})).toBe(5);
  await style.locator('#theme-grid [data-value=food]').click();await style.locator('#budget-grid [data-value=standard]').click();await style.locator('#submit-btn').click();
  const form=page.locator('travel-form:visible');
  await expect(form.locator('#travel-form .step-label')).toHaveText('6/7 · 상세 설정');

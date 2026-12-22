@@ -80,7 +80,7 @@ test('꼭 갈 장소 화면의 검색·AI 추천·기본 목록은 같은 흰 �
   assert.match(card, /border-radius:\s*var\(--cp-radius-card\)/);
   assert.match(card, /background:\s*var\(--cp-surface\)/);
   const screen = read('src/prototype/destination-screen.jsx');
-  assert.match(screen, /<div className="flow-place-search">\s*<label htmlFor="destination-search">/);
+  assert.match(screen, /<div className="flow-place-search"[^>]*>\s*<label htmlFor="destination-search">/);
 });
 
 test('대중교통 추정 안내 문구는 ko/en 두 사전에 있다', () => {

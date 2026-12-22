@@ -54,7 +54,7 @@ export const itineraryStyles = `
         .rain-banner ~ #timeline-container .schedule-card:not([data-visited]) .indoor-alternatives-btn { display: inline-block; }
         /* 일정표 위 버튼 줄에 함께 둔다. 따로 한 줄을 차지하면 휴대폰 시트에서 첫 방문지가 밀려 내려간다. */
         #edit-mode-btn[hidden], #edit-mode-btn[aria-pressed="false"] > span:first-child { display: none; }
-        #edit-mode-btn[aria-pressed="true"] { background: var(--cp-ink); border-color: var(--cp-ink); color: var(--cp-surface); }
+        #edit-mode-btn[aria-pressed="true"] { background: var(--cp-brand); border-color: var(--cp-brand); color: var(--cp-surface); }
         #edit-mode-btn:focus-visible, .schedule-details > summary:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
         /* ====== 편집 줄 (디자인 C 트랙 B) ======
            #edit-bar 는 수정 표시·되돌리기·편집 토글·위 저장 버튼을 묶는다. 넓은 화면과 읽기 모드에서는
@@ -319,6 +319,7 @@ export const itineraryStyles = `
           background: var(--cp-surface);
           padding: 1.15rem 1.25rem;
           border-radius: var(--cp-radius-card);
+          box-shadow: var(--cp-shadow-card);
           /* 선은 없다. 흰 카드는 회색 지면과의 명도 차로 구분한다. 자리만 잡아
              점선(추가한 장소)·위험색(빈 날) 카드가 글을 밀지 않게 한다. */
           border: var(--cp-hair) solid transparent;
@@ -928,9 +929,10 @@ export const itineraryStyles = `
         }
 
         .day-tab-btn.active {
-          background: var(--cp-ink);
-          border-color: var(--cp-ink);
+          background: var(--cp-brand);
+          border-color: var(--cp-brand);
           color: var(--cp-surface);
+          box-shadow: var(--cp-shadow-btn);
         }
 
         .day-tab-btn .tab-date {
@@ -943,8 +945,8 @@ export const itineraryStyles = `
         .day-tab-btn:not(.active):not([data-today]) .tab-date { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
         /* 여행 당일 카드. 상태는 글자로 알린다. 보라는 예약이라는 뜻만 더한다(지도의 보라 핀과 같다). */
-        .departure-card:not([hidden]) { display: grid; gap: 0.15rem; padding: 0.75rem; margin-bottom: 0.75rem;
-          background: var(--cp-surface); border: 2px solid var(--cp-ink); border-radius: var(--cp-radius-card); color: var(--cp-ink); }
+        .departure-card:not([hidden]) { display: grid; gap: 0.2rem; padding: 0.9rem 1rem; margin-bottom: 0.85rem;
+          background: var(--cp-surface); border: 2px solid var(--cp-ink); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); color: var(--cp-ink); }
         .departure-card span { color: var(--cp-ink-2); font-size: 0.9rem; font-weight: 600; }
         /* next 는 예약이 아닌 다음 방문지다. 첫 줄은 예약 시각과 이름이다. */
         .departure-card:not([data-state="next"]) { border-color: var(--cp-anchor); }
@@ -1151,10 +1153,11 @@ export const itineraryStyles = `
 
         .state-action {
           min-height: 44px;
-          background: var(--cp-ink);
+          background: var(--cp-brand);
           color: var(--cp-surface);
-          border: var(--cp-hair) solid var(--cp-ink);
+          border: var(--cp-hair) solid var(--cp-brand);
           border-radius: var(--cp-radius-control);
+          box-shadow: var(--cp-shadow-btn);
           padding: 0.7rem 1.4rem;
           font-family: inherit;
           font-size: 0.95rem;
@@ -1165,8 +1168,9 @@ export const itineraryStyles = `
 
         .state-action:hover,
         .state-action:focus-visible {
-          background: var(--cp-surface);
-          color: var(--cp-ink);
+          background: var(--cp-brand-hover);
+          border-color: var(--cp-brand-hover);
+          color: var(--cp-surface);
         }
 
         /* ====== 터치 기기 ======
@@ -1266,6 +1270,7 @@ export const itineraryStyles = `
           backdrop-filter: blur(12px);
           /* 회색 실선: 흰 카드가 밑으로 지나가도 알약의 가장자리가 남는다(흰 선은 그때 사라졌다). */
           border: var(--cp-hair) solid var(--cp-sunken);
+          box-shadow: var(--cp-shadow-float);
         }
         /* 글자 폭에서 시작해 남는 자리를 나눈다: 320px 영어에서도 'Save this Itinerary' 가 한 줄이고, 글자를 키우면 그때만 줄을 바꾼다. */
         .actions-primary > button { flex: 1 1 auto; width: auto; min-height: 44px; padding: 0.75rem 1rem; font-size: 0.95rem; border-radius: var(--cp-pill); }
@@ -1305,15 +1310,17 @@ export const itineraryStyles = `
         /* 주 버튼 — 로그인 화면의 .auth-btn 과 같은 어휘(잉크로 채우고,
            눌릴 준비가 되면 뒤집는다). */
         .save-btn {
-          background: var(--cp-ink);
+          background: var(--cp-brand);
           color: var(--cp-surface);
-          border: var(--cp-hair) solid var(--cp-ink);
+          border: var(--cp-hair) solid var(--cp-brand);
+          box-shadow: var(--cp-shadow-btn);
         }
 
         .save-btn:hover:not(:disabled),
         .save-btn:focus-visible:not(:disabled) {
-          background: var(--cp-surface);
-          color: var(--cp-ink);
+          background: var(--cp-brand-hover);
+          border-color: var(--cp-brand-hover);
+          color: var(--cp-surface);
         }
 
         /* 꺼진 주 버튼은 회색 보조 버튼과 같은 채움이라 글자를 옅게 해 구분한다(꺼진 조작부는 WCAG 1.4.3 대비 예외). */

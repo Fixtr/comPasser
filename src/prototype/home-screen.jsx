@@ -6,8 +6,12 @@ import { searchCities } from '../domains/planner/services/city-search.mjs';
 import { t, tFor, getLang } from '../utils/i18n.js';
 
 // The world map data and d3 are about 50 KB gzip; home paints its text first and the globe follows.
-// Search shortcuts: id and name key of catalogue cities, so the catalogue itself still loads only when used.
-const CITY_CHIPS = [['tokyo', 'cityTokyo'], ['taipei', 'cityTaipei'], ['bangkok', 'cityBangkok']];
+// Search shortcuts: id, name key, flag, and short tag key of catalogue cities, so the catalogue itself still loads only when used.
+const CITY_CHIPS = [
+  ['tokyo', 'cityTokyo', '🇯🇵', 'homeCityTagTokyo'],
+  ['taipei', 'cityTaipei', '🇹🇼', 'homeCityTagTaipei'],
+  ['bangkok', 'cityBangkok', '🇹🇭', 'homeCityTagBangkok'],
+];
 const TravelGlobe = lazy(() => import('./travel-globe.jsx').then(module => ({ default: module.TravelGlobe })));
 
 export function HomeScreen({ pageActive, user, authSettled, settings }) {
@@ -168,29 +172,49 @@ export function HomeScreen({ pageActive, user, authSettled, settings }) {
     {(pickedCountry || pickedCity) && <p role="status">{t('loadingModal')}</p>}
     <div className="ionic-home-settings">{settings}</div>
     <div className="ionic-home">
-      <div className="ionic-home-intro">
-        <span className="shell-kicker">ComPasser</span>
-        <h1>{t('flowHomeTitle')}</h1>
-        <p>{t('flowHomeDescription')}</p>
-      </div>
-      {/* Mounted only while this page shows, so coming back re-reads the list once. */}
+      {/* Top hero + search (B2) */}
+      <section className="ionic-home-hero">
+        <div className="ionic-home-intro">
+          <span className="shell-kicker"><span className="ionic-brand-dot" aria-hidden="true" />ComPasser</span>
+          <h1>{t('flowHomeTitle')}</h1>
+          <p>{t('flowHomeDescription')}</p>
+        </div>
+        <div className="ionic-home-search">
+          <label htmlFor={searchId} className="ionic-visually-hidden">{t('homeCitySearch')}</label>
+          <input id={searchId} ref={searchInput} type="search" autoComplete="off" enterKeyHint="search" placeholder={t('homeCitySearchPlaceholder')} value={query} onFocus={loadCatalogue} onChange={event => { void loadCatalogue(); setQuery(event.target.value); }} onKeyDown={searchKey} />
+          {matches.length > 0 && <ul role="list" className="ionic-home-results" ref={results} aria-label={t('homeCitySearch')}>{matches.map(city => <li key={city.id}><button type="button" onClick={() => setPickedCity(city)}>{t(city.key)} · {t(`country${city.country}`)}</button></li>)}</ul>}
+          {/* Always mounted so screen readers announce the text when it appears. */}
+          <p role="status" className="ionic-home-search-status">{chipLoading ? t('homeCityLoading') : catalogue === false ? t('homeCityLoadFailed') : noMatch ? t('homeCityNoMatch') : ''}</p>
+          {(noMatch || catalogue === false) && <button type="button" className="ionic-home-browse-fallback" onClick={() => navigate('/recommend')}>{t('homeCityBrowseAll')}</button>}
+        </div>
+      </section>
+
+      {/* Popular city tiles + globe toggle (B2) */}
+      <section className="ionic-home-popular" aria-label={t('homePopularCities')}>
+        <div className="ionic-home-popular-head">
+          <h2>{t('homePopularCities')}</h2>
+          <button type="button" className="ionic-home-browse-all" onClick={() => navigate('/recommend')}>{t('homeBrowseAll')} ›</button>
+        </div>
+        <div className="ionic-home-chips">
+          {CITY_CHIPS.map(([id, key, flag, tagKey]) => (
+            <button type="button" key={id} className="ionic-home-chip" aria-busy={chipLoading === id || undefined} onClick={() => pickChip(id)}>
+              <span className="ionic-city-flag" aria-hidden="true">{flag}</span>
+              <strong>{t(key)}</strong>
+              <small>{t(tagKey)}</small>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="ionic-home-globe" aria-expanded={globeOpen} onClick={() => setGlobeOpen(open => !open)}>{t('homeGlobeToggle')}<span aria-hidden="true">&nbsp;›</span></button>
+        {globeOpen && <Suspense fallback={<section className="travel-globe"><div className="globe-stage" /><h2>{t('flowDiscoverTitle')}</h2><p>{t('flowDiscoverDescription')}</p></section>}><TravelGlobe active={active} onChooseCity={setPickedCountry} /></Suspense>}
+      </section>
+
+      {/* Upcoming trip + 2-column action cards (B1) */}
       {tripOwner && active && <upcoming-trip key={tripOwner} uid={tripOwner} />}
-      {/* Above the globe so the two entries stay above the tab bar on short phones. */}
-      <nav className="ionic-home-links"><button onClick={() => navigate('/recommend')}>{t('shellRecommend')}</button><button onClick={() => navigate('/courses')}>{t('shellCourses')}</button></nav>
-      {/* Below the entries: results grow downwards and never push the two buttons under the tab bar. */}
-      <div className="ionic-home-search">
-        <label htmlFor={searchId}>{t('homeCitySearch')}</label>
-        <input id={searchId} ref={searchInput} type="search" autoComplete="off" enterKeyHint="search" placeholder={t('homeCitySearchPlaceholder')} value={query} onFocus={loadCatalogue} onChange={event => { void loadCatalogue(); setQuery(event.target.value); }} onKeyDown={searchKey} />
-        {matches.length > 0 && <ul role="list" className="ionic-home-results" ref={results} aria-label={t('homeCitySearch')}>{matches.map(city => <li key={city.id}><button type="button" onClick={() => setPickedCity(city)}>{t(city.key)} · {t(`country${city.country}`)}</button></li>)}</ul>}
-        {/* Always mounted so screen readers announce the text when it appears. */}
-        <p role="status">{chipLoading ? t('homeCityLoading') : catalogue === false ? t('homeCityLoadFailed') : noMatch ? t('homeCityNoMatch') : ''}</p>
-        {(noMatch || catalogue === false) && <button type="button" onClick={() => navigate('/recommend')}>{t('homeCityBrowseAll')}</button>}
-      </div>
-      <div className="ionic-home-chips">
-        {CITY_CHIPS.map(([id, key]) => <button type="button" key={id} className="ionic-home-chip" aria-busy={chipLoading === id || undefined} onClick={() => pickChip(id)}>{t(key)}</button>)}
-      </div>
-      <button type="button" className="ionic-home-globe" aria-expanded={globeOpen} onClick={() => setGlobeOpen(open => !open)}>{t('homeGlobeToggle')}<span aria-hidden="true">&nbsp;›</span></button>
-      {globeOpen && <Suspense fallback={<section className="travel-globe"><div className="globe-stage" /><h2>{t('flowDiscoverTitle')}</h2><p>{t('flowDiscoverDescription')}</p></section>}><TravelGlobe active={active} onChooseCity={setPickedCountry} /></Suspense>}
+      {/* Adjacent to upcoming-trip so CSS keeps one filled primary action on home. */}
+      <nav className="ionic-home-links">
+        <button type="button" onClick={() => navigate('/recommend')}><strong><span aria-hidden="true">✨</span>{t('shellRecommend')}</strong><small>{t('homeRecommendDesc')}</small></button>
+        <button type="button" onClick={() => navigate('/courses')}><strong><span aria-hidden="true">🗺️</span>{t('shellCourses')}</strong><small>{t('homeCoursesDesc')}</small></button>
+      </nav>
       {guest && active && <home-courses city="seoul" heading-key="homeGuestCoursesTitle" />}
     </div>
   </IonContent></IonPage>;

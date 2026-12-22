@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { travelFormStyles } from '../src/domains/planner/ui/travel-form-style.js';
 import {
-  stripComments, stripSourceComments, assertNoShadows, assertNoGradients, assertNoHardcodedColors,
+  stripComments, stripSourceComments, assertShadowTokensOnly, assertNoGradients, assertNoHardcodedColors,
   assertNoModernColorFunctions, assertSquareRadius, assertNoLegacyTokens, assertTouchTargets,
   assertNativeControlScheme, assertNoRgbaColors, assertNoNamedColors,
   extractInlineStyles,
@@ -18,7 +18,7 @@ const css = stripComments(travelFormStyles);
 const tokens = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
 const LABEL = 'travel-form-style';
 
-test('그림자를 쓰지 않는다', () => assertNoShadows(css, LABEL));
+test('그림자는 토큰만 쓴다', () => assertShadowTokensOnly(css, LABEL));
 test('그라디언트를 쓰지 않는다', () => assertNoGradients(css, LABEL));
 test('색은 전부 토큰에서 온다', () => assertNoHardcodedColors(css, LABEL));
 test('캡처가 못 읽는 색 함수를 쓰지 않는다', () => assertNoModernColorFunctions(css, LABEL));
@@ -74,7 +74,7 @@ test('폼 로직 파일의 <style> 도 라운드 토큰과 색 토큰만 쓴다'
   assert.ok(logicStyles.includes('#review-panel button'), '템플릿의 <style> 을 읽지 못했다');
   assertNoHardcodedColors(logicStyles, `${LABEL}(<style>)`);
   assertNoNamedColors(logicStyles, `${LABEL}(<style>)`);
-  assertNoShadows(logicStyles, `${LABEL}(<style>)`);
+  assertShadowTokensOnly(logicStyles, `${LABEL}(<style>)`);
 });
 
 /**
@@ -104,14 +104,14 @@ test('입력칸·주 버튼·점선 추가 버튼은 테두리와 14px 모서리
   for (const [source, selector] of [[css, 'input,\\s*select'], [css, '\\.primary-btn'], [css, '\\.secondary-btn'],
     [css, 'gmp-place-autocomplete,\\s*gmp-basic-place-autocomplete']]) {
     const rule = body(source, selector);
-    assert.match(rule, /border:\s*(?:var\(--cp-hair\)|1px) (?:solid|dashed) var\(--cp-(?:rule|ink)\)/, selector);
+    assert.match(rule, /border:\s*(?:var\(--cp-hair\)|1px) (?:solid|dashed) var\(--cp-(?:rule|ink|brand)\)/, selector);
     assert.match(rule, /border-radius:\s*var\(--cp-radius-control\)/, selector);
   }
   // 보조 버튼·칩·토글은 선 없이 회색 채움이다. 투명 테두리는 크기를 지키고 고대비 모드에서 윤곽이 된다.
   for (const [source, selector] of [[logic, '#review-panel button'], [css, '\\.pref-chip'], [css, '\\.toggle-switch']]) {
     const rule = body(source, selector);
     assert.match(rule, /border:\s*(?:var\(--cp-hair\)|1px) solid transparent/, selector);
-    assert.match(rule, /background:\s*var\(--cp-sunken\)/, selector);
+    assert.match(rule, /background:\s*var\(--cp-(?:sunken|brand-soft)\)/, selector);
   }
   assert.match(body(logic, '#review-panel button'), /border-radius:\s*var\(--cp-radius-control\)/);
   const modes = body(css, '\\.discovery-modes \\.secondary-btn');
@@ -128,7 +128,7 @@ test('카드 안의 판은 선 없는 눌린 회색이다', () => {
   // 흰 카드 안에 있어 눌린 회색이 경계다. 채움이 빠지면 판이 카드에 묻힌다.
   for (const [source, selector] of [[css, '\\.anchor-item'], [css, '\\.flight-entry'], [css, '\\.daily-time-row'], [logic, '\\.trip-stay']]) {
     const rule = body(source, selector);
-    assert.match(rule, /background:\s*var\(--cp-sunken\)/, selector);
+    assert.match(rule, /background:\s*var\(--cp-(?:sunken|brand-soft)\)/, selector);
     assert.match(rule, /border-radius:\s*var\(--cp-radius-control\)/, selector);
     assert.doesNotMatch(rule, BORDER, selector);
   }

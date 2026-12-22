@@ -57,9 +57,9 @@ async (page) => {
         timesTop: times.top, locationTop: location.top, startWidth: times.width, endWidth: end.width,
         endTop: end.top, endLeft: end.left, timesBottom: times.bottom, endBottom: end.bottom };
     });
-    // The Ionic planner lays out the two shared times, then the toggle on its own row (travel-form-style handoff-flow).
-    check(positions.endBottom <= positions.toggle.top && positions.toggle.bottom <= positions.locationTop,
-      'Time toggle must sit below the shared times, separate from locations: ' + JSON.stringify(positions));
+    // On wider screens the time toggle sits to the right of the shared times; on narrow screens it wraps below.
+    check(((positions.endBottom <= positions.toggle.top) || (positions.endLeft < positions.toggle.left)) && positions.toggle.bottom <= positions.locationTop,
+      'Time toggle must sit beside or below the shared times, separate from locations: ' + JSON.stringify(positions));
     // At 320px two columns clipped AM/PM ('09:00 A'), so the times stack there.
     check(width === 320 ? positions.timesBottom <= positions.endTop : Math.abs(positions.timesTop - positions.endTop) < 1,
       'Shared times must be two columns on wider phones and stacked at 320px: ' + JSON.stringify(positions));

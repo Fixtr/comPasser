@@ -20,7 +20,7 @@ export const stepProgressStyles = `
 
         .progress-fill {
           height: 100%;
-          background: var(--cp-ink);
+          background: var(--cp-brand);
           transition: width 0.25s linear;
         }
 

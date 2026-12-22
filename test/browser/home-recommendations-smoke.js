@@ -21,6 +21,7 @@ async (page) => {
     await page.evaluate(path => window.navigate(path), path);
     await page.locator('[data-recommend-country=KOR]:visible, [data-course-country=KOR]:visible').first().click();
     await page.locator(`[data-recommend-city=${city}]:visible, [data-course-city=${city}]:visible`).first().click();
+    if (path === '/recommend') await page.getByRole('tab', { name: '인기 명소' }).click();
   };
   const pick = (locator, place) => locator.evaluate((element, place) => {
     element.dispatchEvent(Object.assign(new Event('gmp-select'), { placePrediction: { toPlace: () => ({ ...place, fetchFields: async () => {} }) } }));
@@ -35,12 +36,15 @@ async (page) => {
   await saveDraft({ date: ['2030-10-01'], startLocation: '이전 출발지', endLocation: '서울역',
     startTime: '09:00', endTime: '18:00',
     anchorSchedules: [{ name: '공연', day: 1, time: '15:00', endTime: '16:00', location: '공연장' }] });
-  check(await button('일정 만들기').isVisible() && await button('코스 둘러보기').isVisible(), 'Home must offer recommendations and courses');
-  await button('일정 만들기').click();
+  const recommendBtn = page.locator('.ionic-home-links button', { hasText: '일정 만들기' });
+  const coursesBtn = page.locator('.ionic-home-links button', { hasText: '코스 둘러보기' });
+  check(await recommendBtn.isVisible() && await coursesBtn.isVisible(), 'Home must offer recommendations and courses');
+  await recommendBtn.click();
   await page.waitForURL('**/recommend');
   await page.locator('[data-recommend-country=KOR]').click();
   check(await page.locator('[data-recommend-city]:visible').count() === 6, 'All six cities must be available');
   await page.locator('[data-recommend-city=seoul]').click();
+  await page.getByRole('tab', { name: '인기 명소' }).click();
   await row('서울숲').waitFor();
   check(await rows.count() === 6, 'Guests must see six places');
   await row('경복궁').locator('summary').click();
@@ -52,12 +56,14 @@ async (page) => {
   await button('한국어').click();
   await page.getByRole('button', { name: '뒤로', exact: true }).click();
   await page.locator('[data-recommend-city=busan]').click();
+  await page.getByRole('tab', { name: '인기 명소' }).click();
   await row('해운대해수욕장').waitFor();
   await button('English').click();
   await row('Haeundae Beach').waitFor();
   await button('한국어').click();
   await page.getByRole('button', { name: '뒤로', exact: true }).click();
   await page.locator('[data-recommend-city=seoul]').click();
+  await page.getByRole('tab', { name: '인기 명소' }).click();
   await row('서울숲').waitFor();
   await page.screenshot({ path: `${page.smokeOutputDir}/home-recommendations-ko.png`, fullPage: true });
   const overflow = await page.evaluate(() => [...document.querySelectorAll('.flow-place-row, .flow-place-row button')]

@@ -66,6 +66,16 @@ export function assertNoShadows(css, label) {
   assert.deepEqual(hits, [], `${label}: 그림자 대신 지면과의 명도 차(카드)와 테두리(조작 요소)로 경계를 만든다\n${hits.join('\n')}`);
 }
 
+export const SHADOW_TOKENS = ['--cp-shadow-card', '--cp-shadow-btn', '--cp-shadow-float'];
+
+export function assertShadowTokensOnly(css, label) {
+  const hits = (css.match(/box-shadow\s*:\s*[^;}\n]+/g) || [])
+    .map(v => v.split(':')[1].trim())
+    .filter(v => v !== 'none' && !SHADOW_TOKENS.includes(/^var\((--[a-z-]+)\)$/.exec(v)?.[1]));
+  assert.deepEqual(hits, [], `${label}: 그림자는 none 또는 var(--cp-shadow-*) 토큰만 쓴다\n${hits.join('\n')}`);
+  assert.doesNotMatch(css, /drop-shadow\(/, `${label}: drop-shadow() 대신 var(--cp-shadow-*) 토큰을 쓴다`);
+}
+
 export function assertNoGradients(css, label) {
   const hits = css.match(/(linear|radial|conic)-gradient\(/g) || [];
   assert.deepEqual(hits, [], `${label}: 그라디언트는 캡처에서 사라진다 (${hits.length}건)`);

@@ -25,6 +25,7 @@ function ensureStyle() {
     }
     #${HOST_ID} .confirm-box {
       background: var(--cp-surface); border-radius: var(--cp-radius-card); padding: 1.4rem;
+      box-shadow: var(--cp-shadow-float);
       width: min(92vw, 26rem);
       max-height: 85dvh; overflow-y: auto;
       font-family: inherit;
@@ -45,7 +46,7 @@ function ensureStyle() {
     /* 보조 버튼은 선 대신 회색 채움이다. 투명 테두리는 고대비 모드에서 윤곽으로 드러난다. */
     #${HOST_ID} .confirm-cancel { background: var(--cp-sunken); color: var(--cp-ink); border: var(--cp-hair) solid transparent; }
     #${HOST_ID} .confirm-ok { background: var(--cp-danger); color: var(--cp-surface); border: var(--cp-hair) solid var(--cp-danger); }
-    #${HOST_ID} .confirm-ok.neutral { background: var(--cp-ink); border-color: var(--cp-ink); }
+    #${HOST_ID} .confirm-ok.neutral { background: var(--cp-brand); border-color: var(--cp-brand); box-shadow: var(--cp-shadow-btn); }
   `;
   document.head.appendChild(style);
 }

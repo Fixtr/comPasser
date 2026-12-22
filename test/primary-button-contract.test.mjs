@@ -16,19 +16,19 @@ const rule = (source, selector) => {
 };
 
 test('홈의 채운 버튼은 하나다: 다가오는 여행이 있으면 카드의 버튼, 없으면 첫 버튼(일정 만들기)', () => {
-  const filled = shell.match(/[^{}]*\.ionic-home-links[^{}]*\{[^}]*background:\s*var\(--cp-ink\)[^}]*\}/g) || [];
+  const filled = shell.match(/[^{}]*\.ionic-home-links[^{}]*\{[^}]*background:\s*var\(--cp-brand\)[^}]*\}/g) || [];
   assert.equal(filled.length, 1);
   // 바로 위 형제가 여행을 그린 카드(trip)일 때만 이 규칙이 빠진다. 카드가 없거나, 정의 전이거나, 읽기에 실패하면 일정 만들기가 채워진다.
   assert.match(filled[0], /(?:^|\})\s*:not\(upcoming-trip\[trip\]\) \+ \.ionic-home-links button:first-child\s*\{[^}]*color:\s*var\(--cp-surface\)/);
   const home = read('prototype/home-screen.jsx');
-  assert.match(home, /className="ionic-home-links"><button onClick=\{\(\) => navigate\('\/recommend'\)\}>\{t\('shellRecommend'\)\}<\/button><button onClick=/);
+  assert.match(home, /className="ionic-home-links">\s*<button type="button" onClick=\{\(\) => navigate\('\/recommend'\)\}><strong>(?:<span[^>]*>[^<]*<\/span>)?\{t\('shellRecommend'\)\}<\/strong>/);
   // 형제 선택자가 닿으려면 카드와 두 버튼 사이에 다른 요소가 없어야 한다.
   assert.match(home, /<upcoming-trip key=\{tripOwner\} uid=\{tripOwner\} \/>\}\s*\{\/\*[^*]*\*\/\}\s*<nav className="ionic-home-links">/);
   // 카드는 여행을 그렸을 때만 보이고 그 버튼은 늘 채워진다. 카드가 비면 trip 도 내려간다.
   const card = read('domains/itinerary/ui/upcoming-trip.js');
-  const cardFilled = card.match(/[^{};\n]*\{[^}]*background:\s*var\(--cp-ink\)[^}]*\}/g) || [];
+  const cardFilled = card.match(/[^{};\n]*\{[^}]*background:\s*var\(--cp-brand\)[^}]*\}/g) || [];
   assert.equal(cardFilled.length, 1);
-  assert.match(cardFilled[0], /^\s*button \{[^}]*background:var\(--cp-ink\); color:var\(--cp-surface\);/);
+  assert.match(cardFilled[0], /^\s*button \{[^}]*background:var\(--cp-brand\); color:var\(--cp-surface\);/);
   assert.match(card, /this\.hidden = !this\.trip;\n[^\n]*\n[^\n]*\n\s*this\.toggleAttribute\('trip', Boolean\(this\.trip\)\);/);
 });
 
@@ -40,8 +40,8 @@ test('휴대폰 일정 목록: 이동 줄과 다시 만들기는 채우지 않�
   assert.match(rule(css, ':host([mobile-summary]) .leg-row'), /background:\s*transparent/);
   assert.match(rule(css, '.rebuild-btn'), /background:\s*transparent/);
   assert.doesNotMatch(css, /\.(leg-row|rebuild-btn)[^{}]*\{[^}]*background:\s*var\(--cp-ink\)/);
-  // 지도 위에서 잉크로 채운 것은 '다음 장소' 패널의 길찾기뿐이다(둥근 버튼·날짜 알약은 유리).
-  const mapFilled = (shell.match(/[^{}]*\.ionic-(?:result-(?:back|share)|day-pill|next-place)[^{}]*\{[^}]*background:\s*var\(--cp-ink\)[^}]*\}/g) || []).map(found => found.slice(0, found.indexOf('{')).trim());
+  // 지도 위에서 브랜드 컬러로 채운 것은 '다음 장소' 패널의 길찾기뿐이다(둥근 버튼·날짜 알약은 유리).
+  const mapFilled = (shell.match(/[^{}]*\.ionic-(?:result-(?:back|share)|day-pill|next-place)[^{}]*\{[^}]*background:\s*var\(--cp-brand\)[^}]*\}/g) || []).map(found => found.slice(0, found.indexOf('{')).trim());
   assert.deepEqual(mapFilled, ['.ionic-next-place button']);
 });
 

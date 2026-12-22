@@ -53,11 +53,11 @@ test('28: 오프라인 일정의 장소는 흰 카드이고 일차는 번역된�
   assert.match(screens, /className="offline-day"><h2>\{t\('day_n'\)\.replace\('\{0\}', day\.day\)\} · \{day\.date\}<\/h2>/);
 });
 
-test('29: 지구본의 선택은 보라가 아니라 잉크다', () => {
-  assert.match(rule(css, '.globe-stage path.globe-selected'), /fill:\s*var\(--cp-ink\)/);
+test('29: 지구본의 선택은 보라가 아니라 브랜드 블루다', () => {
+  assert.match(rule(css, '.globe-stage path.globe-selected'), /fill:\s*var\(--cp-brand\)/);
   const marker = rule(css, '.globe-marker.globe-selected');
   assert.match(marker, /fill:\s*var\(--cp-surface\)/);
-  assert.match(marker, /stroke:\s*var\(--cp-ink\)/);
+  assert.match(marker, /stroke:\s*var\(--cp-brand\)/);
   const globeRules = [...css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].filter(m => /globe/.test(m[1]));
   for (const [, selector, body] of globeRules) assert.doesNotMatch(body, /--cp-anchor/, selector.trim());
 });

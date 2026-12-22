@@ -14,6 +14,7 @@ import { destinations, destinationById, destinationCountries } from '../domains/
 import { courseCity, filterCourses } from '../domains/itinerary/services/course-community.mjs';
 import { CountryPicker, CountrySubtitle } from './country-picker.jsx';
 import { DestinationScreen } from './destination-screen.jsx';
+import { PreferenceView } from '../domains/planner/ui/PreferenceView.jsx';
 import { useStageTransition } from './screen-transition.js';
 import { registerLeaveBlocker } from './plan-exit-guard.js';
 
@@ -166,24 +167,30 @@ export function AuthScreen({ kind, search, settings }) {
 }
 
 export function PreferenceScreen({ step, settings, active }) {
-  const view = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
   const editingDates = step === 1 && location.state?.returnTo === '/plan';
   useEffect(() => {
     if (!active) return undefined;
     plannerDraftStore.update({ step: `/preference/${step}` });
-    let cancelled = false;
     if (step === 2 && !plannerDraftStore.read().date.length) {
       navigate('/preference/1', { replace: true });
-      return undefined;
     }
-    void import('../domains/planner/ui/preference-view.js').then(() => {
-      if (!cancelled) view.current?.setStep(step, { returnToPlan: editingDates });
-    });
-    return () => { cancelled = true; };
-  }, [step, navigate, active, editingDates]);
-  return <IonPage><IonContent className="ion-padding shell-content"><div className="ionic-page-nav"><button onClick={() => navigate(editingDates ? '/plan' : step === 1 ? '/destination' : '/preference/1')}><span aria-hidden="true">←</span> {t('shellBack')}</button>{settings}</div><preference-view ref={view} /></IonContent></IonPage>;
+    return undefined;
+  }, [step, navigate, active]);
+  return (
+    <IonPage>
+      <IonContent className="ion-padding shell-content">
+        <div className="ionic-page-nav">
+          <button type="button" onClick={() => navigate(editingDates ? '/plan' : step === 1 ? '/destination' : '/preference/1')}>
+            <span aria-hidden="true">←</span> {t('shellBack')}
+          </button>
+          {settings}
+        </div>
+        <PreferenceView step={step} returnToPlan={editingDates} active={active} />
+      </IonContent>
+    </IonPage>
+  );
 }
 
 const GENERATION_STAGES = [['draft', 'shellStageDraft'], ['places', 'shellStagePlaces'], ['routes', 'shellStageRoutes']];

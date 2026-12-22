@@ -28,8 +28,8 @@ const shadowRule = (source, selector) => {
   return found[1];
 };
 
-test('22: 도시 칩은 글자 길이만큼이고, 지구본은 칩 줄 밖의 텍스트 링크다', () => {
-  assert.match(lastRule(css, '.ionic-home-chips button'), /flex:\s*0 0 auto/);
+test('22: 인기 도시 타일은 3열 카드이고, 지구본은 타일 줄 밖의 텍스트 링크다', () => {
+  assert.match(lastRule(css, '.ionic-home-chips button'), /border-radius:\s*var\(--cp-radius-card\)/);
   const chips = home.slice(home.indexOf('<div className="ionic-home-chips">'), home.indexOf('</div>', home.indexOf('<div className="ionic-home-chips">')));
   assert.doesNotMatch(chips, /ionic-home-globe/, '지구본 버튼이 칩 줄 안에 있으면 칩처럼 보인다');
   // 버튼으로 남겨 키보드로 닿고 aria-expanded 를 유지한다.
@@ -43,8 +43,8 @@ test('22: 도시 칩은 글자 길이만큼이고, 지구본은 칩 줄 밖의 �
   assert.equal(tFor('homeGlobeToggle', 'en'), 'Or pick a country on the globe');
 });
 
-test('23: 도시 검색칸은 라벨을 두고 예시 안내 문구를 보인다', () => {
-  assert.match(home, /<label htmlFor=\{searchId\}>\{t\('homeCitySearch'\)\}<\/label>/);
+test('23: 도시 검색칸은 접근성 라벨을 두고 예시 안내 문구를 보인다', () => {
+  assert.match(home, /<label htmlFor=\{searchId\}[^>]*>\{t\('homeCitySearch'\)\}<\/label>/);
   assert.match(home, /<input id=\{searchId\}[^>]*placeholder=\{t\('homeCitySearchPlaceholder'\)\}/);
   assert.equal(tFor('homeCitySearchPlaceholder', 'ko'), '도시 이름 (예: 부산, 파리)');
   assert.equal(tFor('homeCitySearchPlaceholder', 'en'), 'City name (e.g. Busan, Paris)');

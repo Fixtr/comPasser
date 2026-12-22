@@ -288,7 +288,7 @@ export function bindVisitButtons(view) {
     });
   }
 
-  view.shadowRoot.getElementById('change-trip-destination').onclick = () => { view.saveDraft(); window.navigate('/destination', { state: { returnTo: '/plan' } }); };
+  view.shadowRoot.getElementById('change-trip-destination').onclick = () => { view.saveDraft(); plannerDraftStore.update({ destinationStage: 'country' }); window.navigate('/destination', { state: { returnTo: '/plan' } }); };
   view.shadowRoot.getElementById('add-trip-stay').onclick = () => view.addTripStay();
 }
 

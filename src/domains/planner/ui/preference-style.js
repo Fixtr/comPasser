@@ -132,8 +132,8 @@ export const preferenceStyles = `
         }
 
         .date-chip.selected {
-          background: var(--cp-ink);
-          border-color: var(--cp-ink);
+          background: var(--cp-brand);
+          border-color: var(--cp-brand);
           color: var(--cp-surface);
         }
 
@@ -209,9 +209,10 @@ export const preferenceStyles = `
 
         /* 고른 것은 색이 아니라 반전으로. 일차 탭·주 버튼과 같은 어휘다. */
         .preference-card.selected {
-          background: var(--cp-ink);
-          border-color: var(--cp-ink);
+          background: var(--cp-brand);
+          border-color: var(--cp-brand);
           color: var(--cp-surface);
+          box-shadow: var(--cp-shadow-btn);
         }
 
         .card-icon {
@@ -305,10 +306,11 @@ export const preferenceStyles = `
           align-items: center;
           justify-content: center;
           gap: 0.5rem;
-          background: var(--cp-ink);
+          background: var(--cp-brand);
           color: var(--cp-surface);
-          border: var(--cp-hair) solid var(--cp-ink);
+          border: var(--cp-hair) solid var(--cp-brand);
           border-radius: var(--cp-radius-control);
+          box-shadow: var(--cp-shadow-btn);
           padding: 0.9rem 2rem;
           font-family: inherit;
           font-size: 1rem;
@@ -322,8 +324,9 @@ export const preferenceStyles = `
 
         .next-btn:hover:not(:disabled),
         .next-btn:focus-visible:not(:disabled) {
-          background: var(--cp-surface);
-          color: var(--cp-ink);
+          background: var(--cp-brand-hover);
+          border-color: var(--cp-brand-hover);
+          color: var(--cp-surface);
         }
 
         .next-btn:disabled {

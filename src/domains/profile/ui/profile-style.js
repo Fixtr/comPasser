@@ -66,8 +66,8 @@ export const profileStyles = `
 
                 .btn-back-home:hover,
                 .btn-back-home:focus-visible {
-                    background: var(--cp-ink);
-                    border-color: var(--cp-ink);
+                    background: var(--cp-brand);
+                    border-color: var(--cp-brand);
                     color: var(--cp-surface);
                 }
 
@@ -99,9 +99,10 @@ export const profileStyles = `
 
                 /* 앱 전체가 쓰는 "지금 이것" 표기. 색이 아니라 반전이다. */
                 .nav-item.active {
-                    background: var(--cp-ink);
-                    border-color: var(--cp-ink);
+                    background: var(--cp-brand);
+                    border-color: var(--cp-brand);
                     color: var(--cp-surface);
+                    box-shadow: var(--cp-shadow-btn);
                 }
 
                 .nav-icon {
@@ -156,6 +157,7 @@ export const profileStyles = `
                 .card {
                     background: var(--cp-surface);
                     border-radius: var(--cp-radius-card);
+                    box-shadow: var(--cp-shadow-card);
                     overflow: hidden;
                     margin-bottom: 1.5rem;
                 }
@@ -256,15 +258,16 @@ export const profileStyles = `
                 }
 
                 .btn-save {
-                    background: var(--cp-ink);
-                    border-color: var(--cp-ink);
+                    background: var(--cp-brand);
+                    border-color: var(--cp-brand);
                     color: var(--cp-surface);
                 }
 
                 .btn-save:hover,
                 .btn-save:focus-visible {
-                    background: var(--cp-surface);
-                    color: var(--cp-ink);
+                    background: var(--cp-brand-hover);
+                    border-color: var(--cp-brand-hover);
+                    color: var(--cp-surface);
                 }
 
                 .btn-cancel,
@@ -305,6 +308,7 @@ export const profileStyles = `
                     padding: 1.15rem 1.25rem;
                     background: var(--cp-surface);
                     border-radius: var(--cp-radius-card);
+                    box-shadow: var(--cp-shadow-card);
                 }
 
                 /* 일정 카드가 회색 지면 위에 바로 놓인다. 흰 카드 안의 회색 카드는 겹친 판이 된다. */
@@ -369,9 +373,9 @@ export const profileStyles = `
                 }
 
                 .btn-rename-save {
-                    background: var(--cp-ink);
+                    background: var(--cp-brand);
                     color: var(--cp-surface);
-                    border: var(--cp-hair) solid var(--cp-ink);
+                    border: var(--cp-hair) solid var(--cp-brand);
                     padding: 0.4rem 0.8rem;
                     border-radius: var(--cp-radius-control);
                     font-family: inherit;
@@ -398,9 +402,10 @@ export const profileStyles = `
                 }
 
                 .btn-view {
-                    background: var(--cp-ink);
+                    background: var(--cp-brand);
                     color: var(--cp-surface);
-                    border: var(--cp-hair) solid var(--cp-ink);
+                    border: var(--cp-hair) solid var(--cp-brand);
+                    box-shadow: var(--cp-shadow-btn);
                     padding: 0.5rem 1.1rem;
                     border-radius: var(--cp-radius-control);
                     font-family: inherit;
@@ -413,8 +418,9 @@ export const profileStyles = `
 
                 .btn-view:hover,
                 .btn-view:focus-visible {
-                    background: var(--cp-surface);
-                    color: var(--cp-ink);
+                    background: var(--cp-brand-hover);
+                    border-color: var(--cp-brand-hover);
+                    color: var(--cp-surface);
                 }
 
                 /* 삭제는 되돌릴 수 없다. 여기서 상태색을 빼면 위험이 안 읽힌다. */
@@ -524,7 +530,7 @@ export const profileStyles = `
 
                 .duplicate-content { border-top-color: var(--cp-ink); }
                 .duplicate-content h3 { color: var(--cp-ink); }
-                .duplicate-content .btn-modal-confirm { background: var(--cp-ink); border-color: var(--cp-ink); }
+                .duplicate-content .btn-modal-confirm { background: var(--cp-brand); border-color: var(--cp-brand); }
                 .duplicate-field { display: flex; flex-direction: column; gap: 0.4rem; font-weight: 700; color: var(--cp-ink-2); }
                 .duplicate-field input {
                     min-height: 44px;

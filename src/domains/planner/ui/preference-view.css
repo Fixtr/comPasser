@@ -1,0 +1,406 @@
+/* React PreferenceView styles (Step 4-5: Travel dates & travel style) */
+.pref-react-root {
+  display: block;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto 36px;
+  color: var(--cp-ink);
+  font-family: var(--cp-font);
+}
+
+.pref-react-root * {
+  box-sizing: border-box;
+}
+
+.pref-react-root .preference-header {
+  text-align: center;
+  margin: 4px 0 20px;
+}
+
+.pref-react-root .progress-track {
+  max-width: 220px;
+  height: 5px;
+  margin: 0 auto 12px;
+  background: var(--cp-sunken);
+  border-radius: var(--cp-pill);
+  overflow: hidden;
+}
+
+.pref-react-root .progress-fill {
+  height: 100%;
+  background: var(--cp-brand);
+  border-radius: var(--cp-pill);
+  transition: width 0.22s ease-out;
+}
+
+.pref-react-root .step-label {
+  margin: 0 0 8px;
+  color: var(--cp-brand-ink);
+  font-size: var(--cp-label-size);
+  font-weight: 700;
+}
+
+.pref-react-root .preference-header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.45rem, 5vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--cp-ink);
+}
+
+.pref-react-root .preference-header p {
+  margin: 0 auto;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--cp-ink-2);
+  word-break: keep-all;
+}
+
+.pref-react-root .destination-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: var(--cp-radius-card);
+  background: var(--cp-surface);
+  box-shadow: var(--cp-shadow-card);
+}
+
+.pref-react-root .destination-summary[hidden] {
+  display: none;
+}
+
+.pref-react-root .destination-summary p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--cp-ink-2);
+}
+
+.pref-react-root .destination-summary strong {
+  color: var(--cp-ink);
+  font-weight: 800;
+}
+
+.pref-react-root .destination-summary .prev-btn {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+.pref-react-root .pref-card-section {
+  padding: 18px 16px;
+  margin-bottom: 14px;
+  border-radius: var(--cp-radius-card);
+  background: var(--cp-surface);
+  box-shadow: var(--cp-shadow-card);
+}
+
+.pref-react-root .section-title {
+  display: block;
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--cp-ink);
+  letter-spacing: -0.01em;
+}
+
+.pref-react-root .pref-duration-block {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: var(--cp-hair) solid var(--cp-sunken);
+}
+
+.pref-react-root .pref-duration-block[hidden] {
+  display: none;
+}
+
+.pref-react-root .date-chip-container {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 520px) {
+  .pref-react-root .date-chip-container {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.pref-react-root .date-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: var(--cp-hair) solid transparent;
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-paper);
+  color: var(--cp-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.pref-react-root .date-chip:hover {
+  background: var(--cp-sunken);
+}
+
+.pref-react-root .date-chip.selected {
+  background: var(--cp-brand);
+  border-color: var(--cp-brand);
+  color: var(--cp-surface);
+  box-shadow: var(--cp-shadow-btn);
+}
+
+.pref-react-root .custom-date-wrapper {
+  overflow: hidden;
+}
+
+.pref-react-root .hidden-date-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.pref-react-root .hidden-date-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pref-react-root .pref-date-summary {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-brand-soft);
+  color: var(--cp-brand-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pref-react-root .card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pref-react-root .card-grid.budget {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pref-react-root .preference-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 92px;
+  padding: 14px 10px;
+  border: var(--cp-hair) solid transparent;
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-paper);
+  color: var(--cp-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.pref-react-root .preference-card:hover {
+  background: var(--cp-sunken);
+}
+
+.pref-react-root .preference-card.selected {
+  background: var(--cp-brand);
+  border-color: var(--cp-brand);
+  color: var(--cp-surface);
+  box-shadow: var(--cp-shadow-btn);
+}
+
+.pref-react-root .card-icon {
+  display: inline-flex;
+  justify-content: center;
+  margin-bottom: 4px;
+  color: var(--cp-brand);
+}
+
+.pref-react-root .card-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.pref-react-root .preference-card.selected .card-icon {
+  color: var(--cp-surface);
+}
+
+.pref-react-root .card-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  word-break: keep-all;
+}
+
+.pref-react-root .card-desc {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--cp-ink-2);
+  word-break: keep-all;
+}
+
+.pref-react-root .preference-card.selected .card-desc {
+  color: var(--cp-brand-soft);
+}
+
+.pref-react-root .budget-meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+}
+
+.pref-react-root .budget-meter i {
+  width: 6px;
+  border: var(--cp-hair) solid currentColor;
+  background: transparent;
+}
+
+.pref-react-root .budget-meter i:nth-child(1) { height: 8px; }
+.pref-react-root .budget-meter i:nth-child(2) { height: 14px; }
+.pref-react-root .budget-meter i:nth-child(3) { height: 20px; }
+
+.pref-react-root .budget-meter[data-level="1"] i:nth-child(-n+1),
+.pref-react-root .budget-meter[data-level="2"] i:nth-child(-n+2),
+.pref-react-root .budget-meter[data-level="3"] i:nth-child(-n+3) {
+  background: currentColor;
+}
+
+.pref-react-root .pace-label {
+  margin-top: 18px;
+}
+
+.pref-react-root #pace-select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: var(--cp-hair) solid var(--cp-rule);
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-surface);
+  color: var(--cp-ink);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.pref-react-root .submit-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 18px;
+}
+
+.pref-react-root .submit-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.pref-react-root .prev-btn {
+  min-height: 46px;
+  padding: 10px 18px;
+  border: var(--cp-hair) solid transparent;
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-sunken);
+  color: var(--cp-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pref-react-root .prev-btn:hover {
+  background: var(--cp-fill-strong);
+}
+
+.pref-react-root .next-btn {
+  flex: 1;
+  width: 100%;
+  max-width: 440px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border: var(--cp-hair) solid var(--cp-brand);
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-brand);
+  color: var(--cp-surface);
+  box-shadow: var(--cp-shadow-btn);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.pref-react-root .next-btn:hover:not(:disabled) {
+  background: var(--cp-brand-hover);
+  border-color: var(--cp-brand-hover);
+}
+
+.pref-react-root .next-btn:disabled {
+  background: var(--cp-sunken);
+  border-color: transparent;
+  color: var(--cp-rule);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.pref-react-root .helper-text {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  color: var(--cp-ink-2);
+  text-align: center;
+}
+
+.pref-react-root .skip-link {
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--cp-ink-2);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pref-react-root button:focus-visible,
+.pref-react-root select:focus-visible,
+.pref-react-root .custom-date-wrapper:focus-within {
+  outline: 3px solid var(--cp-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pref-react-root .progress-fill,
+  .pref-react-root .date-chip,
+  .pref-react-root .preference-card,
+  .pref-react-root .next-btn {
+    transition: none;
+  }
+}
