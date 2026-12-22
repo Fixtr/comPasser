@@ -20,8 +20,7 @@
 - **언어는 값이 아니라 함수로 주입합니다**: `new GeocodingService(loader, { getLanguage })`. 사용자가 도중에 언어를 바꿀 수 있으므로 생성 시점의 값을 붙잡아 두면 토글 후에도 옛 언어로 요청이 나갑니다.
 - **지연 로딩**: `map-view` 는 붙거나 보일 때가 아니라 그릴 경로가 생길 때(`renderRoute` → `ensureMap`) Maps JS 를 받습니다. 공유 링크에서 일정 조회(Firestore)와 대역폭을 다투지 않게 하고, 없는 일정에는 지도를 받지 않기 위해서입니다. 로딩 막은 처음에 숨겨져 있고(`aria-hidden`), 문구는 `mapAnalyzing`/`mapRouting` 으로 번역합니다.
 - **알려진 한계**: Maps JS API 의 `language` 는 로드 시점에 굳습니다. 언어를 도중에 바꾸면 지도 라벨은 페이지를 새로 열기 전까지 이전 언어로 남고, 타임라인의 장소 이름(`resolvedName`)만 즉시 따라갑니다. 로더는 `map-view` 와 `travel-form` 이 같은 인스턴스를 공유하므로 언어를 인자로 받지 않습니다.
-- **`region` 은 항상 `KR`**: PRD 상 한국 여행 한정 서비스입니다. 언어만 바뀌고 지역은 바뀌지 않습니다.
-- 대중교통 출발 시각은 기기의 현지 시간대가 아니라 여행지의 한국 표준시(UTC+09:00)로 해석한다. 해외 사용자의 동일한 일정을 다른 시각의 버스·지하철로 조회하지 않도록 한다.
+- **지역 및 시간대**: 여행 국가 코드와 시간대는 `plannerRequest`의 목적지 정보(`functions/travel-region.mjs`의 `TRAVEL_REGIONS` 및 도시별 시간대/DST 규칙)를 따릅니다. 목적지 메타데이터가 없는 레거시 요청만 기본값(`KR`, `Asia/Seoul`)을 유지합니다. 대중교통 출발 시각은 기기 현지 시각이 아니라 여행지 시간대로 해석합니다.
 - **표기 체계가 다른 이름은 오매칭으로 판정하지 않습니다**: 한글("경복궁")과 로마자("Gyeongbokgung Palace")가 맞붙으면 같은 곳이라도 글자가 겹치지 않습니다. 판단은 `itinerary-resolved-place.mjs` 의 `isComparableName()` 에 있습니다.
 - 위 규칙은 표시용 경고에만 적용된다. 지도 좌표 채택의 근거로 번역 불일치를 무조건 허용하지 않는다. 구체적 추천 장소는 이름과 주소를 함께 검색하고 `place-match.mjs`로 정규화한 이름이 같은 후보만 채택한다. 주소 오류로 실패하면 이름만으로 한 번 더 검색하고, 여전히 확인 불가하면 좌표를 생략한다. 일반 활동 제목·사용자 앵커·출발/도착은 기존 위치 입력 검색을 유지한다.
 - 위치 확인이 안 된 중간 항목은 다른 두 장소를 바로 잇는 경로로 대체하지 않는다. `displayIndex`가 연속인 구간만 계산한다. 동일 이름의 다른 지점이나 번역·별칭 판별은 텍스트만으로 완전히 보장할 수 없으며, 향후 장소 ID 기반 식별의 별도 과제다.
@@ -61,4 +60,4 @@
 
 - Curated destination lookup may supply explicitly reviewed `searchAliases` and a required country code to `resolvePlace`. Match only the catalogue name or those exact aliases; require a valid Place ID/coordinate snapshot and the returned country component. Other named schedule searches retain their strict identity checks. Provider errors propagate for this scoped lookup so daily quota exhaustion is shown separately from an unmatched place.
 
-Travel country comes from the planner request (KR/JP/FR). Pass it to Places search and recommendation country checks, and use Asia/Seoul, Asia/Tokyo or Europe/Paris when creating transit departure instants. Do not reject an airport just for lying outside the selected city. Paris DST is resolved with Intl; nonexistent local times fail canonical validation. Older requests keep the Korea default.
+Travel country and time zone come from the planner request via `functions/travel-region.mjs` (`TRAVEL_REGIONS`, covering all supported catalogue countries and cities with Intl-based DST resolution). Pass the country code to Places search and recommendation country checks, and use the destination time zone when creating transit departure instants. Do not reject an airport just for lying outside the selected city. Nonexistent local DST times fail canonical validation. Legacy requests without destination metadata keep the Korea (`KR` / `Asia/Seoul`) default.
