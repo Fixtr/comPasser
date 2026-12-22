@@ -229,7 +229,7 @@ export function LoginView({ search = '' }) {
         </a>
       </div>
       <div className="legal-links">
-        <a href={PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer">{t('authPrivacyLink')}</a>
+        <a href={PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer" data-i18n="authPrivacyLink">{t('authPrivacyLink')}</a>
         {' '}<span aria-hidden="true">·</span>{' '}
         <a href="/account-deletion-status">{t('accountDeletionStatusLink')}</a>
       </div>
@@ -357,6 +357,9 @@ export function JoinView({ search = '' }) {
         >
           {t('joinGoToLogin')}
         </a>
+      </div>
+      <div className="legal-links">
+        <a href={PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer" data-i18n="authPrivacyLink">{t('authPrivacyLink')}</a>
       </div>
     </join-view>
   );

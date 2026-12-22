@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { IonButton, IonContent, IonModal, IonPage, IonProgressBar, useIonActionSheet } from '@ionic/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { sheetFramePadding } from '../domains/map/services/map-framing.mjs';
@@ -15,9 +15,14 @@ import { courseCity, filterCourses } from '../domains/itinerary/services/course-
 import { CountryPicker, CountrySubtitle } from './country-picker.jsx';
 import { DestinationScreen } from './destination-screen.jsx';
 import { PreferenceView } from '../domains/planner/ui/PreferenceView.jsx';
-import { LoginView, JoinView, VerifyView } from '../domains/auth/ui/AuthViews.jsx';
 import { useStageTransition } from './screen-transition.js';
 import { registerLeaveBlocker } from './plan-exit-guard.js';
+
+const LazyLoginView = lazy(() => import('../domains/auth/ui/AuthViews.jsx').then(m => ({ default: m.LoginView })));
+const LazyJoinView = lazy(() => import('../domains/auth/ui/AuthViews.jsx').then(m => ({ default: m.JoinView })));
+const LazyVerifyView = lazy(() => import('../domains/auth/ui/AuthViews.jsx').then(m => ({ default: m.VerifyView })));
+const LazyProfileView = lazy(() => import('../domains/profile/ui/ProfileView.jsx').then(m => ({ default: m.ProfileView })));
+const LazyAccountDeletionStatusView = lazy(() => import('../domains/profile/ui/ProfileView.jsx').then(m => ({ default: m.AccountDeletionStatusView })));
 
 let generatedPlan = null;
 
@@ -149,7 +154,9 @@ export function AuthScreen({ kind, search, settings }) {
     <div className="ionic-legacy-auth">
       {!!missingFirebaseConfig.length && <p role="alert">{t('configErrorBody').replace('{0}', missingFirebaseConfig.join(', '))}</p>}
       {reason && <p className="ionic-auth-reason">{reason}</p>}
-      {kind === 'login' ? <LoginView search={search} /> : kind === 'join' ? <JoinView search={search} /> : <VerifyView search={search} />}
+      <Suspense fallback={null}>
+        {kind === 'login' ? <LazyLoginView search={search} /> : kind === 'join' ? <LazyJoinView search={search} /> : <LazyVerifyView search={search} />}
+      </Suspense>
     </div>
   </IonContent></IonPage>;
 }
@@ -553,29 +560,51 @@ export function ResultScreen({ path, active, user, authSettled }) {
 }
 
 export function ProfileScreen({ tab, settings, active, userId }) {
-  const view = useRef(null);
   const location = useLocation();
+  const [credits, setCredits] = useState(undefined);
+  useEffect(() => {
+    setCredits(undefined);
+  }, [userId]);
   useEffect(() => {
     let cancelled = false;
-    if (!active) return undefined;
-    const loaded = import('../domains/profile/ui/profile-view.js');
-    void loaded.then(() => { if (!cancelled) { view.current?.setTabFromPath(tab); view.current?.loadUserData(); view.current?.fetchItineraries(); } });
+    if (!active || userId === 'guest') return undefined;
     // Refetched on every visit, as a generation may have spent or refunded a credit; the view is keyed by user, so another account starts at loading.
-    if (userId !== 'guest') void Promise.all([import('../domains/planner/services/gemini-optimizer.js'), loaded])
-      .then(([service]) => service.getGenerationCredits())
-      .then(balance => { if (!cancelled) view.current?.setGenerationCredits(balance); }, () => { if (!cancelled) view.current?.setGenerationCredits(null); });
+    void import('../domains/planner/services/gemini-optimizer.js')
+      .then(service => service.getGenerationCredits())
+      .then(balance => { if (!cancelled) setCredits(balance); }, () => { if (!cancelled) setCredits(null); });
     return () => { cancelled = true; };
   }, [tab, active, location.search, userId]);
   // Keyed here, not on the page: a remounted IonPage loses Ionic's hidden state and covers the current page.
-  return <IonPage><IonContent className="ion-padding shell-content"><div className="ionic-page-nav">{settings}</div><profile-view key={userId} ref={view} data-active={active ? '' : undefined} standalone-trips={tab === 'trips' && location.pathname === '/profile/trips' ? '' : undefined} /></IonContent></IonPage>;
+  return (
+    <IonPage>
+      <IonContent className="ion-padding shell-content">
+        <div className="ionic-page-nav">{settings}</div>
+        <Suspense fallback={null}>
+          <LazyProfileView
+            key={userId}
+            tab={tab}
+            active={active}
+            standaloneTrips={tab === 'trips' && location.pathname === '/profile/trips'}
+            generationCredits={credits}
+          />
+        </Suspense>
+      </IonContent>
+    </IonPage>
+  );
 }
 
 export function AccountDeletionScreen({ settings }) {
-  const view = useRef(null);
-  useEffect(() => {
-    let cancelled = false;
-    void import('../domains/profile/ui/account-deletion-status-view.js').then(() => { if (!cancelled) void view.current?.refresh(); });
-    return () => { cancelled = true; };
-  }, []);
-  return <IonPage><IonContent className="ion-padding shell-content"><div className="ionic-page-nav"><button className="ionic-wordmark" onClick={() => window.navigate('/home')}>ComPasser</button>{settings}</div><account-deletion-status-view ref={view} /></IonContent></IonPage>;
+  return (
+    <IonPage>
+      <IonContent className="ion-padding shell-content">
+        <div className="ionic-page-nav">
+          <button className="ionic-wordmark" onClick={() => window.navigate('/home')}>ComPasser</button>
+          {settings}
+        </div>
+        <Suspense fallback={null}>
+          <LazyAccountDeletionStatusView />
+        </Suspense>
+      </IonContent>
+    </IonPage>
+  );
 }

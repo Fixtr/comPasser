@@ -18,7 +18,7 @@ async (page) => {
   };
   await page.evaluate(()=>{window.__smoke.loginCheckError=true;});
   await confirm();
-  await page.waitForFunction(()=>!document.querySelector('profile-view').shadowRoot.getElementById('btn-modal-confirm').disabled);
+  await page.waitForFunction(()=>!document.querySelector('profile-view #btn-modal-confirm')?.disabled);
   check(await page.evaluate(()=>sessionStorage.getItem('__smoke_db'))===before,'Token failure must preserve all stored data');
   check(page.url().endsWith('/profile/security'),'Token failure must not navigate');
   results.push('PASS token/network failure: zero deletes, retry enabled');
@@ -28,7 +28,7 @@ async (page) => {
   await page.waitForFunction(()=>!!window.__smoke.finishLoginCheck);
   await page.locator('profile-view #btn-modal-cancel').click();
   await page.evaluate(()=>{window.__smoke.holdLoginCheck=false;window.__smoke.finishLoginCheck();});
-  await page.waitForFunction(()=>!document.querySelector('profile-view').shadowRoot.getElementById('btn-modal-confirm').disabled);
+  await page.waitForFunction(()=>!document.querySelector('profile-view #btn-modal-confirm')?.disabled);
   check(await page.evaluate(()=>sessionStorage.getItem('__smoke_db'))===before,'Cancellation before deletion must preserve data');
   results.push('PASS cancel during login check: late response cannot delete');
 

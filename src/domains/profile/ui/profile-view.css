@@ -1,0 +1,765 @@
+/* React ProfileView & AccountDeletionStatusView styles */
+.profile-react-root {
+  display: block;
+  width: 100%;
+  background-color: var(--cp-paper);
+  color: var(--cp-ink);
+  font-family: var(--cp-font);
+}
+
+.profile-react-root *,
+.profile-react-root *::before,
+.profile-react-root *::after {
+  box-sizing: border-box;
+}
+
+.profile-react-root :is(h1, h2)[tabindex="-1"]:focus,
+.deletion-status-react-root :is(h1, h2)[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.profile-react-root :is(button, select, input):focus-visible {
+  outline: 3px solid var(--cp-ink);
+  outline-offset: 3px;
+}
+
+.profile-react-root .profile-wrapper {
+  max-width: 700px;
+  margin: 0 auto;
+  display: block;
+  padding: 1.5rem 0.5rem 2.5rem;
+}
+
+.profile-react-root .sidebar {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 4px;
+  background: var(--cp-sunken);
+  border-radius: var(--cp-radius-card);
+}
+
+.profile-react-root .sidebar #btn-back-home {
+  display: none;
+}
+
+.profile-react-root .standalone-trips .sidebar,
+.profile-react-root .standalone-trips .header-banner {
+  display: none;
+}
+
+.profile-react-root .nav-item {
+  appearance: none;
+  background: transparent;
+  border: var(--cp-hair) solid transparent;
+  font: inherit;
+  text-align: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--cp-radius-control);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cp-ink-2);
+  transition: background 0.12s linear, color 0.12s linear, border-color 0.12s linear;
+  user-select: none;
+}
+
+.profile-react-root .nav-item:hover {
+  background: var(--cp-surface);
+  color: var(--cp-ink);
+}
+
+.profile-react-root .nav-item.active {
+  background: var(--cp-brand);
+  border-color: var(--cp-brand);
+  color: var(--cp-surface);
+  box-shadow: var(--cp-shadow-btn);
+}
+
+.profile-react-root .nav-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.profile-react-root .nav-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.profile-react-root .main-content {
+  padding: 16px 0;
+  min-width: 0;
+}
+
+.profile-react-root .header-banner {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.profile-react-root .photo-hero {
+  width: 84px;
+  height: 84px;
+  border-radius: var(--cp-pill);
+  object-fit: cover;
+  margin-bottom: 1rem;
+  border: var(--cp-hair) solid var(--cp-rule);
+}
+
+.profile-react-root .header-banner h1 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+
+.profile-react-root .header-banner p {
+  color: var(--cp-muted);
+  margin-top: 0.4rem;
+  font-size: 0.95rem;
+  word-break: keep-all;
+}
+
+.profile-react-root .content-section { display: none; }
+.profile-react-root .content-section.active { display: block; }
+
+.profile-react-root .card {
+  background: var(--cp-surface);
+  border-radius: var(--cp-radius-card);
+  box-shadow: var(--cp-shadow-card);
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+}
+
+.profile-react-root .card-header {
+  padding: 1.15rem 1.5rem;
+  border-bottom: var(--cp-hair) solid var(--cp-sunken);
+}
+
+.profile-react-root .card-header h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.profile-react-root .card-header p {
+  margin: 0.35rem 0 0;
+  color: var(--cp-muted);
+  font-size: 0.88rem;
+  word-break: keep-all;
+}
+
+.profile-react-root .list-item {
+  display: flex;
+  align-items: center;
+  padding: 1.1rem 1.5rem;
+  border-bottom: var(--cp-hair) solid var(--cp-sunken);
+}
+
+.profile-react-root .list-item:last-child { border-bottom: none; }
+
+.profile-react-root .list-label {
+  width: 32%;
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--cp-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: normal;
+}
+
+.profile-react-root .list-value {
+  width: 68%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.profile-react-root .photo-small {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--cp-pill);
+  object-fit: cover;
+  border: var(--cp-hair) solid var(--cp-rule);
+}
+
+.profile-react-root .value-text { font-weight: 600; font-size: 0.98rem; }
+.profile-react-root .not-set { color: var(--cp-muted); font-style: italic; font-size: 0.9rem; }
+
+.profile-react-root .edit-mode-container {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.profile-react-root .inline-input {
+  flex-grow: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--cp-radius-control);
+  border: var(--cp-hair) solid var(--cp-ink);
+  font-family: inherit;
+  font-size: 1rem;
+  background: var(--cp-surface);
+  color: var(--cp-ink);
+}
+
+.profile-react-root .edit-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+.profile-react-root .btn-save,
+.profile-react-root .btn-cancel,
+.profile-react-root .btn-edit-inline {
+  min-height: 40px;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--cp-radius-control);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: var(--cp-hair) solid transparent;
+  white-space: nowrap;
+}
+
+.profile-react-root .btn-save {
+  background: var(--cp-brand);
+  border-color: var(--cp-brand);
+  color: var(--cp-surface);
+}
+
+.profile-react-root .btn-save:hover,
+.profile-react-root .btn-save:focus-visible {
+  background: var(--cp-brand-hover);
+  border-color: var(--cp-brand-hover);
+  color: var(--cp-surface);
+}
+
+.profile-react-root .btn-cancel,
+.profile-react-root .btn-edit-inline {
+  background: var(--cp-sunken);
+  color: var(--cp-ink-2);
+}
+
+.profile-react-root .btn-cancel:hover,
+.profile-react-root .btn-cancel:focus-visible,
+.profile-react-root .btn-edit-inline:hover,
+.profile-react-root .btn-edit-inline:focus-visible {
+  background: var(--cp-fill-strong);
+  color: var(--cp-ink);
+}
+
+.profile-react-root .value-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.profile-react-root #profile-language {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 6px 10px;
+  color: var(--cp-ink);
+  background: var(--cp-surface);
+  border: var(--cp-hair) solid var(--cp-rule);
+  border-radius: var(--cp-radius-control);
+}
+
+/* ====== 내 여행 일정 ====== */
+.profile-react-root #trips > .card {
+  background: transparent;
+  box-shadow: none;
+}
+
+.profile-react-root #trips > .card > .card-header {
+  border-bottom-color: transparent;
+  padding-inline: 0.25rem;
+}
+
+.profile-react-root .itineraries-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+}
+
+.profile-react-root .trip-card {
+  display: block;
+  padding: 1.15rem 1.25rem;
+  background: var(--cp-surface);
+  border-radius: var(--cp-radius-card);
+  box-shadow: var(--cp-shadow-card);
+}
+
+.profile-react-root .trip-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.25rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.profile-react-root .trip-title { font-weight: 700; color: var(--cp-ink); word-break: keep-all; }
+.profile-react-root .trip-anchor-suffix { font-size: 0.85rem; color: var(--cp-muted); }
+.profile-react-root .trip-date { font-size: 0.82rem; color: var(--cp-muted); }
+
+.profile-react-root .trip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.profile-react-root .trip-actions button {
+  min-height: 44px;
+  font-size: 12px;
+  padding: 8px 12px;
+  font-family: inherit;
+  border-radius: var(--cp-radius-control);
+  cursor: pointer;
+}
+
+.profile-react-root :where(.trip-actions button) {
+  border: var(--cp-hair) solid transparent;
+  color: var(--cp-ink);
+  background: var(--cp-sunken);
+  font-weight: 600;
+}
+
+.profile-react-root :where(.trip-actions button:not(:disabled):hover) {
+  background: var(--cp-fill-strong);
+}
+
+.profile-react-root .offline-badge {
+  font-size: 11px;
+  color: var(--cp-muted);
+}
+
+.profile-react-root .public-course-editor {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.8rem;
+  padding-top: 1rem;
+  border-top: var(--cp-hair) solid var(--cp-rule);
+}
+
+.profile-react-root .public-course-editor input[type="text"],
+.profile-react-root .public-course-editor input[type="url"],
+.profile-react-root .public-course-editor textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.7rem;
+  font: inherit;
+  color: var(--cp-ink);
+  background: var(--cp-surface);
+  border: var(--cp-hair) solid var(--cp-rule);
+  border-radius: var(--cp-radius-control);
+}
+
+.profile-react-root .public-course-editor textarea { min-height: 90px; resize: vertical; }
+.profile-react-root .public-course-options { display: grid; gap: 0.45rem; }
+.profile-react-root .public-course-options label { display: flex; align-items: flex-start; gap: 0.5rem; overflow-wrap: anywhere; }
+.profile-react-root .public-course-options details { margin: 0 0 1rem; }
+.profile-react-root .public-course-options details label { display: grid; margin-top: 0.65rem; }
+.profile-react-root .public-course-options select,
+.profile-react-root .public-course-options input[type=date] {
+  min-height: 44px;
+  padding: 0.6rem;
+  font: inherit;
+  color: var(--cp-ink);
+  background: var(--cp-surface);
+  border: var(--cp-hair) solid var(--cp-rule);
+  border-radius: var(--cp-radius-control);
+}
+.profile-react-root .public-course-options input[type="checkbox"] { min-width: 20px; min-height: 20px; }
+.profile-react-root .public-course-editor button {
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  color: var(--cp-ink);
+  background: var(--cp-sunken);
+  border: var(--cp-hair) solid transparent;
+  border-radius: var(--cp-radius-control);
+}
+.profile-react-root .public-course-editor button:not(:disabled):hover { background: var(--cp-fill-strong); }
+
+.profile-react-root .btn-rename {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  background: transparent;
+  border: var(--cp-hair) solid transparent;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: var(--cp-radius-control);
+  color: var(--cp-muted);
+}
+
+.profile-react-root .btn-rename:hover,
+.profile-react-root .btn-rename:focus-visible {
+  color: var(--cp-ink);
+  background: var(--cp-sunken);
+}
+
+.profile-react-root .rename-input {
+  flex: 1;
+  min-width: 10rem;
+  min-height: 40px;
+  padding: 0.4rem 0.65rem;
+  border: var(--cp-hair) solid var(--cp-ink);
+  border-radius: var(--cp-radius-control);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--cp-surface);
+  color: var(--cp-ink);
+}
+
+.profile-react-root .btn-rename-save {
+  background: var(--cp-brand);
+  color: var(--cp-surface);
+  border: var(--cp-hair) solid var(--cp-brand);
+  min-height: 40px;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--cp-radius-control);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-react-root .btn-rename-save:disabled {
+  background: var(--cp-sunken);
+  border-color: transparent;
+  color: var(--cp-rule);
+  cursor: default;
+}
+
+.profile-react-root .btn-rename-cancel {
+  background: var(--cp-sunken);
+  color: var(--cp-ink-2);
+  border: var(--cp-hair) solid transparent;
+  min-height: 40px;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--cp-radius-control);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-react-root .btn-view {
+  background: var(--cp-brand);
+  color: var(--cp-surface);
+  border: var(--cp-hair) solid var(--cp-brand);
+  box-shadow: var(--cp-shadow-btn);
+  padding: 0.55rem 1.15rem;
+  border-radius: var(--cp-radius-control);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-react-root .btn-new-trip {
+  display: block;
+  min-height: 44px;
+  margin: 0.75rem auto 0;
+}
+
+.profile-react-root .btn-view:hover,
+.profile-react-root .btn-view:focus-visible {
+  background: var(--cp-brand-hover);
+  border-color: var(--cp-brand-hover);
+  color: var(--cp-surface);
+}
+
+.profile-react-root .btn-delete-trip {
+  background: transparent;
+  color: var(--cp-danger);
+  border: var(--cp-hair) solid var(--cp-danger);
+  font-weight: 600;
+}
+
+.profile-react-root .btn-delete-trip:hover,
+.profile-react-root .btn-delete-trip:focus-visible {
+  background: var(--cp-danger-bg);
+}
+
+.profile-react-root .btn-duplicate:disabled,
+.profile-react-root #btn-duplicate-confirm:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ====== 위험 구역 ====== */
+.profile-react-root .danger-header {
+  background-color: var(--cp-danger-bg);
+  border-bottom-color: var(--cp-danger);
+}
+.profile-react-root .danger-header h2 { color: var(--cp-danger); }
+
+.profile-react-root .btn-danger-trigger {
+  background: transparent;
+  color: var(--cp-danger);
+  border: var(--cp-hair) solid var(--cp-danger);
+  min-height: 44px;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--cp-radius-control);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 1.25rem 1.5rem;
+}
+
+.profile-react-root .btn-danger-trigger:not(:disabled):hover,
+.profile-react-root .btn-danger-trigger:not(:disabled):focus-visible {
+  background: var(--cp-danger);
+  color: var(--cp-surface);
+}
+
+.profile-react-root .btn-danger-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.profile-react-root #account-deletion-status:not(:empty) {
+  margin: 0 1.5rem 1.5rem;
+  padding: 0.75rem 1rem;
+  border: var(--cp-hair) solid transparent;
+  background: var(--cp-sunken);
+  border-radius: var(--cp-radius);
+  color: var(--cp-ink-2);
+}
+
+.profile-react-root #account-deletion-status[data-state="unknown"],
+.profile-react-root #account-deletion-status[data-state="blocked"] {
+  border-color: var(--cp-warn);
+  background: var(--cp-warn-bg);
+  color: var(--cp-warn);
+}
+
+/* ====== 모달 ====== */
+.profile-react-root .modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--cp-scrim);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s;
+}
+
+.profile-react-root .modal-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transition: opacity 0.2s ease;
+}
+
+.profile-react-root .modal-content {
+  background: var(--cp-surface);
+  color: var(--cp-ink);
+  width: 100%;
+  max-width: 460px;
+  border-top: 3px solid var(--cp-danger);
+  border-radius: var(--cp-radius-card);
+  box-shadow: var(--cp-shadow-float);
+  padding: 1.75rem;
+  position: relative;
+}
+
+.profile-react-root .duplicate-content { border-top-color: var(--cp-brand); }
+.profile-react-root .duplicate-content h3 { color: var(--cp-ink); }
+.profile-react-root .duplicate-content .btn-modal-confirm {
+  background: var(--cp-brand);
+  border-color: var(--cp-brand);
+}
+
+.profile-react-root .duplicate-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-weight: 700;
+  color: var(--cp-ink-2);
+}
+
+.profile-react-root .duplicate-field input {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: var(--cp-hair) solid var(--cp-rule);
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-surface);
+  color: var(--cp-ink);
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.profile-react-root .modal-close-x {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--cp-muted);
+}
+
+.profile-react-root .modal-close-x:hover { color: var(--cp-ink); }
+
+.profile-react-root .modal-content h3 {
+  margin: 0 0 0.85rem;
+  color: var(--cp-danger);
+  font-size: 1.25rem;
+  font-weight: 800;
+  word-break: keep-all;
+}
+
+.profile-react-root .modal-actions {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.profile-react-root .btn-modal-cancel {
+  background: var(--cp-sunken);
+  color: var(--cp-ink-2);
+  border: var(--cp-hair) solid transparent;
+  min-height: 44px;
+  padding: 0.7rem 1.25rem;
+  border-radius: var(--cp-radius-control);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-react-root .btn-modal-cancel:hover,
+.profile-react-root .btn-modal-cancel:focus-visible {
+  background: var(--cp-fill-strong);
+  color: var(--cp-ink);
+}
+
+.profile-react-root .btn-logout {
+  margin: 1.25rem 1.5rem;
+  min-height: 44px;
+}
+
+.profile-react-root .btn-logout[hidden] { display: none; }
+
+.profile-react-root .btn-modal-confirm {
+  background: var(--cp-danger);
+  color: var(--cp-surface);
+  border: var(--cp-hair) solid var(--cp-danger);
+  min-height: 44px;
+  padding: 0.7rem 1.25rem;
+  border-radius: var(--cp-radius-control);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-react-root .loading-state,
+.profile-react-root .empty-state,
+.profile-react-root .error-state {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  color: var(--cp-muted);
+  word-break: keep-all;
+}
+
+@media (max-width: 768px) {
+  .profile-react-root .list-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+  }
+  .profile-react-root .list-label,
+  .profile-react-root .list-value { width: 100%; }
+  .profile-react-root .value-text,
+  .profile-react-root #user-email {
+    word-break: break-all;
+    overflow-wrap: break-word;
+  }
+  .profile-react-root .edit-mode-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .profile-react-root .edit-actions { justify-content: flex-end; }
+  .profile-react-root .btn-danger-trigger {
+    margin: 1.25rem;
+    width: calc(100% - 2.5rem);
+  }
+}
+
+@media (pointer: coarse) {
+  .profile-react-root #profile-language,
+  .profile-react-root .btn-save,
+  .profile-react-root .btn-cancel,
+  .profile-react-root .btn-edit-inline,
+  .profile-react-root .btn-rename {
+    min-height: 44px;
+  }
+}
+
+/* Account Deletion Status screen */
+.deletion-status-react-root {
+  display: block;
+  max-width: 36rem;
+  margin: 2rem auto;
+  padding: 0.5rem;
+  color: var(--cp-ink);
+  font-family: var(--cp-font);
+}
+
+.deletion-status-react-root .card {
+  padding: 1.5rem;
+  background: var(--cp-surface);
+  border-radius: var(--cp-radius-card);
+  box-shadow: var(--cp-shadow-card);
+}
+
+.deletion-status-react-root h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.deletion-status-react-root p { line-height: 1.6; color: var(--cp-ink-2); }
+.deletion-status-react-root ol { padding-left: 1.5rem; }
+.deletion-status-react-root li { margin: 0.85rem 0; line-height: 1.6; }
+.deletion-status-react-root a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--cp-brand-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
