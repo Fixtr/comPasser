@@ -1,0 +1,344 @@
+/* React AuthViews styles (Login, Join, Verify) */
+.auth-react-card {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  text-align: center;
+  padding: 2.25rem 1.75rem 2.5rem;
+  background: var(--cp-surface);
+  color: var(--cp-ink);
+  font-family: var(--cp-font);
+  border-radius: var(--cp-radius-card);
+  box-shadow: var(--cp-shadow-card);
+  margin-top: 1.5rem;
+  container-type: inline-size;
+}
+
+.auth-react-card * {
+  box-sizing: border-box;
+}
+
+.auth-react-card .header-section {
+  margin-bottom: 1.75rem;
+}
+
+.auth-react-card h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--cp-ink);
+  margin: 0 0 0.5rem;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+
+.auth-react-card .subtitle {
+  font-size: 0.94rem;
+  color: var(--cp-ink-2);
+  margin: 0;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.auth-react-card .inapp-warning {
+  background: var(--cp-warn-bg);
+  border: var(--cp-hair) solid var(--cp-warn);
+  border-left: 3px solid var(--cp-warn);
+  border-radius: var(--cp-radius);
+  padding: 0.9rem 1rem;
+  margin-bottom: 1.4rem;
+  text-align: left;
+  color: var(--cp-ink);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.auth-react-card .inapp-title {
+  font-weight: 700;
+  color: var(--cp-warn);
+  margin-bottom: 0.35rem;
+  font-size: 0.92rem;
+}
+
+.auth-react-card .inapp-desc {
+  color: var(--cp-ink-2);
+  margin-bottom: 0.45rem;
+}
+
+.auth-react-card .inapp-how {
+  color: var(--cp-muted);
+  font-size: 0.8rem;
+}
+
+.auth-react-card .auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.auth-react-card .auth-reset-form {
+  margin-bottom: 0.9rem;
+}
+
+.auth-react-card .input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.auth-react-card .auth-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--cp-ink);
+}
+
+.auth-react-card .auth-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.75rem 0.95rem;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--cp-ink);
+  background: var(--cp-surface);
+  border: var(--cp-hair) solid var(--cp-rule);
+  border-radius: var(--cp-radius-control);
+  transition: border-color 0.14s ease;
+}
+
+.auth-react-card .auth-input:focus {
+  outline: 2px solid var(--cp-brand);
+  outline-offset: 2px;
+  border-color: var(--cp-brand);
+}
+
+.auth-react-card .password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-react-card .password-wrapper .auth-input {
+  padding-right: 3rem;
+}
+
+.auth-react-card .toggle-password {
+  position: absolute;
+  right: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--cp-radius-control);
+  color: var(--cp-ink-2);
+  cursor: pointer;
+}
+
+.auth-react-card .toggle-password:hover {
+  color: var(--cp-ink);
+}
+
+.auth-react-card .strength-indicator {
+  min-height: 1.15rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.auth-react-card .strength-indicator[data-strength="weak"] { color: var(--cp-danger); }
+.auth-react-card .strength-indicator[data-strength="medium"] { color: var(--cp-warn); }
+.auth-react-card .strength-indicator[data-strength="strong"] { color: var(--cp-ok); }
+
+.auth-react-card .btn-group {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.auth-react-card .auth-btn {
+  flex: 1;
+  width: 100%;
+  max-width: 380px;
+  min-height: 48px;
+  padding: 0.85rem 1rem;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  border-radius: var(--cp-radius-control);
+  cursor: pointer;
+  border: var(--cp-hair) solid var(--cp-brand);
+  background: var(--cp-brand);
+  color: var(--cp-surface);
+  box-shadow: var(--cp-shadow-btn);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.auth-react-card .auth-btn:hover:not(:disabled),
+.auth-react-card .auth-btn:focus-visible:not(:disabled) {
+  background: var(--cp-brand-hover);
+  border-color: var(--cp-brand-hover);
+  color: var(--cp-surface);
+}
+
+.auth-react-card .auth-btn:disabled {
+  background: var(--cp-sunken);
+  border-color: transparent;
+  color: var(--cp-rule);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.auth-react-card .divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: var(--cp-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  width: 100%;
+  max-width: 380px;
+  margin: 1.75rem auto 1.1rem;
+}
+
+.auth-react-card .divider::before,
+.auth-react-card .divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: var(--cp-hair) solid var(--cp-sunken);
+}
+
+.auth-react-card .divider::before { margin-right: 0.85rem; }
+.auth-react-card .divider::after { margin-left: 0.85rem; }
+
+.auth-react-card .social-login-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+}
+
+.auth-react-card .social-btn {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 600;
+  border-radius: var(--cp-radius-control);
+  border: var(--cp-hair) solid var(--cp-google-rule);
+  background: var(--cp-google-surface);
+  color: var(--cp-google-ink);
+  cursor: pointer;
+}
+
+.auth-react-card .social-btn:hover,
+.auth-react-card .social-btn:focus-visible {
+  background: var(--cp-paper);
+}
+
+.auth-react-card #error-msg {
+  color: var(--cp-danger);
+  background: var(--cp-danger-bg);
+  border: var(--cp-hair) solid var(--cp-danger);
+  border-left: 3px solid var(--cp-danger);
+  border-radius: var(--cp-radius);
+  padding: 0.7rem 0.85rem;
+  margin: 0.4rem auto 0.6rem;
+  max-width: 380px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-align: left;
+  word-break: keep-all;
+}
+
+.auth-react-card .join-link,
+.auth-react-card .login-link {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  color: var(--cp-muted);
+}
+
+.auth-react-card .join-link a,
+.auth-react-card .login-link a {
+  color: var(--cp-brand-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-react-card .legal-links {
+  margin-top: 1rem;
+  color: var(--cp-muted);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.auth-react-card .legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--cp-muted);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-react-card .status-icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.9rem;
+}
+
+.auth-react-card .status-icon:empty {
+  display: none;
+}
+
+.auth-react-card .status-icon svg {
+  width: 40px;
+  height: 40px;
+}
+
+.auth-react-card .status-icon[data-tone="ok"] { color: var(--cp-ok); }
+.auth-react-card .status-icon[data-tone="danger"] { color: var(--cp-danger); }
+
+.auth-react-card .spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--cp-sunken);
+  border-top-color: var(--cp-brand);
+  border-radius: var(--cp-pill);
+  animation: auth-spin 1s linear infinite;
+  margin: 0 auto 1.25rem;
+}
+
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+.auth-react-card :is(button, a, input):focus-visible {
+  outline: 3px solid var(--cp-ink);
+  outline-offset: 2px;
+}
+
+.auth-react-card h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-react-card .spinner { animation: none; }
+}

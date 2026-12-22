@@ -42,7 +42,7 @@ async (page) => {
   await page.locator('login-view #email-input').fill('smoke@example.invalid');
   await page.locator('login-view #password-input').fill('incorrect');
   await page.locator('login-view #email-login-btn').click();
-  await page.waitForFunction(()=>!document.querySelector('login-view').shadowRoot.getElementById('email-login-btn').disabled);
+  await page.waitForFunction(()=>!document.querySelector('login-view #email-login-btn')?.disabled);
   check(await page.evaluate(()=>sessionStorage.getItem('__smoke_db'))===before,'Failed sign-in must preserve data');
   check(page.url().includes('/login?next='),'Failed sign-in must stay at login');
   results.push('PASS wrong password: data retained and no automatic deletion');

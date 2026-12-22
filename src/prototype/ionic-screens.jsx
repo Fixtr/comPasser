@@ -15,6 +15,7 @@ import { courseCity, filterCourses } from '../domains/itinerary/services/course-
 import { CountryPicker, CountrySubtitle } from './country-picker.jsx';
 import { DestinationScreen } from './destination-screen.jsx';
 import { PreferenceView } from '../domains/planner/ui/PreferenceView.jsx';
+import { LoginView, JoinView, VerifyView } from '../domains/auth/ui/AuthViews.jsx';
 import { useStageTransition } from './screen-transition.js';
 import { registerLeaveBlocker } from './plan-exit-guard.js';
 
@@ -142,26 +143,13 @@ function authReason(search) {
 }
 
 export function AuthScreen({ kind, search, settings }) {
-  const verify = useRef(null);
   const reason = kind === 'verify' ? '' : authReason(search);
-  useEffect(() => {
-    let cancelled = false;
-    const modules = {
-      login: () => import('../domains/auth/ui/login-view.js'),
-      join: () => import('../domains/auth/ui/join-view.js'),
-      verify: () => import('../domains/auth/ui/verify-view.js'),
-    };
-    void modules[kind]().then(() => {
-      if (!cancelled && kind === 'verify') verify.current?.verify(new URLSearchParams(search).get('oobCode'));
-    });
-    return () => { cancelled = true; };
-  }, [kind, search]);
   return <IonPage><IonContent className="ion-padding shell-content">
     <div className="ionic-page-nav"><button className="ionic-wordmark" onClick={() => window.navigate('/home')}>ComPasser</button>{settings}</div>
     <div className="ionic-legacy-auth">
       {!!missingFirebaseConfig.length && <p role="alert">{t('configErrorBody').replace('{0}', missingFirebaseConfig.join(', '))}</p>}
       {reason && <p className="ionic-auth-reason">{reason}</p>}
-      {kind === 'login' ? <login-view /> : kind === 'join' ? <join-view /> : <verify-view ref={verify} />}
+      {kind === 'login' ? <LoginView search={search} /> : kind === 'join' ? <JoinView search={search} /> : <VerifyView search={search} />}
     </div>
   </IonContent></IonPage>;
 }
