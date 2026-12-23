@@ -579,15 +579,17 @@ export function ProfileScreen({ tab, settings, active, userId }) {
     <IonPage>
       <IonContent className="ion-padding shell-content">
         <div className="ionic-page-nav">{settings}</div>
-        <Suspense fallback={null}>
-          <LazyProfileView
-            key={userId}
-            tab={tab}
-            active={active}
-            standaloneTrips={tab === 'trips' && location.pathname === '/profile/trips'}
-            generationCredits={credits}
-          />
-        </Suspense>
+        {userId !== 'guest' && (
+          <Suspense fallback={null}>
+            <LazyProfileView
+              key={userId}
+              tab={tab}
+              active={active}
+              standaloneTrips={tab === 'trips' && location.pathname.replace(/\/+$/, '') === '/profile/trips'}
+              generationCredits={credits}
+            />
+          </Suspense>
+        )}
       </IonContent>
     </IonPage>
   );
