@@ -6,6 +6,16 @@ import { t, getLang } from '../utils/i18n.js';
 import { localTravelDate, travelRegion } from '../../functions/travel-region.mjs';
 import { RECOMMENDATION_INTERESTS } from '../../functions/recommendation-interests.mjs';
 
+function formatForecastDetail(weather) {
+  if (weather?.status !== 'forecast') return '';
+  const parts = [
+    weather.description?.trim(),
+    Number.isFinite(weather.minC) && Number.isFinite(weather.maxC) && `${weather.minC}–${weather.maxC}°C`,
+    Number.isFinite(weather.rainPercent) && t('aiPlacesRain').replace('{0}', weather.rainPercent),
+  ].filter(Boolean);
+  return parts.length ? ` · ${parts.join(' · ')}` : '';
+}
+
 export function AIPlaceRecommendations({city, draft, onAdd, onRemove}) {
   const location = useLocation();
   const lang = getLang();
@@ -60,8 +70,10 @@ export function AIPlaceRecommendations({city, draft, onAdd, onRemove}) {
       {busy && <p role="status">{t('aiPlacesLoadingHelp')}</p>}
       {error && <p role="alert">{error}</p>}
       {result && <>
-        <p className="ai-place-weather">{t(result.weather?.status === 'forecast' ? 'aiPlacesForecast' : result.weather?.status === 'seasonal' ? 'aiPlacesSeasonal' : 'aiPlacesWeatherMissing')}
-          {result.weather?.status === 'forecast' && <> · {result.weather.description}{Number.isFinite(result.weather.minC) && Number.isFinite(result.weather.maxC) && ` · ${result.weather.minC}–${result.weather.maxC}°C`}{Number.isFinite(result.weather.rainPercent) && ` · ${t('aiPlacesRain').replace('{0}',result.weather.rainPercent)}`}</>}</p>
+        <p className="ai-place-weather">
+          {t(result.weather?.status === 'forecast' ? 'aiPlacesForecast' : result.weather?.status === 'seasonal' ? 'aiPlacesSeasonal' : 'aiPlacesWeatherMissing')}
+          {formatForecastDetail(result.weather)}
+        </p>
         {result.places.map(item => {
           const selected = draft.anchorSchedules.some(anchor=>anchor.location?.placeId === item.place.placeId);
           return <article className="ai-place-card" key={item.place.placeId}>
