@@ -19,6 +19,7 @@ const { createTripWeather, validateTripWeatherInput } = require('./trip-weather'
 const {
     ITINERARY_SCHEMA,
     buildPrompt,
+    hydrateGeneratedDays,
     sanitizePlannerRequest
 } = require("./itinerary-prompt");
 
@@ -135,8 +136,9 @@ exports.getTripWeather = onCall({secrets:[GOOGLE_MAPS_SERVER_KEY],timeoutSeconds
 });
 
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
-// 2026-12-20 evaluation: 3.8-flash left ~1 back-to-back visit vs 10 for 2.5-flash-lite and kept lunch on 11/12 days.
-const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash-lite"];
+// 2026-12-23 v2 evaluation (13 cases): 3.8-flash avg 6.8s, 0 violations, 24/24 lunch, 36 landmarkLocal;
+// 3.5-flash-lite fallback avg 2.1s, 0 violations, 24/24 lunch (replaces slower/noisier 2.5-flash-lite).
+const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const GEMINI_TIMEOUT_MS = 90000;
 
 /** 단일 모델 호출. 실패 시 throw 하여 상위에서 다음 모델로 폴백한다. */
@@ -237,9 +239,11 @@ exports.generateItinerary = onCall(
                     const rawText = await callGemini(model, apiKey, prompt);
                     const parsed = JSON.parse(rawText);
 
-                    const days = Array.isArray(parsed.days)
-                        ? [...parsed.days].sort((a, b) => a?.day - b?.day)
-                        : [];
+                    const days = hydrateGeneratedDays(
+                        Array.isArray(parsed.days)
+                            ? [...parsed.days].sort((a, b) => a?.day - b?.day)
+                            : []
+                    );
                     if (days.length !== constraints.dailyData.length || days.some((day, index) =>
                         day?.day !== constraints.dailyData[index].day
                         || day.date !== constraints.dailyData[index].date

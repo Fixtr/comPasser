@@ -31,7 +31,7 @@ test('valid flat input, canonical input and legacy daily-only data agree without
   const sanitized = sanitizePlannerRequest(request);
   assert.deepEqual(sanitized.dates, request.date);
   assert.equal(sanitized.dailyData[1].anchors[0].name, '공연');
-  assert.match(buildPrompt(sanitized, 'ko'), /11:00 to 20:00/);
+  assert.match(buildPrompt(sanitized, 'ko'), /"hours":"11:00-20:00"/);
   assert.deepEqual(request, original);
 });
 
@@ -137,8 +137,8 @@ test('explicit overrides allow overnight exceptions but reject malformed or conf
   ]});
   assert.equal(findPlannerRequestIssue(request), null);
   const prompt = buildPrompt(sanitizePlannerRequest(request), 'ko');
-  assert.match(prompt, /공연장/);
-  assert.match(prompt, /explicit day overrides may differ/);
+  assert.match(prompt, /"end":"공연장"/);
+  assert.match(prompt, /"start":"역"/);
   for (const dailyLocations of [{}, [], [null, null], [{day:2}, {day:1}],
     [{day:1,startLocation:42},{day:2}], [{day:1,endLocation:'다른 곳'}, {day:2}]]) {
     assert.ok(findPlannerRequestIssue({...request,dailyLocations}), JSON.stringify(dailyLocations));

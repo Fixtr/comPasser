@@ -171,14 +171,13 @@ test('model fallback and quota error mapping remain unchanged', async () => {
   await assert.rejects(app.run(valid()), { code: 'resource-exhausted' });
   assert.deepEqual(app.calls, ['account-check', 'user', 'reserve', 'secret', 'prompt', 'ai', 'ai', 'refund']);
   assert.deepEqual(app.modelUrls.map(url => url.match(/\/models\/(.*):generateContent$/)?.[1]),
-    ['gemini-3.8-flash', 'gemini-2.5-flash-lite']);
+    ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
 });
 
-test('gemini-3 asks for low thinking; the 2.5 fallback sends no thinking config', async () => {
+test('gemini-3 primary and fallback models both request low thinking', async () => {
   const app = fixture({ fail: new Error('down') });
   await assert.rejects(app.run(valid()), { code: 'internal' });
-  // 3.8-flash cannot turn thinking off (minimal is HTTP 400); default medium took 23 s per trip, low 9 s.
-  assert.equal(JSON.stringify(app.modelBodies.map(body => body.generationConfig.thinkingConfig ?? null)), '[{"thinkingLevel":"low"},null]');
+  assert.equal(JSON.stringify(app.modelBodies.map(body => body.generationConfig.thinkingConfig ?? null)), '[{"thinkingLevel":"low"},{"thinkingLevel":"low"}]');
   assert.ok(app.modelBodies.every(body => body.generationConfig.responseSchema));
 });
 

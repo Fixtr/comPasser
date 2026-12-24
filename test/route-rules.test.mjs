@@ -8,9 +8,8 @@ const { buildPrompt, sanitizePlannerRequest } = createRequire(import.meta.url)('
 
 test('server prompt and app read the same route rules', () => {
   const prompt = buildPrompt(sanitizePlannerRequest({ date: ['2026-10-06'], companion: 'family_kids' }), 'en');
-  assert.ok(prompt.includes(`preferably starting ${MEAL_TIMES.lunch.from}-${MEAL_TIMES.lunch.to}`));
-  assert.ok(prompt.includes(`Dinner: prefer a start at ${MEAL_TIMES.dinner.from}-${MEAL_TIMES.dinner.to}`));
-  assert.ok(prompt.includes(`Never start lunch before ${MEAL_TIMES.earliestLunch}.`));
+  assert.ok(prompt.includes(`lunch (${MEAL_TIMES.lunch.from}-${MEAL_TIMES.lunch.to}, never before ${MEAL_TIMES.earliestLunch})`));
+  assert.ok(prompt.includes(`covers ${MEAL_TIMES.lunchWindow.from}-${MEAL_TIMES.lunchWindow.to}`));
   assert.ok(prompt.includes(`after ${ACTIVITY_TIMES.lateNight}`));
   assert.equal(minimumStayMinutes({ type: 'dining', placeIntent: { category: 'restaurant' } }), MIN_STAY.meal);
   assert.equal(minimumStayMinutes({ type: 'attraction', placeIntent: { category: 'park' } }), MIN_STAY.visit);

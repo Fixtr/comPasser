@@ -333,19 +333,16 @@ test('server schema and prompt require intent, not model-generated business iden
   assert.equal(schema.properties.placeIntent.properties.landmarkLocal.type,'STRING');
   assert.ok(!schema.properties.placeIntent.required.includes('landmarkLocal'));
   const prompt=buildPrompt(sanitizePlannerRequest({date:['2026-10-20']}),'ko');
-  assert.match(prompt,/placeIntent\.landmark: for a park, museum or tourist_attraction visit about one well-known sight/);
-  assert.match(prompt,/Also give placeIntent\.landmarkLocal, the same sight's name in the trip country's language/);
-  assert.match(prompt,/never a restaurant, cafe, shop, hotel or other business name/);
-  assert.match(prompt,/Google Places selects the actual venue/);
-  assert.match(prompt,/Google route results are the sole source of transport facts/);
-  assert.match(prompt,/Never put public-transit, train, taxi or other transport fares/);
-  assert.match(prompt,/Do not recommend ticketed special events or limited-date programs/);
-  assert.doesNotMatch(prompt,/describe that whole multi-leg journey in the transitInfo/);
+  assert.match(prompt,/landmark & landmarkLocal: for a well-known park\/museum\/tourist_attraction sight only/);
+  assert.match(prompt,/local Google Maps name in landmarkLocal/);
+  assert.match(prompt,/Leave both "" for restaurants, cafes, shops/);
+  assert.match(prompt,/Google Places\/Routes/);
+  assert.match(prompt,/Never invent venue names, addresses, hours, prices, or transit facts/);
+  assert.match(prompt,/Never suggest ticketed or limited-date events/);
   assert.doesNotMatch(prompt,/EXACTLY 3 objects|Provide REAL street addresses|MUST specify exact departure/);
   const styled=buildPrompt(sanitizePlannerRequest({date:['2026-10-20'],theme:'activity',budget:'budget'}),'ko');
-  assert.match(styled,/relative price level/);
-  assert.match(styled,/Do not promise equipment rental, classes or bookable experiences/);
-  assert.match(styled,/prefer one that fits the theme over another cafe/);
+  assert.match(styled,/Budget=Budget-friendly/);
+  assert.match(styled,/never promise rentals\/classes/);
   assert.doesNotMatch(styled,/under ₩10,000 per meal/);
 });
 
