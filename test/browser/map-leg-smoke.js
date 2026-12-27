@@ -202,6 +202,31 @@ async page => {
   if (await page.evaluate(() => window.__mapCalls.directions) !== phoneAsked) throw Error('Browsing cards asked Directions');
   // Only a chosen stop with a drawn leg out counts as opening a leg (not the last card).
   if (await opened() !== from('card', 'card', 'card', 'card', 'card', 'card', 'timeline')) throw Error('Phone list leg_focus_open tracking wrong');
+
+  // On-trip floating map controls: recenter full day + my location blue dot, both >= 44px.
+  for (const id of ['map-recenter-btn', 'map-my-location-btn']) {
+    const size = await inMap(id).boundingBox();
+    if (!size || size.height < 44 || size.width < 44) throw Error(`#${id} is hidden or smaller than 44px`);
+  }
+  await inMap('map-recenter-btn').click();
+  await expectLeg(null, 'Recenter full day');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: ok => ok({ coords: { latitude: 37.55, longitude: 126.97 } }) }
+    });
+  });
+  await inMap('map-my-location-btn').click();
+  for (let tries = 0; tries < 50 && !await map.evaluate(view => Boolean(view.userLocationMarker)); tries++) await page.waitForTimeout(30);
+  if (!await map.evaluate(view => view.userLocationMarker?.position?.lat === 37.55)) throw Error('My location marker was not placed');
+
+  // Map pin selection syncs back to the timeline card.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('map-pin-selected', { detail: { index: 1 } })));
+  if (await list.locator('#timeline-container > .timeline-item').nth(1).getAttribute('aria-current') !== 'true') {
+    throw Error('Pin selection did not highlight timeline card');
+  }
+  if (await page.evaluate(() => window.__mapCalls.directions) !== phoneAsked) throw Error('Map tools asked Directions');
+
   await page.setViewportSize({ width: 1280, height: 720 });
   return { errors: page.smokeErrors, findings: [] };
 }

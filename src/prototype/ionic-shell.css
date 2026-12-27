@@ -37,7 +37,11 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .ionic-result-desktop .ionic-map-content { height: 100%; }
 .ionic-map-content { --background: var(--cp-sunken); }
 /* --map-overlay-top: where the map may put its own controls, just below the Back/share row. */
-.ionic-map-content map-view { display: block; width: 100%; height: 100%; --map-overlay-top: calc(max(14px, env(safe-area-inset-top)) + 52px); }
+.ionic-map-content map-view { display: block; width: 100%; height: 100%; --map-overlay-top: calc(max(14px, env(safe-area-inset-top)) + 52px); --map-tools-bottom: 104px; }
+@media (max-width: 899px) {
+  .ionic-map-content map-view { --map-tools-bottom: calc((100% - env(safe-area-inset-top, 0px)) * var(--sheet-cover, 0.45) + 16px); }
+  .ionic-map-content.has-next-place map-view { --map-tools-bottom: calc((100% - env(safe-area-inset-top, 0px)) * var(--sheet-cover, 0.45) + 84px); }
+}
 /* Glass (tint + blur) is allowed on these map overlays and on the itinerary save row only (test/glass-contract.test.mjs).
    Round buttons: ink icon and ink border, because a --cp-rule border drops below 3:1 on the tint when the map behind is dark.
    The three state colours replace Ionic's default blue, which iOS mode paints opaque between the glass and the ink icon (1.82:1). */
@@ -56,7 +60,7 @@ ion-button { --border-radius: var(--cp-radius-control); --box-shadow: none; }
 .ionic-next-place { left: 12px; right: 12px; bottom: calc((100% - env(safe-area-inset-top, 0px)) * var(--sheet-cover, 0.45) + 12px); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--cp-radius-card); }
 .ionic-next-place-icon { display: flex; flex-shrink: 0; }
 .ionic-next-place-icon svg { width: 22px; height: 22px; }
-.ionic-next-place p { flex: 1; min-width: 0; margin: 0; display: grid; }
+.ionic-next-place p { flex: 1; min-width: 0; margin: 0; display: grid; cursor: pointer; }
 /* The label is ink too: --cp-ink-2 on the tint over a black map is 4.43:1, under 4.5. */
 .ionic-next-place p span { font-size: 0.75rem; color: var(--cp-ink); }
 .ionic-next-place strong { overflow: hidden; font-size: 0.95rem; white-space: nowrap; text-overflow: ellipsis; }

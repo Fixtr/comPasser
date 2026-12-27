@@ -5,6 +5,7 @@ import { GeocodingService } from "../services/geocoding-service.js";
 import { RoutingService } from "../services/routing-service.js";
 import { buildTransitDepartureTime } from "../services/transit-time.mjs";
 import { getLang, t } from "../../../utils/i18n.js";
+import { showErrorToast } from "../../../utils/toast.js";
 import { trackEvent } from "../../../utils/analytics.js";
 import {
   MIN_PADDING, SHEET_FRAME_MAX_RATIO, centerOffsetFor, toPoint, isSinglePlace
@@ -64,6 +65,20 @@ function pinDot(fill) {
   return dot;
 }
 
+/** 여행 당일 현재 위치를 나타내는 파란 점 마커. */
+function userLocationDot() {
+  const dot = document.createElement('div');
+  Object.assign(dot.style, {
+    width: '16px',
+    height: '16px',
+    borderRadius: '50%',
+    background: tokenColor('--cp-brand', '#0B6EFD'),
+    border: `3px solid ${tokenColor('--cp-surface', '#FFFFFF')}`,
+    boxShadow: 'var(--cp-shadow-float)',
+  });
+  return dot;
+}
+
 /** 추정 구간의 점선. 진하기와 크기만 바꾼다(색은 구간을 구분하는 데 쓰지 않는다). */
 const dashIcons = (SymbolPath, fillOpacity, scale) => [{
   icon: { path: SymbolPath.CIRCLE, fillOpacity, scale },
@@ -105,6 +120,8 @@ export class MapView extends HTMLElement {
     // 휴대폰 카드가 고른 일정 자리(0부터). 다시 그려도 남아서, 선과 핀이 생기면 다시 맞춘다.
     this._wantedStop = null;
     this.stopItems = [];
+    this.userLocationMarker = null;
+    this._locating = false;
     this._renderVersion = 0;
 
     this.loader = getMapsLoader();
@@ -142,7 +159,10 @@ export class MapView extends HTMLElement {
     window.addEventListener('show-map-stop', this._showStopHandler);
     // 일정 화면은 언어가 바뀌어도 지도를 다시 요청하지 않는다. 넘기기 줄의 글자는 여기서 다시 읽는다.
     window.removeEventListener('i18n-changed', this._languageHandler);
-    this._languageHandler = () => this.updateStepper();
+    this._languageHandler = () => {
+      this.updateStepper();
+      this.updateMapToolsLabels();
+    };
     window.addEventListener('i18n-changed', this._languageHandler);
   }
 
@@ -230,8 +250,9 @@ export class MapView extends HTMLElement {
           max-width: 26rem;
           margin: 0 auto;
           background: var(--cp-surface);
-          border: 1px solid var(--cp-rule-hard);
+          border: 1px solid var(--cp-card-border);
           border-radius: var(--cp-radius-control);
+          box-shadow: var(--cp-shadow-float);
           color: var(--cp-ink);
         }
         #leg-stepper[hidden], #leg-stepper [hidden], #leg-description:empty { display: none; }
@@ -250,6 +271,7 @@ export class MapView extends HTMLElement {
           font-weight: 700;
           cursor: pointer;
         }
+        #leg-overview { color: var(--cp-brand-ink); }
         #leg-prev, #leg-next { font-size: 1.4rem; }
         #leg-description {
           margin: 0;
@@ -261,6 +283,35 @@ export class MapView extends HTMLElement {
           overflow: hidden;
           text-overflow: ellipsis;
         }
+
+        /* 여행 당일 지도 도구: 전체 동선 맞추기 + 내 위치 */
+        .map-tools {
+          position: absolute;
+          right: 12px;
+          bottom: var(--map-tools-bottom, 100px);
+          z-index: 10;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .map-tools[hidden] { display: none; }
+        .map-tool-btn {
+          width: 44px;
+          height: 44px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: var(--cp-pill);
+          border: 1px solid var(--cp-card-border);
+          background: var(--cp-surface);
+          color: var(--cp-ink);
+          box-shadow: var(--cp-shadow-float);
+          cursor: pointer;
+          padding: 0;
+        }
+        .map-tool-btn:hover { background: var(--cp-paper); color: var(--cp-brand-ink); }
+        .map-tool-btn:focus-visible { outline: 3px solid var(--cp-ink); outline-offset: 2px; }
+        .map-tool-btn[aria-busy="true"] { opacity: 0.65; cursor: progress; }
 
       </style>
 
@@ -274,6 +325,20 @@ export class MapView extends HTMLElement {
           <button type="button" id="leg-overview"></button>
         </div>
         <p id="leg-description" aria-live="polite"></p>
+      </div>
+
+      <div class="map-tools" id="map-tools" hidden>
+        <button type="button" class="map-tool-btn" id="map-recenter-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+        </button>
+        <button type="button" class="map-tool-btn" id="map-my-location-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          </svg>
+        </button>
       </div>
 
       <div class="loading-overlay hidden" id="loading-overlay" aria-hidden="true">
@@ -293,6 +358,9 @@ export class MapView extends HTMLElement {
     press('leg-prev', () => this.stepLeg(-1));
     press('leg-next', () => this.stepLeg(1));
     press('leg-overview', () => this.showOverview());
+    this.shadowRoot.getElementById('map-recenter-btn')?.addEventListener('click', () => this.recenterDay());
+    this.shadowRoot.getElementById('map-my-location-btn')?.addEventListener('click', () => { void this.locateMe(); });
+    this.updateMapToolsLabels();
   }
 
   /** 넘기기 줄을 지금 상태(전체 보기 또는 고른 구간)에 맞춘다. 구간이 없으면 숨긴다. */
@@ -353,6 +421,67 @@ export class MapView extends HTMLElement {
     const stop = this.stopItems.find(item => item.displayIndex === index + 1);
     if (stop) this.frameToItems([stop]);
     else if (this._dayFrame) this.frameToItems(...this._dayFrame);
+  }
+
+  updateMapToolsLabels() {
+    const recenter = this.shadowRoot.getElementById('map-recenter-btn');
+    const locate = this.shadowRoot.getElementById('map-my-location-btn');
+    if (recenter) {
+      recenter.setAttribute?.('aria-label', t('mapFitDay'));
+      recenter.title = t('mapFitDay');
+    }
+    if (locate) {
+      locate.setAttribute?.('aria-label', t('mapMyLocation'));
+      locate.title = t('mapMyLocation');
+    }
+  }
+
+  /** 지도를 옮겼거나 구간 보기 중일 때 오늘 전체 동선으로 한 번에 복귀한다. */
+  recenterDay() {
+    this._wantedStop = null;
+    this.activeLeg = null;
+    this.paintLegs();
+    this.updateStepper();
+    if (this.map && this._dayFrame) this.frameToItems(...this._dayFrame);
+  }
+
+  /** 여행 당일 현재 위치를 지도에 파란 점으로 표시하고 이동한다(클라이언트 전용). */
+  async locateMe() {
+    if (!this.map || this._locating) return;
+    if (!navigator.geolocation?.getCurrentPosition) {
+      showErrorToast(t('mapLocationUnsupported'));
+      return;
+    }
+    const button = this.shadowRoot.getElementById('map-my-location-btn');
+    this._locating = true;
+    button?.setAttribute('aria-busy', 'true');
+    try {
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+      });
+      if (!this.map) return;
+      const point = { lat: position.coords.latitude, lng: position.coords.longitude };
+      const { AdvancedMarkerElement } = await this.loader.importLibrary('marker');
+      if (!this.map) return;
+      if (this.userLocationMarker) {
+        this.userLocationMarker.position = point;
+        this.userLocationMarker.map = this.map;
+      } else {
+        this.userLocationMarker = new AdvancedMarkerElement({
+          map: this.map,
+          position: point,
+          title: t('mapMyLocation'),
+          content: userLocationDot(),
+        });
+      }
+      this.map.setCenter(point);
+      if ((this.map.getZoom?.() ?? 0) < 14) this.map.setZoom?.(15);
+    } catch (error) {
+      showErrorToast(t(error?.code === 1 ? 'mapLocationDenied' : 'mapLocationFailed'));
+    } finally {
+      this._locating = false;
+      button?.removeAttribute('aria-busy');
+    }
   }
 
   showOverview() {
@@ -429,11 +558,17 @@ export class MapView extends HTMLElement {
     this.stopItems = [];
     this.activeLeg = null;
     this.updateStepper();
+    const tools = this.shadowRoot.getElementById('map-tools');
+    if (tools) tools.hidden = true;
   }
 
   clearMap() {
     // API 요청 자체를 취소할 수 없어도 완료된 결과는 더 이상 사용하지 않는다.
     this._renderVersion += 1;
+    if (this.userLocationMarker) {
+      this.userLocationMarker.map = null;
+      this.userLocationMarker = null;
+    }
     this.clearMapLayers();
     this.setLoading(false);
   }
@@ -475,6 +610,8 @@ export class MapView extends HTMLElement {
           google.maps.event.trigger(this.map, 'resize');
         }
       }
+      const tools = this.shadowRoot.getElementById('map-tools');
+      if (tools) tools.hidden = false;
 
       const day = itineraryPlan?.days?.[0];
       if (!day || !day.scheduleItems) {
@@ -643,6 +780,21 @@ export class MapView extends HTMLElement {
         title: entries.map(({ item }) => item.title).join(' / '),
         content: pinView
       });
+
+      const handlePinSelect = () => {
+        const currentPos = numbers.indexOf((this._wantedStop ?? -1) + 1);
+        const chosenNumber = currentPos >= 0 && numbers.length > 1
+          ? numbers[(currentPos + 1) % numbers.length]
+          : numbers[0];
+        const stopIndex = chosenNumber - 1;
+        this.showStop(stopIndex);
+        window.dispatchEvent(new CustomEvent('map-pin-selected', { detail: { index: stopIndex } }));
+      };
+      marker.addEventListener?.('gmp-click', handlePinSelect);
+      if (pinView instanceof HTMLElement) {
+        pinView.style.cursor = 'pointer';
+        pinView.addEventListener('click', handlePinSelect);
+      }
 
       this.markers.push(marker);
       this.pins.push({ marker, numbers, pin: pinView, dot: pinDot(fill) });

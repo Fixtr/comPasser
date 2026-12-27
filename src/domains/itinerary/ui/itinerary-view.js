@@ -240,6 +240,7 @@ export default class ItineraryView extends HTMLElement {
     window.removeEventListener('itinerary-deleted', this._deletedHandler);
     window.removeEventListener('itinerary-renamed', this._renamedHandler);
     window.removeEventListener('itinerary-edits-discarded', this._discardedHandler);
+    window.removeEventListener('map-pin-selected', this._pinSelectHandler);
   }
 
   updateTexts() {

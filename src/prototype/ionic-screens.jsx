@@ -519,12 +519,12 @@ export function ResultScreen({ path, active, user, authSettled }) {
   ] });
   // On a phone the map carries the day, share and the next stop (soft minimal); the desktop keeps them in its schedule column.
   const overlay = !desktop && !missing && stop;
-  const map = <IonContent fullscreen scrollY={false} className="ionic-map-content" style={{ '--sheet-cover': cover }}>
+  const map = <IonContent fullscreen scrollY={false} className={`ionic-map-content${overlay && stop.next ? ' has-next-place' : ''}`} style={{ '--sheet-cover': cover }}>
       <map-view ref={mapView} />
       <IonButton className="ionic-result-back" aria-label={t('shellBack')} onClick={() => void back()}><span aria-hidden="true">←</span></IonButton>
       {overlay && <p className="ionic-day-pill">{stop.day}</p>}
       {overlay && <IonButton className="ionic-result-share" aria-label={t('shareItineraryBtn')} onClick={chooseShare}><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg></IonButton>}
-      {overlay && stop.next && <section className="ionic-next-place" aria-label={t('nextPlaceLabel')}>
+      {overlay && stop.next && <section className="ionic-next-place" aria-label={t('nextPlaceLabel')} onClick={(event) => { if (!event.target.closest('button') && Number.isInteger(stop.index)) mapView.current?.showStop(stop.index); }}>
         {/* A constant SVG from itinerary-render-helpers.js ICON, never trip data. */}
         <span className="ionic-next-place-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stop.next.icon }} />
         <p><span>{t('nextPlaceLabel')}</span><strong>{[stop.next.title, stop.next.travel].filter(Boolean).join(' · ')}</strong></p>

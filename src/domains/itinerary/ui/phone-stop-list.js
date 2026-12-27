@@ -53,6 +53,19 @@ export function setupPhoneList(view) {
     view.toggleAttribute('notices-open');
     refreshNoticeLine(view);
   });
+  window.removeEventListener('map-pin-selected', view._pinSelectHandler);
+  view._pinSelectHandler = (event) => {
+    const index = event.detail?.index;
+    const cards = cardsOf(view);
+    if (!Number.isInteger(index) || index < 0 || index >= cards.length) return;
+    view._cardIndex = index;
+    markCurrent(view);
+    lastShown = { plan: view.currentItinerary, day: view.activeDayIndex, index };
+    announceStop(view);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    cards[index]?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+  };
+  window.addEventListener('map-pin-selected', view._pinSelectHandler);
 }
 
 // 목록에서 지도가 따라가는 카드를 알린다(aria-current, 잉크 테두리). 다시 그린 카드에도 다시 붙인다.
@@ -93,6 +106,7 @@ export function announceStop(view) {
   const measured = leg && Number.isFinite(leg.durationMinutes);
   const parts = day && dayParts(view, day, view.activeDayIndex);
   const detail = !day ? null : {
+    index: view._cardIndex,
     day: [parts.label, parts.date].filter(Boolean).join(' · '),
     next: to && !to.stayUnsetLabel ? {
       title: labelBoundaryItem(to, getLang()).title,
