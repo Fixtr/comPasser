@@ -49,6 +49,8 @@
 	<true/>
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>여행 일정 지도에서 현재 위치를 표시하는 데 사용됩니다.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
