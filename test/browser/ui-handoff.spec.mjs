@@ -752,7 +752,7 @@ test('public course cards use three columns on desktop, stack on phones, with se
   const firstAction=await cards[0].locator('button[data-course]').boundingBox();
   for(const card of cards) {
    const box=await card.boundingBox();
-   const buttons=card.locator(':scope > button');const make=await buttons.nth(0).boundingBox();const review=await buttons.nth(1).boundingBox();
+   const make=await card.locator('button[data-course]').boundingBox();const review=await card.locator('.course-sub-actions button').first().boundingBox();
    // Phones stack the cards so an opened review panel keeps the full width.
    if(width>600) {expect(Math.abs(box.y-first.y)).toBeLessThan(1);expect(Math.abs(make.y-firstAction.y)).toBeLessThan(1);}
    else {expect(Math.abs(box.x-first.x)).toBeLessThan(1);expect(box.width).toBeGreaterThan(width*0.8);}

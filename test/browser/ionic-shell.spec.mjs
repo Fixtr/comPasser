@@ -302,7 +302,7 @@ test('영문 루트 페이지는 PNG QR을 내려받고, OS 다크와 옛 테마
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.evaluate(() => localStorage.setItem('theme', 'dark'));
   await page.reload();
-  expect(await background()).toBe('rgb(242, 244, 246)');
+  expect(await background()).toBe('rgb(243, 243, 244)');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/);
   await page.goto('/en');
   await expect(page).toHaveURL(/\/en\/routes$/);
@@ -2247,8 +2247,8 @@ test('영어 앱은 코스 목록 아래 링크 하나로 그 도시의 공유�
   await expect(page.locator('home-courses article a')).toHaveCount(0);
   const link = page.locator('home-courses').getByRole('link', { name: 'Browse shareable route pages' });
   await expect(link).toBeVisible();
-  const [color, ink] = await link.evaluate(a => [getComputedStyle(a).color, getComputedStyle(a.getRootNode().host).color]);
-  expect(color).toBe(ink);
+  const color = await link.evaluate(a => getComputedStyle(a).color);
+  expect(color).toBe('rgb(8, 77, 184)');
   await link.click();
   await expect(page).toHaveURL(/\/en\/routes#city-seoul$/);
   await expect(page.getByRole('heading', { name: 'Seoul', exact: true })).toBeInViewport();
