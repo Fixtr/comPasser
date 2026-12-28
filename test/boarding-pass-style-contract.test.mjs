@@ -66,9 +66,9 @@ test('탑승권이 읽는 토큰과 그 값이 그대로다', () => {
   // 탑승권은 :root 토큰을 그대로 읽는다. 화면에 다른 값이 필요하면 새 토큰을 만든다.
   // 여기 값을 바꾸면 공유 이미지가 함께 바뀐다.
   const used = [...new Set([...source.matchAll(/var\(--cp-([a-z0-9-]+)\)/g)].map(m => m[1]))].sort();
-  assert.deepEqual(used, ['anchor', 'font', 'ink', 'mono', 'muted', 'radius', 'rule', 'rule-hard', 'surface']);
+  assert.deepEqual(used, ['accent', 'anchor', 'brand', 'font', 'ink', 'mono', 'muted', 'radius', 'rule', 'rule-hard', 'surface']);
   const pinned = {
-    surface: '#FFFFFF', ink: '#111113', muted: '#52525B', rule: '#71717A', 'rule-hard': '#111113', anchor: '#5820b0', radius: '8px',
+    surface: '#FFFFFF', ink: '#111113', muted: '#52525B', rule: '#71717A', 'rule-hard': '#111113', anchor: '#5820b0', brand: '#0B6EFD', accent: '#FF6B57', radius: '8px',
     // 글꼴이 바뀌어도 공유 이미지가 바뀐다. 여러 줄로 적힌 값이라 공백을 한 칸으로 줄여 비교한다.
     font: "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Segoe UI', 'Malgun Gothic', Roboto, 'Noto Sans KR', system-ui, sans-serif",
     mono: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",

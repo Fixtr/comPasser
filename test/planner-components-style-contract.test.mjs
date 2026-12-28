@@ -94,17 +94,22 @@ test('입력칸과 주 버튼은 테두리와 14px 모서리를 갖는다', () =
   }
 });
 
-test('카드 안 보조 버튼은 선 없는 회색 채움과 14px 모서리를 갖는다', () => {
-  // 투명 테두리는 크기를 지키고 고대비 모드에서 윤곽이 된다.
+test('카드 안 CTA 버튼은 브랜드 채움, 보조 버튼은 선 없는 회색 채움과 14px 모서리를 갖는다', () => {
   for (const [name, selector] of [
     ['home-courses', 'button'], ['public-courses', 'article > button'],
+  ]) {
+    const body = rule(name, selector);
+    assert.match(body, /background\s*:\s*var\(--cp-brand\)/, `${name} ${selector}`);
+    assert.match(body, /color\s*:\s*var\(--cp-surface\)/, `${name} ${selector}`);
+    if (name !== 'public-courses') assert.match(body, radius('radius-control'), `${name} ${selector}`);
+  }
+  for (const [name, selector] of [
     ['course-reviews', 'button'], ['place-more-search', 'li button'],
   ]) {
     const body = rule(name, selector);
     assert.match(body, NO_LINE, `${name} ${selector}`);
     assert.match(body, /background\s*:\s*var\((?:--place-result-fill, var\()?--cp-sunken\)/, `${name} ${selector}`);
-    // public-courses 의 카드 버튼은 모서리를 페이지 버튼 규칙(위 검사)에서 받는다.
-    if (name !== 'public-courses') assert.match(body, radius('radius-control'), `${name} ${selector}`);
+    assert.match(body, radius('radius-control'), `${name} ${selector}`);
   }
 });
 

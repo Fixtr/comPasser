@@ -8,6 +8,8 @@ import { blockedAuthors } from '../../itinerary/services/blocked-authors.mjs';
 import { formatMinutes } from '../../itinerary/services/boarding-pass.mjs';
 import { addCourseToDraft, cityDestination } from '../services/course-draft.mjs';
 import { destinations } from '../services/travel-destinations.mjs';
+import { getPublicRouteUrl } from '../../itinerary/services/share-links.js';
+import { showToast, showErrorToast } from '../../../utils/toast.js';
 
 // The list is global (each city filters it here), so the last one loaded can stand in for any
 // city while a load fails, e.g. offline after picking another city.
@@ -108,16 +110,20 @@ class PublicCourses extends HTMLElement {
       /* The list is never wider than 700px, so a card with its reviews open takes the whole row at any screen size. */
       .cards article.reviewing { grid-column:1 / -1; }
       @media (max-width:600px) { .cards { grid-template-columns:1fr; gap:10px; } .cards article { padding:12px; overflow-wrap:anywhere; } }
-      article { display:flex; flex-direction:column; border-radius:var(--cp-radius-card); background:var(--cp-surface); padding:14px; min-width:0; overflow-wrap:anywhere; }
-      /* Grey fill, no line: every card repeats these two actions; only the page-level buttons stay ink. */
-      article > button { display:block; box-sizing:border-box; width:100%; min-width:0; padding:8px; white-space:normal; overflow-wrap:anywhere; font-size:13px; border:1px solid transparent; background:var(--cp-sunken); color:var(--cp-ink); }
-      article > button:hover { background:var(--cp-fill-strong); }
-      article > button[data-course] { margin-top:auto; }
+      article { display:flex; flex-direction:column; border-radius:var(--cp-radius-card); background:var(--cp-surface); box-shadow:var(--cp-shadow-card); padding:16px; min-width:0; overflow-wrap:anywhere; }
+      article > span { display:inline-block; width:fit-content; padding:3px 9px; border-radius:var(--cp-pill); background:var(--cp-brand-soft); color:var(--cp-brand-ink); font-size:11px; font-weight:700; }
+      article > button { display:block; box-sizing:border-box; width:100%; min-width:0; margin-top:auto; padding:10px 12px; white-space:normal; overflow-wrap:anywhere; font-size:13px; border:1px solid var(--cp-brand); background:var(--cp-brand); color:var(--cp-surface); box-shadow:var(--cp-shadow-btn); }
+      article > button:hover { background:var(--cp-brand-hover); border-color:var(--cp-brand-hover); }
+      article > .course-sub-actions { display:flex; gap:8px; margin-top:8px; }
+      article > .course-sub-actions button { flex:1; min-width:0; min-height:44px; padding:8px 10px; font-size:12.5px; border:1px solid transparent; border-radius:var(--cp-radius-control); background:var(--cp-sunken); color:var(--cp-ink); font-weight:700; }
+      article > .course-sub-actions button:hover { background:var(--cp-fill-strong); }
+      article > .course-sub-actions .btn-share-link { flex:0 0 auto; padding:8px 12px; background:var(--cp-brand-soft); color:var(--cp-brand-ink); }
+      article > .course-sub-actions .btn-share-link:hover { background:var(--cp-sunken); }
       article > button + button { margin-top:8px; }
-      h3 { margin:8px 0; font-size:1.15rem; overflow-wrap:anywhere; }
-      .stops, .review { overflow-wrap:anywhere; }
-      .duration { margin-top:0; font-size:13px; }
-      button { min-height:44px; padding:10px 14px; border:1px solid var(--cp-ink); border-radius:var(--cp-radius-control); background:var(--cp-ink); color:var(--cp-paper); cursor:pointer; font:inherit; font-weight:700; }
+      h3 { margin:8px 0 6px; font-size:1.1rem; font-weight:800; letter-spacing:-0.01em; overflow-wrap:anywhere; }
+      .stops, .review { overflow-wrap:anywhere; color:var(--cp-ink-2); }
+      .duration { margin-top:0; font-size:12.5px; color:var(--cp-muted); }
+      button { min-height:44px; padding:10px 14px; border:1px solid var(--cp-brand); border-radius:var(--cp-radius-control); background:var(--cp-brand); color:var(--cp-surface); box-shadow:var(--cp-shadow-btn); cursor:pointer; font:inherit; font-weight:700; }
       button:focus-visible { outline:3px solid var(--cp-ink); outline-offset:3px; }
       .filters { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
       label { display:grid; gap:6px; flex:1 1 150px; }
@@ -227,11 +233,23 @@ class PublicCourses extends HTMLElement {
         } catch { labelToggle('courseReviewsError'); }
         finally { reviews.removeAttribute('aria-busy'); }
       };
+      const subActions = document.createElement('div'); subActions.className = 'course-sub-actions';
+      const shareLink = document.createElement('button'); shareLink.type = 'button'; shareLink.className = 'btn-share-link';
+      shareLink.textContent = t('courseCopyLinkBtn'); named(shareLink, 'courseCopyLinkBtn');
+      shareLink.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(getPublicRouteUrl(course.id));
+          showToast(t('courseLinkCopied'));
+        } catch {
+          showErrorToast(t('courseLinkCopyFailed'));
+        }
+      };
+      subActions.append(reviews, shareLink);
       article.append(label, title, stops);
       // A course without stay times or a note leaves no empty line behind.
       if (duration) article.append(visit);
       if (course.review) article.append(review);
-      article.append(action, reviews);
+      article.append(action, subActions);
       this.cards.append(article);
       if (course.id === this.openReviewId) {
         this.openReviewId = null;

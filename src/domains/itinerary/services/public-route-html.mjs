@@ -12,22 +12,24 @@ const routeTitle = course => [course.titleEn, course.title].find(title => /\p{L}
 
 // Paper, ink, muted and corners copy src/styles/tokens.css so 'Build your trip' lands in a matching app.
 const styles = `
-  :root{color-scheme:only light;--ink:#101010;--paper:#F2F4F6;--card:#FFFFFF;--rule:#808087;--muted:#45454b;--focus:#145ca3}*{box-sizing:border-box}
+  :root{color-scheme:only light;--ink:#111113;--paper:#F3F3F4;--card:#FFFFFF;--rule:#71717A;--muted:#52525B;--brand:#0B6EFD;--brand-hover:#0958D9;--brand-soft:#EBF3FF;--brand-ink:#084DB8;--focus:#0B6EFD}*{box-sizing:border-box}
   body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
   main,header,footer{max-width:850px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;gap:20px}
-  h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.12}h2{font-size:1.35rem}a{color:inherit}
-  article,.share{border:0;border-radius:18px;background:var(--card);padding:24px;margin:20px 0;overflow-wrap:anywhere}
-  button,.action{display:inline-block;padding:12px 18px;min-height:44px;border:1px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--card);font:inherit;text-decoration:none;cursor:pointer}
+  header a:first-child{font-weight:800;color:var(--brand);text-decoration:none}
+  h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.12;letter-spacing:-0.02em}h2{font-size:1.35rem}a{color:var(--brand-ink)}
+  article,.share{border:0;border-radius:18px;background:var(--card);box-shadow:0 2px 10px rgba(17,17,19,.06);padding:24px;margin:20px 0;overflow-wrap:anywhere}
+  button,.action{display:inline-block;padding:12px 18px;min-height:44px;border:1px solid var(--brand);border-radius:14px;background:var(--brand);color:var(--card);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+  button:hover,.action:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
   button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
   .actions{display:flex;flex-wrap:wrap;gap:12px}.links{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0}.muted{color:var(--muted)}.address{user-select:all}img{max-width:100%;height:auto}
   label{display:block}input{display:block;min-height:44px;width:100%;padding:10px;border:1px solid var(--rule);border-radius:14px;font:inherit;margin:8px 0 16px}
-  .qr{width:190px;background:#fff}.share code{display:block;overflow-wrap:anywhere}footer{font-size:.9rem}
-  .cities{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.cities a{display:inline-block;padding:8px 12px;min-height:44px;border-radius:14px;background:var(--card);text-decoration:none}
+  .qr{width:190px;background:#fff}.share code{display:block;overflow-wrap:anywhere}footer{font-size:.9rem;color:var(--muted)}
+  .cities{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.cities a{display:inline-block;padding:8px 12px;min-height:44px;border-radius:14px;background:var(--card);box-shadow:0 2px 8px rgba(17,17,19,.05);color:var(--ink);font-weight:600;text-decoration:none}
   summary{cursor:pointer;min-height:44px}summary h2{display:inline}
-  .card{position:relative}.card h3 a::after{content:"";position:absolute;inset:0}
+  .card{position:relative}.card h3 a{color:var(--ink);text-decoration:none}.card h3 a::after{content:"";position:absolute;inset:0}
   header a,.links a,article>a{display:inline-flex;align-items:center;min-height:44px}
   #plan-route[aria-disabled]{pointer-events:none;opacity:.6}
-  @media print{header,.actions,.links,.start,footer,button,#route-status{display:none}body{background:white}main{padding:0}article{break-inside:avoid}.share{border:0}}
+  @media print{header,.actions,.links,.start,footer,button,#route-status{display:none}body{background:white}main{padding:0}article{break-inside:avoid;box-shadow:none}.share{border:0;box-shadow:none}}
 `;
 
 // shortcut: bump ?v= when route-page.js changes with the HTML; an old service worker

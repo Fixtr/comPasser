@@ -41,12 +41,11 @@ class HomeCourses extends HTMLElement {
       :host { display:block; width:100%; padding:24px 0; container-type:inline-size; color:var(--cp-ink); font-family:var(--cp-font); }
       h2 { margin:0 0 16px; font-size:1.25rem; }
       .cards { display:grid; grid-template-columns:repeat(3,minmax(0,280px)); gap:12px; }
-      article { display:flex; flex-direction:column; border-radius:var(--cp-radius-card); background:var(--cp-surface); padding:10px; min-width:0; overflow-wrap:anywhere; }
-      a { display:flex; align-items:center; width:fit-content; min-height:44px; margin-top:4px; font-size:13px; color:var(--cp-ink); text-underline-offset:3px; }
-      h3 { flex:1; margin:0 0 8px; font-size:1rem; }
-      /* Grey fill, no line: one card repeats this action, and the screen's single ink button stays its primary. */
-      button { min-height:44px; padding:8px; border:1px solid transparent; border-radius:var(--cp-radius-control); background:var(--cp-sunken); color:var(--cp-ink); cursor:pointer; font:inherit; font-size:13px; font-weight:700; }
-      button:hover { background:var(--cp-fill-strong); }
+      article { display:flex; flex-direction:column; border-radius:var(--cp-radius-card); background:var(--cp-surface); box-shadow:var(--cp-shadow-card); padding:14px; min-width:0; overflow-wrap:anywhere; }
+      a { display:flex; align-items:center; width:fit-content; min-height:44px; margin-top:4px; font-size:13px; font-weight:600; color:var(--cp-brand-ink); text-underline-offset:3px; }
+      h3 { flex:1; margin:0 0 10px; font-size:1rem; font-weight:800; letter-spacing:-0.01em; }
+      button { min-height:44px; padding:10px 12px; border:1px solid var(--cp-brand); border-radius:var(--cp-radius-control); background:var(--cp-brand); color:var(--cp-surface); box-shadow:var(--cp-shadow-btn); cursor:pointer; font:inherit; font-size:13px; font-weight:700; transition:background 0.14s ease, border-color 0.14s ease; }
+      button:hover { background:var(--cp-brand-hover); border-color:var(--cp-brand-hover); }
       @media (max-width:600px) { .cards { gap:8px; } article { padding:8px; } h3 { font-size:13px; } button { font-size:12px; } }
       /* Three 110px columns broke Korean names mid-syllable ('서촌 한/옥마을'); narrow hosts (phones, the 440px home) stack the cards. */
       @container (max-width:520px) { .cards { grid-template-columns:minmax(0,1fr); } }

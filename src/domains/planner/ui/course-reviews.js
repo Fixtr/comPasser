@@ -61,16 +61,18 @@ class CourseReviews extends HTMLElement {
   render() {
     const root = this.shadowRoot;
     root.innerHTML = `<style>
-      :host { display:block; margin-top:20px; border-top:1px solid var(--cp-rule); padding-top:16px; }
+      :host { display:block; margin-top:16px; border-top:1px solid var(--cp-sunken); padding-top:14px; }
       p { line-height:1.6; color:var(--cp-ink-2); }
-      section { padding:12px 0; border-bottom:1px solid var(--cp-rule); }
-      .comment { white-space:pre-wrap; overflow-wrap:anywhere; }
-      form, label { display:grid; gap:8px; } form { margin-top:20px; }
+      section { padding:12px 0; border-bottom:1px solid var(--cp-sunken); }
+      .comment { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--cp-ink); }
+      form, label { display:grid; gap:8px; } form { margin-top:16px; }
       input, textarea { box-sizing:border-box; width:100%; padding:10px; min-height:44px; font:inherit; color:var(--cp-ink); background:var(--cp-surface); border:1px solid var(--cp-rule); border-radius:var(--cp-radius-control); }
       textarea { min-height:100px; resize:vertical; }
-      a { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:13px; color:var(--cp-ink); text-underline-offset:3px; word-break:keep-all; }
+      a { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:13px; font-weight:600; color:var(--cp-brand-ink); text-underline-offset:3px; word-break:keep-all; }
       a:focus-visible { outline:2px solid var(--cp-ink); outline-offset:2px; }
-      button { min-height:44px; padding:10px; font:inherit; cursor:pointer; color:var(--cp-ink); background:var(--cp-sunken); border:1px solid transparent; border-radius:var(--cp-radius-control); }
+      button { min-height:44px; padding:10px 12px; font:inherit; font-weight:600; cursor:pointer; color:var(--cp-ink); background:var(--cp-sunken); border:1px solid transparent; border-radius:var(--cp-radius-control); }
+      button[type="submit"] { background:var(--cp-brand); border-color:var(--cp-brand); color:var(--cp-surface); font-weight:700; }
+      button[type="submit"]:hover:not(:disabled) { background:var(--cp-brand-hover); border-color:var(--cp-brand-hover); }
       button:hover:not(:disabled) { background:var(--cp-fill-strong); }
       button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--cp-ink); outline-offset:2px; }
       button:disabled { opacity:.5; cursor:wait; }

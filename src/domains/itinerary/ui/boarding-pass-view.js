@@ -35,22 +35,24 @@ export const boardingPassStyles = `
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 14px;
-    /* 채운 띠 대신 굵은 선 하나. 잉크 반전은 이 앱에서 "지금 이것"을
-       뜻하므로, 장식으로 쓰면 그 뜻이 흐려진다. */
-    border-bottom: 2px solid var(--cp-rule-hard);
+    padding: 14px 20px;
+    border-radius: var(--cp-radius);
+    background: var(--cp-brand);
+    color: var(--cp-surface);
+    border-bottom: 3px solid var(--cp-accent);
   }
   .bp-brand {
     font-family: var(--cp-mono);
     font-size: 18px;
     font-weight: 700;
     letter-spacing: 0.22em;
+    color: var(--cp-surface);
   }
   .bp-code {
     font-family: var(--cp-mono);
     font-size: 13px;
     letter-spacing: 0.1em;
-    color: var(--cp-muted);
+    color: var(--cp-surface);
   }
 
   /* ---- 여정 ---- */

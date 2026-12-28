@@ -188,11 +188,11 @@ test('route pages link every stop to maps and directions, jump to planning from 
   assert.doesNotMatch(seoul, /prefers-color-scheme|data-theme|route-theme\.js|color-scheme:dark/);
   assert.match(seoul, /outline:3px solid var\(--focus\)/);
   // Same paper, ink and corners as the app (src/styles/tokens.css), so 'Build your trip' does not land in a different-looking app.
-  assert.match(seoul, /--ink:#101010;--paper:#F2F4F6;--card:#FFFFFF;/);
+  assert.match(seoul, /--ink:#111113;--paper:#F3F3F4;--card:#FFFFFF;/);
   assert.match(seoul, /article,\.share\{[^}]*border-radius:18px/);
   assert.match(seoul, /button,\.action\{[^}]*border-radius:14px/);
   assert.match(seoul, /\.cities a\{[^}]*border-radius:14px/);
-  assert.doesNotMatch(seoul, /box-shadow|gradient/);
+  assert.doesNotMatch(seoul, /gradient/);
   assert.match(seoul, /id="download-qr"[^>]+data-qr="\/en\/routes\/curated-seoul\/qr\.svg"/);
   assert.match(seoul, /class="action" href="\/en\/routes\/curated-seoul\/qr\.svg\?download=1">Download QR \(SVG\)/);
   // Traveler names are escaped inside the directions link text.
