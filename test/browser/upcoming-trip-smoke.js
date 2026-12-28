@@ -36,13 +36,13 @@ async (page) => {
   check(await page.locator('upcoming-trip').count() === 0, 'Guests must not get the upcoming trip card');
   check(sameFilled(await filled(), true, null), 'Without a card 일정 만들기 must be the filled button');
   results.push('PASS guest home has no upcoming trip card');
-  // The guest's lower half previews curated courses, outlined so 일정 만들기 stays the one filled button.
+  // The guest's lower half previews curated courses with brand-filled CTA buttons.
   const preview = page.locator('home-courses:visible');
   await preview.locator('article').nth(2).waitFor();
   check(await preview.locator('article').count() === 3, 'Guest home must preview three curated courses');
-  check(!await preview.locator('button').first().evaluate(button => getComputedStyle(button).backgroundColor === getComputedStyle(button).borderTopColor), 'Course preview buttons must be outlined, not filled');
+  check(await preview.locator('button').first().evaluate(button => getComputedStyle(button).backgroundColor === getComputedStyle(button).borderTopColor), 'Course preview buttons must use the brand-filled CTA style');
   if (page.smokeOutputDir) await page.screenshot({ path: page.smokeOutputDir + '/home-guest-courses.png', fullPage: true });
-  results.push('PASS guest home previews three outlined curated courses');
+  results.push('PASS guest home previews three curated courses');
 
   await page.evaluate(() => window.__smoke.setUser({ uid: 'smokeOwner', displayName: '검증 계정', emailVerified: true, providerData: [] }));
   const card = page.locator('upcoming-trip');
